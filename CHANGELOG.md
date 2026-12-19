@@ -11,17 +11,37 @@ input which previously passed belongs under `Changed`, not `Fixed`.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-19
+
+本版新增微信小游戏、抖音小游戏与 TapTap 制造（TapTap Maker）全流程适配，收紧「视觉先于文字、控字密度、防剪过头」与双视口盲玩验收标准，将中文 `README.md` 设为默认入口并全面润色文档去 AI 味，同时重构《西游记》与《金瓶梅》双示例音频引擎与设置面板。除旧书签指向 `README_ZH.md` 需改链至 `README.md` 外，无需额外迁移操作，两款示例的既有浏览器存档保持兼容。
+
 ### Added
 
-- Support for WeChat Mini Games, Douyin Mini Games, and **TapTap Maker (TapTap 制造)**, along with checks against machine-made visual, choice, and copy defects ([`skills/game-build/references/wechat-and-douyin-minigame.md`](skills/game-build/references/wechat-and-douyin-minigame.md), [`skills/game-build/references/taptap-maker.md`](skills/game-build/references/taptap-maker.md), [`docs/research/minigame-and-taptap-cases.md`](docs/research/minigame-and-taptap-cases.md), [decision note](.agents/notes/implemented/feature/2026-11-17-minigame-and-taptap-platform-adaptation.md)):
-  - `novel-to-game` locks the target platform, package format, size limit, developer account type (solo developers on WeChat's 30 RMB/year personal verification, Douyin personal accounts, or TapTap Maker ship ISBN-free single-player builds that are free or ad-supported, with no IAP), approval for paid services such as Maker credit-based media generation, and whether a local substitute runtime is allowed when live platform tools are absent.
-  - `game-design` steers solo-developer builds toward single-player genres open to personal accounts, shapes 1–3 minute runs with an opening conflict in the first 30 seconds and a shareable end card, keeps rewarded ads on retries, hints, stamina, or bonus chapters with a working path before ad-unit activation, clears the top-right capsule button (`getMenuButtonBoundingClientRect()`), covers Douyin's sidebar revisit reward, splits the `≤ 4 MB` main package from subpackages, and bans out-of-period neon glass cards, mismatched store-vs-gameplay art, and fake choices that lead to the same reply.
-  - `game-build` adds two conditional references: `wechat-and-douyin-minigame.md` (DOM-free single-canvas `game.js` and per-platform `game.json`, local `Storage` and subpackages with no backend server required, hiding unactivated ad buttons before WeChat's 500-UV threshold so initial review does not fail, `wx.getWindowInfo()`, cold and warm Douyin sidebar revisit checks, on-disk size checks, macOS WeChat DevTools CLI detection, and a shared-canvas browser test page) and `taptap-maker.md` (UrhoX + Lua 5.4 `main.lua`, `.ui.json`, and 24-character UUID `.meta` files, `taptap-maker` CLI and Maker MCP, reading in-project `CLAUDE.md`, `urhox-libs/`, and `engine-docs/` instead of web-searching H5 JS APIs, keeping local UrhoX Runtime preview separate from `main`-branch `maker_build_current_directory` cloud builds, requiring user approval before spending credits, and wiring 0%-commission rewarded ads through `get_ad_config` and `sdk:ShowRewardVideoAd`). It also checks generated sprites and 3D assets before integration (rejecting checkerboard backgrounds, white halos, deformed hands and faces, garbled sign text, and modern dress in period pieces) and extends `player-copy-polish.md` to end cards, share lines, and hint prompts.
-  - `game-qa` checks fake branches, sprite and UI defects, aspect-ratio stretching, capsule clearance, unconfigured or cancelled ads, and sidebar revisit rewards during the blind playtest, and lists unrun DevTools preview, UrhoX Runtime or cloud builds, live ad units, and personal publishing credentials in `limitations`.
+- **微信/抖音小游戏与 TapTap 制造（TapTap Maker）全流程适配**：新增两份按需加载的平台构建参考（[`wechat-and-douyin-minigame.md`](skills/game-build/references/wechat-and-douyin-minigame.md)、[`taptap-maker.md`](skills/game-build/references/taptap-maker.md)）与案例调研（[`docs/research/minigame-and-taptap-cases.md`](docs/research/minigame-and-taptap-cases.md)），覆盖个人主体免费或激励广告变现（免版号、零内购）的完整闭环（[决策笔记](.agents/notes/implemented/feature/2026-11-17-minigame-and-taptap-platform-adaptation.md)）：
+  - **需求锁定与选型**：`novel-to-game` 在简报阶段锁定目标平台、包形态、体积上限、个人主体边界、付费生成扣费授权及替代测试环境许可；`game-design` 针对个人开发者优先轻量单机与 1–3 分钟短局（首 30 秒进入冲突、附可分享结算卡），支持激励广告用于重来、提示、体力或番外，未满微信 500 UV 开通门槛时隐藏空广告按钮，并规范右上角胶囊避让（`getMenuButtonBoundingClientRect()`）、抖音侧边栏复访与 4 MB 主包拆分。
+  - **双栈构建与实测**：微信/抖音侧覆盖无 DOM 单画布 `game.js` 与分平台 `game.json`、纯本地 `Storage` 加分包、磁盘体积实测、`wx.getWindowInfo()` 与 macOS 微信开发者工具探测；TapTap 制造侧覆盖 UrhoX + Lua 5.4（`main.lua`、`.ui.json`、官方 24 位 UUID `.meta`）、`taptap-maker` CLI 与 Maker MCP、仅以工程内 `CLAUDE.md` / `urhox-libs/` / `engine-docs/` 为接口依据、本地预览与云端 `main` 构建分离、消耗积分前确认及 `sdk:ShowRewardVideoAd` 0 分成激励广告。
+  - **生成产物与假分支拦截**：`game-build` 入包前剔除棋盘格假透明底、白边锯齿、多指畸变、牌匾乱码字及出戏的霓虹毛玻璃悬浮卡，文案审校扩展至结算卡、分享语与提示弹窗；`game-qa` 盲玩同步核查假选项、胶囊遮挡、无广告位降级与侧边栏复访，并将未执行的真机预览、云构建、真实广告位与资质备案记入 `limitations`。
 
 ### Changed
 
-- Raised `SKILL_TOTAL_CHAR_BUDGET` in `scripts/validate_repo.py` from `26,000` to `30,000` characters to fit the two conditional platform references (at most one loaded per build, neither loaded on ordinary browser or desktop projects) and the visual and choice checks, while keeping per-`SKILL.md` (`3,600`) and per-reference (`2,000`) caps unchanged.
+- **视觉优先、控字密度与双向盲玩验收护栏**：在全部 5 个技能中收紧防堆字与防剪过头约束（[决策笔记](.agents/notes/implemented/feature/2026-11-24-visual-first-ui-and-text-density-guardrails.md)）：
+  - `novel-game-analyze` 明确 `SOURCE_BIBLE.md` 为事实底稿而非直接搬上屏的设定百科；`game-design` 一票否决披着立绘外壳的密集规则表单方案，确立主视野保护区、常驻区上限（主屏一般不超过 4 块）、2–6 字清晰短词（禁不可读单字缩写、风险条旁留 4–6 字后果签）、对白期隐藏功能坞、桌面内联键帽与触屏双态适配；`game-build` 灰盒阶段加入实机「去字可玩检验」并严守常驻短目标不剧透。
+  - `game-qa` 盲玩覆盖 `1280×720` 桌面短屏与 `390×844` 手机窄屏双视口，新增三秒扫视、动态层级穿插与按钮压脸检查，并确立**双向 `P1`/`P2` 红线**——文字墙与遮挡主舞台/血条，以及去字过猛导致桌面操作不可发现均升格为 `P1`，面板过密、跨控件复述、单字怪缩写与短目标剧透定为 `P2`。
+  - *升级*：收紧盲玩定级后，先前仅作轻微提示的文字墙、血条遮挡或桌面键位缺失将无法通过 `game-qa` 验收。
+- **《西游记 · 三借芭蕉扇》按新规瘦身并复验通过**：移除 291 字标题说明书，全包可见中文减少 2,518 字（完整保留文学对白），行走场景 HUD 收束至 4 块 / 57 字（主视野无遮挡率 90.1%），战斗提示与血条重叠及窄屏名牌叠压归零，通过第 6 轮独立双视口盲玩验收（`qa/verification.json` 6/6 `PASS`）。
+- **中文设为默认 README 并全面润色文档去 AI 味**：与组织其余主力仓库统一，将简体中文升格为默认入口 [`README.md`](README.md)、英文镜像迁至 [`README_EN.md`](README_EN.md)，压缩冗余章节与重复 FAQ 并对齐 ZenStory AI 项目表（[决策笔记](.agents/notes/implemented/architecture/2026-11-19-chinese-default-slim-readme.md)）；同步润色 5 个技能、12 份参考文档、4 份插件清单与公开文档的中英文行文，清理直译腔与工程黑话，并在插件描述中补齐小游戏支持说明。
+- **技能字符预算与工程化改进**：`scripts/validate_repo.py` 总字符预算由 `26,000` 上调至 `32,000`（单份 `SKILL.md ≤ 3,600` 与参考文件 `≤ 2,000` 上限不变），以容纳按需平台参考与视觉/控字护栏；CI 工作流补充超时、PR 并发取消、最小发布权限与每周 ClawHub 对账计划；《金瓶梅》穷举模型补齐活跃好感剪枝提速约 5.5 倍（821,762 → 126,269 状态，16 结局校验等价）。
+- 本版 ClawHub 技能包版本：`game-build` 1.8.0、`game-design` 1.3.0、`game-qa` 1.4.0、`novel-game-analyze` 1.3.0、`novel-to-game` 1.5.0。
+
+### Removed
+
+- 移除 `README_ZH.md`（简体中文内容已升格为默认入口 [`README.md`](README.md)，英文版本位于 [`README_EN.md`](README_EN.md)）。
+
+### Fixed
+
+- **修复《西游记 · 三借芭蕉扇》配乐叠音与音量失控**：重构音频引擎为单轨代际状态机，解决首点切图异步竞态叠音、淡入中途调音被覆盖、静音切场景或切回标签页偷跑 BGM 及群攻音效削波问题；声音设置面板新增音乐/音效独立开关、实时百分比与总静音联动，并清洗旧存档脏值；补齐 8 组音频单测与无头浏览器端到端音频验收。
+- **修复《金瓶梅 · 风月总账》配乐、过场人声与设置控制缺陷**：统一纳管在播曲目、交叉淡出旧轨、合成器与过场视频人声，修复静音与切后台漏声、iOS/Safari 静音失效、拒播后无法恢复、菜单暂停过场未解除 BGM 压低及鉴赏「春庭」无法暂停的问题；设置页新增总静音、三通道独立开关与拖动音效试听，同步补齐 6 组音频单测（纳入 `validate.yml` 执行）与 7 组端到端音频验收。
+- **修复部署回执与仓库校验边界**：`scripts/deployment_receipt.py` 按生产环境名称过滤 `/deployments` 避免 PR Preview 覆盖生产记录，工作流补齐 `fetch-depth: 0` 与非空产物上传守卫；`scripts/validate_repo.py` 修复缺失关键路径时的异常抛出并支持单引号 frontmatter。
 
 ## [0.9.0] - 2026-11-14
 
@@ -303,7 +323,8 @@ input which previously passed belongs under `Changed`, not `Fixed`.
 - Shipped the first playable Journey to the West and Jin Ping Mei examples.
 - Added native plugin manifests and Agent Skills installation for the supported coding-agent surfaces.
 
-[Unreleased]: https://github.com/zenstory-ai/novel-to-game/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/zenstory-ai/novel-to-game/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/zenstory-ai/novel-to-game/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/zenstory-ai/novel-to-game/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/zenstory-ai/novel-to-game/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/zenstory-ai/novel-to-game/compare/v0.7.0...v0.7.1
