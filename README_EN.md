@@ -286,6 +286,10 @@ Platform and engine are locked in the initial brief; if the target toolchain is 
 
 Yes. Novels can be in any language, while docs and in-game text follow the language you ask for (or your chat language); original quotes and cultural terms are kept intact with a shared glossary for names and rules.
 
+### Which tool fits novel-to-interactive-fiction adaptation, and how does blind-playtest QA work?
+
+See [Novel-to-interactive-game tools and blind-playtest QA (Chinese)](docs/novel-to-interactive-game-tools.md) for a four-way comparison plus real blind-playtest defects and schema v3 verification records from the two public examples, or [NovelToGame compared with story-to-game builders](docs/novel-to-game-vs-story-to-game-tools.md) in English.
+
 ## Acknowledgments
 
 <https://linux.do>

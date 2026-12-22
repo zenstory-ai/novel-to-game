@@ -286,6 +286,10 @@ codex plugin add novel-to-game@novel-to-game-skills
 
 可以。小说不限语言，生成的文档和游戏界面按你指定的语言输出（没指定就跟对话语言走）；原文引句和专有文化概念会保留原貌，并用一张术语表统一译名。
 
+### 小说改编互动文游用什么工具、怎么做盲玩验收？
+
+不同方案按剧本控制权和构建方式分化，详见[小说改编互动文游用什么工具：四类方案对比与盲玩 QA 验收方法](docs/novel-to-interactive-game-tools.md)（内含《西游记》《金瓶梅》两个示例的真实盲玩问题清单与六键验收契约）。同类工具英文对比见 [NovelToGame compared with story-to-game builders](docs/novel-to-game-vs-story-to-game-tools.md)。
+
 ## 致谢
 
 <https://linux.do>
