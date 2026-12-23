@@ -7,7 +7,7 @@ export function h(tag, attrs = {}, ...children) {
   for (const [k, v] of Object.entries(attrs ?? {})) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = `${el.className} ${v}`.trim();
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [p, x] of Object.entries(v)) { if (p.startsWith('--')) el.style.setProperty(p, x); else el.style[p] = x; }
     else if (k === 'data') for (const [dk, dv] of Object.entries(v)) el.dataset[dk] = dv;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'html') el.innerHTML = v;
@@ -55,7 +55,17 @@ export function icon(src, cls = '') {
 }
 
 // 线描小图标，不拿单个字符顶替
-const GLYPH = { close: 'M5 5l14 14M19 5L5 19', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7' };
+const GLYPH = {
+  close: 'M5 5l14 14M19 5L5 19', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
+  up: 'M12 20V5M5.5 11.5L12 5l6.5 6.5', down: 'M12 4v15M5.5 12.5L12 19l6.5-6.5', check: 'M4.5 12.5l5 5L19.5 7',
+  loop: 'M19.5 9A8 8 0 0 0 5.2 7.6M4.6 3.8v4.4H9M4.5 15a8 8 0 0 0 14.3 1.4M19.4 20.2v-4.4H15',
+  play: 'M8 5l10 7-10 7z', fast: 'M4 6l7 6-7 6zM12.5 6l7 6-7 6z', skip: 'M5 5.5l8.5 6.5L5 18.5zM18.5 5.5v13',
+  speaker: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.2a4 4 0 0 1 0 5.6M18 6.5a7.8 7.8 0 0 1 0 11',
+  mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5', note: 'M9 17.5V5.5l10-2v12M9 17.5a2.6 2.6 0 1 1-1.2-2.2M19 15.5a2.6 2.6 0 1 1-1.2-2.2',
+  home: 'M3.5 11.5L12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20', crack: 'M13.5 2.5l-3.6 6.2 3.8 3-3.6 4.6 2.2 5.2M13.7 11.7l4.3 1.4M10.1 16.3L6.4 15',
+  shake: 'M8 5h8v14H8zM4.5 8.5l-2 3.5 2 3.5M19.5 8.5l2 3.5-2 3.5', save: 'M6.5 3.5h11V20L12 15.8 6.5 20zM9.5 8h5', keys: 'M9 3.5h6v6H9zM2.5 13h6v6h-6zM9 13h6v6H9zM15.5 13h6v6h-6z',
+  flag: 'M6 21V3.5M6 4.5h11l-2.8 3.6L17 11.7H6', enter: 'M19 5v7H6M10 8l-4 4 4 4',
+};
 export const glyph = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('class', 'ico'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', GLYPH[name]); s.append(p); return s; };
 
 // 一百以内的中文数字，与正文里的「二十两」同一写法

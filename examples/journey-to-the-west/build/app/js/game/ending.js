@@ -63,7 +63,7 @@ export function runEnding(stage, campaign, { canSkipFans = false, onQuenched = (
           h('button.btn', { type: 'button', data: { act: 'title' }, onclick: () => done('title') }, '回到标题'))));
     }
     // 重走会盖掉这份走完的存档，和标题上一样先问一声
-    async function restart() { if (await confirmBox({ title: '从头再走一遍？', text: '会盖掉现在这份存档。', yes: '重新开始', no: '再想想', danger: true })) done('restart'); }
+    async function restart() { if (await confirmBox({ text: '旧存档会被覆盖', yes: '重新开始', no: '再想想' })) done('restart'); }
     // 重走时末页先垫着，等火墙那一镜盖上来再撤
     function done(kind) { roots.destroy(); scene?.destroy(); fx.destroy(); if (kind !== 'restart') root.remove(); resolve(kind); }
 

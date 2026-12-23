@@ -1,16 +1,16 @@
 // 对话、抉择与各种提示层。都挂在 #overlay 上，返回 Promise 以便剧情按顺序写。
 
-import { h, ms, wait, holdFor, readMs, waitReal, armGuard } from '../core/dom.js';
+import { h, ms, holdFor, readMs, waitReal, armGuard, glyph } from '../core/dom.js';
 import { SPEAKERS } from '../data/story.js';
 import { bgArt, itemArt, treasureArt } from '../data/art.js';
 import { audio } from '../core/audio.js';
 import { inkClose, inkOpen } from '../battle/ink.js';
 import { openTalk, listenerOf, lingerTalk } from './talk.js';
+import { pickCards } from './kit.js';
 
 const overlay = () => document.getElementById('overlay');
-export const modalOpen = () => !!overlay().querySelector('.mask, .dlg, .chapter:not(.off)');
-const recentLines = [];
-export const getDialogueLog = () => recentLines.slice();
+// 场上正演着、等着点气泡或动手的时候也算占着，点它们不能漏到地图上
+export const modalOpen = () => !!overlay().querySelector('.mask, .dlg, .chapter:not(.off), [data-ui="acted"], [data-ui="gesture"]');
 export function clearToasts() { toastBox?.replaceChildren(); }
 
 // 逐行对话。line.pose 是说话人的姿势，line.ear 是听话人的；line.reveal 是当面变脸；旁白说的是某人手上的动作时，line.figure 让他站在台面上。点击、空格或回车推进；字还在打时先补全。选中文字不算点击。
@@ -44,8 +44,6 @@ export function say(lines) {
       text.classList.toggle('narration', !sp);
       if (sp) stage.speak(line.who, { listener: listenerOf(lines, index, cast), pose: line.pose, ear: line.ear }); else if (line.figure) stage.speak(line.figure.who, { listener: listenerOf([{ who: line.figure.who }], 0), pose: line.figure.pose, narrated: true }); else stage.hush();
       if (line.reveal) stage.reveal(line.reveal);
-      recentLines.push({ who: sp?.name ?? '', text: line.text });
-      while (recentLines.length > 30) recentLines.shift();
       full = line.text; shown = 0; text.textContent = '';
       clearInterval(timer);
       const step = ms(22);
@@ -79,7 +77,7 @@ export function say(lines) {
 // 抉择：返回选中的 key。没有取消——剧情抉择必须作答。
 // 选项不带默认焦点：空格/回车是读对白的键，连按时不能顺手替玩家定下分支。
 // 键盘要先用方向键（或 Tab）挑中一项，且弹出满一小会儿后，回车/空格才算确认；
-// 点击也要等弹出满这一小会儿，且按下发生在弹出之后才算。
+// 点击也要等弹出满这一小会儿，且按下发生在弹出之后才算；手指先选中再点一次才定，鼠标没挪过地方的头一下也只是选中。
 export const CHOICE_ARM_MS = 450;
 // figure：等着答话的人留在画面上，立绘与对白同一处
 export function choose({ title, sub, options, cols = false, id = 'choice', figure = null }) {
@@ -114,9 +112,9 @@ export function choose({ title, sub, options, cols = false, id = 'choice', figur
     options.forEach((o) => {
       list.append(h('button.opt', {
         type: 'button', data: { key: o.key },
-        onclick: () => { audio.sfx('click'); done(o.key); },
       }, o.art && h('div.art', { style: { backgroundImage: `url(${treasureArt(o.art)})` } }), o.item && h('img.item', { src: itemArt(o.item), alt: '' }), h('b', {}, o.label), o.note && h('span', {}, o.note)));
     });
+    pickCards(btns(), { onPick: (key) => { audio.sfx('click'); done(key); } });
     window.addEventListener('keydown', onKey, true);
     armGuard(mask, CHOICE_ARM_MS); // 指针也一样：连点上一句对白的那一下，不替玩家点中落在同一处的选项
     overlay().append(mask);
@@ -125,13 +123,15 @@ export function choose({ title, sub, options, cols = false, id = 'choice', figur
   });
 }
 
-// 通用确认框
-export function confirmBox({ title, text, yes = '确定', no = '取消', danger = false }) {
+// 不能反悔的事再问一声：一句话，勾是做，叉是算了
+export function confirmBox({ text, yes = '确定', no = '取消' }) {
   return new Promise((resolve) => {
-    const done = (v) => { mask.remove(); resolve(v); };
+    const done = (v) => { window.removeEventListener('keydown', onKey, true); mask.remove(); resolve(v); };
+    const pick = (act, label, art, v) => h(`button.confirm-btn.${act}`, { type: 'button', 'aria-label': label, data: { act }, onclick: () => done(v) }, glyph(art));
     const mask = h('div.mask', { data: { ui: 'confirm' }, onclick: (e) => { if (e.target === mask) done(false); } },
-      h('div.modal.card', {}, h('h2', {}, title), text && h('div.sub', {}, text),
-        h('div.row', {}, no && h('button.btn', { type: 'button', data: { act: 'no' }, onclick: () => done(false) }, no), h(`button.btn.${danger ? 'primary' : 'qing'}`, { type: 'button', data: { act: 'yes' }, onclick: () => done(true) }, yes))));
+      h('div.confirm.card', { role: 'alertdialog', 'aria-label': text }, h('p', {}, text), h('div.row', {}, pick('no', no, 'close', false), pick('yes', yes, 'check', true))));
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+    window.addEventListener('keydown', onKey, true);
     armGuard(mask, SAY_ARM_MS);
     overlay().append(mask);
   });
@@ -199,35 +199,4 @@ export async function wipe(mode) {
   if (!el) return;
   clearing = new Promise((done) => { const see = new MutationObserver(() => { if (!el.isConnected) { see.disconnect(); clearing = null; done(); } }); see.observe(overlay(), { childList: true }); });
   await inkOpen();
-}
-
-// 指点气泡：贴在某个元素上方；再次调用即替换，传 null 收起
-let coachEl = null;
-export function coach(text, anchor = null) {
-  coachEl?.remove(); coachEl = null;
-  if (!text) return;
-  coachEl = h('div.coach', { data: { ui: 'coach' }, role: 'status' }, text);
-  overlay().append(coachEl);
-  const place = () => {
-    if (!coachEl) return;
-    const a = anchor?.isConnected ? anchor.getBoundingClientRect() : null;
-    const w = coachEl.offsetWidth, hgt = coachEl.offsetHeight;
-    // 贴在锚点上方；锚点在面板里时，抬到整块面板之上，不压住面板内容
-    const host = anchor?.closest?.('.cmd-panel')?.getBoundingClientRect() ?? null;
-    let x = a ? a.left + a.width / 2 - w / 2 : window.innerWidth / 2 - w / 2;
-    let y = a ? (host ? host.top : a.top) - hgt - 12 : window.innerHeight * 0.2;
-    if (a && y < 8) y = a.bottom + 12; // 锚点贴着上缘时改放到它下方
-    const clampX = (v) => Math.max(8, Math.min(window.innerWidth - w - 8, v));
-    // 战斗里：气泡别压住名牌与血条（玩家这时正要看谁的血少），在几处横向位置里挑压得最少的
-    const plates = host ? [...document.querySelectorAll('.unit:not(.gone) .unit-plate')].map((p) => p.getBoundingClientRect()) : [];
-    if (plates.length) {
-      const cover = (cx) => plates.reduce((n, r) => n + Math.max(0, Math.min(cx + w, r.right) - Math.max(cx, r.left)) * Math.max(0, Math.min(y + hgt, r.bottom) - Math.max(y, r.top)), 0);
-      const tries = [x, host.left + 8, host.left + host.width * 0.25 - w / 2, host.left + host.width / 2 - w / 2, host.right - w - 8].map(clampX);
-      x = tries.reduce((best, cx) => (cover(cx) < cover(best) - 1 ? cx : best), tries[0]);
-    }
-    coachEl.style.left = `${clampX(x)}px`;
-    coachEl.style.top = `${Math.max(8, y)}px`;
-  };
-  place();
-  requestAnimationFrame(place);
 }

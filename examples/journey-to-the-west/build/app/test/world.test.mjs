@@ -3,18 +3,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SCENES, LANDMARKS, WALK_ART, WALK_SHEETS, MAP_SIZE, MAP_PX_PER_UNIT, BANTER, BARKS, BARKS_AFTER } from '../js/data/maps.js';
+import { SCENES, LANDMARKS, WALK_ART, WALK_SHEETS, MAP_SIZE, MAP_PX_PER_UNIT, BARKS, BARKS_AFTER } from '../js/data/maps.js';
 import { createNav, pathLength } from '../js/rules/nav.js';
 import { readMs, holdFor, pace } from '../js/core/dom.js';
 import { createHunt, haulText } from '../js/rules/treasure.js';
 import { createBattle } from '../js/rules/battle.js';
-import { STORY, SPEAKERS, CHOICES, CHAPTERS, COACH, BOUNTY, LEDGER, SHOP_LINES, endingScene } from '../js/data/story.js';
+import { STORY, SPEAKERS, CHOICES, CHAPTERS, LEDGER, endingScene } from '../js/data/story.js';
+import { BRIEF } from '../js/data/brief.js';
 import { retryTip } from '../js/rules/campaign.js';
 import { PARTY, ENEMIES, FORMS, ITEMS, EQUIPS, TREASURES, BATTLES, SKILLS, STUNTS, BUFF_INFO } from '../js/data/combat.js';
 import { LAYERS, PATCHES, LIGHT, MOTION, COVER_CELL, layerArt, patchesFor, covers, hiddenShare } from '../js/world/scenery.js';
 import { lightTable, lightAt, lightStep, tintOf, LIGHT_CELL } from '../js/world/light.js';
 import { restSpots, placeBox, clearOf, apart } from '../js/world/layout.js';
-import { FACES, unitArt, walkArt, walkSheet, itemArt, bgArt, mapArt, uiArt, treasureArt, ELEMENT_ICON, REVISED } from '../js/data/art.js';
+import { FACES, unitArt, walkArt, walkSheet, itemArt, bgArt, mapArt, uiArt, treasureArt, ELEMENT_ICON, REVISED, placeArt } from '../js/data/art.js';
 import { POSES } from '../js/data/poses.js';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
@@ -65,12 +66,27 @@ test('走不得的地方点上去，会落到最近的可走处；方向键贴�
   assert.deepEqual(nav.slide(...near, inside[0] - near[0], inside[1] - near[1]).length, 2);
 });
 
-test('每处支路去处都落在自己那张图上，并且有重访时的说法', () => {
+test('每处支路去处都落在自己那张图上：有话的有重访的说法，二选一的两样都有图，只演的不留话', () => {
   for (const [id, def] of Object.entries(LANDMARKS)) {
     assert.ok(SCENES[def.scene].landmarks[id], `${id} 不在 ${def.scene}`);
-    assert.ok(def.intro && def.revisit && def.options.length >= 1);
-    for (const o of def.options) assert.ok(o.result);
+    assert.ok(def.options.length >= 1);
+    if (def.show) { assert.ok(!def.intro && !def.revisit, `${id} 只看画面，不该再有字`); continue; }
+    if (def.intro) { assert.ok(def.revisit); for (const o of def.options) assert.ok(o.result); continue; }
+    assert.equal(def.options.length, 2, `${id} 该是二选一`);
+    for (const o of def.options) {
+      const [item] = Object.keys(o.reward.items ?? {});
+      assert.ok(item ? has(itemArt(item)) : o.reward.money > 0 && has(uiArt('coin')), `${id} 的 ${o.key} 没有图可摆`);
+      assert.ok(o.label && [...o.label].length <= 6, `${id} 的 ${o.key} 要有一个短名给长按与读屏`);
+    }
   }
+});
+
+test('走路时的图都在：四处地方的圆画、三门营生的招牌、图标与装备栏的画', () => {
+  for (const id of Object.keys(SCENES)) assert.ok(has(placeArt(id)), `缺 ${id} 的圆画`);
+  for (const k of ['bag', 'hero', 'pet', 'settings', 'coin', 'hand', 'eye', 'crack', 'stun', 'spirit', 'bug']) assert.ok(has(uiArt(k)), `界面图标 ${k}`);
+  assert.ok(has('assets/bg/hunt-ways.webp'), '残图去留的两处去路');
+  // 换地图就报一次地名，地名得短
+  for (const s of Object.values(SCENES)) for (const p of Object.values(s.portals)) assert.ok([...p.label].length <= 5, p.label);
 });
 
 test('对白里的说话人都登记过，立绘与头像取景都在', () => {
@@ -84,7 +100,6 @@ test('对白里的说话人都登记过，立绘与头像取景都在', () => {
   };
   walk(STORY);
   for (const sp of Object.values(SPEAKERS)) { assert.ok(has(unitArt(sp.art)), `缺立绘 ${sp.art}`); assert.ok(FACES[sp.art], `缺头像取景 ${sp.art}`); }
-  for (const line of BANTER) assert.ok(['tang', 'bajie', 'sha'].includes(line.who));
   for (const id of Object.keys(BARKS)) assert.ok(Object.values(SCENES).some((s) => s.npcs[id]), `闲话的人 ${id} 不在任何场景`);
 });
 
@@ -114,7 +129,7 @@ test('上屏文案不带策划词、内部键名与提前的剧透', () => {
     else if (Array.isArray(node)) node.forEach(collect);
     else if (node && typeof node === 'object') Object.values(node).forEach(collect);
   };
-  collect([STORY, CHOICES, CHAPTERS, COACH, LANDMARKS, BANTER, BARKS, BARKS_AFTER, BOUNTY, LEDGER, SHOP_LINES]);
+  collect([STORY, CHOICES, CHAPTERS, BRIEF, LANDMARKS, BARKS, BARKS_AFTER, LEDGER]);
   for (const t of Object.values({ ...SKILLS, ...STUNTS })) if (t.desc) texts.push(t.name, t.desc);
   for (const t of [...Object.values(ITEMS), ...Object.values(EQUIPS), ...Object.values(TREASURES), ...Object.values(FORMS)]) texts.push(t.name, t.desc);
   for (const b of Object.values(BATTLES)) { texts.push(b.name, b.goal); if (b.retryHint) texts.push(b.retryHint); if (b.field) texts.push(b.field.name, b.field.short, b.field.desc); }
@@ -131,7 +146,7 @@ test('火的来历不提前漏：求赦之前的闲话、对白、去处、妖�
   const flat = (node) => (typeof node === 'string' ? [node] : node && typeof node === 'object' ? Object.values(node).flatMap(flat) : []);
   const leak = /八卦炉|丹炉|炉砖|旧炉|兜率|老君|守炉|看炉|道人/;
   const { guilt, ...rest } = STORY;
-  const early = [rest, BARKS, BANTER, BOUNTY, LANDMARKS, Object.values(SCENES).map((s) => [s.landmarks, Object.values(s.npcs).map((n) => [n.name, n.title])]),
+  const early = [rest, BARKS, LANDMARKS, Object.values(SCENES).map((s) => [s.landmarks, Object.values(s.npcs).map((n) => [n.name, n.title])]),
     Object.values(ENEMIES).map((e) => e.name), Object.values(BATTLES).map((b) => b.name),
     // 举棒之后紧接着就掘残图：地块名也不能说破
     Object.values(createHunt(1, 'wukong').tiles).flat().map((t) => t.name)].flatMap(flat);
@@ -178,10 +193,10 @@ test('交扇与试扇的话对得上画面：骗扇时罗刹女不持剑，真�
   for (const c of Object.values(CHOICES)) if (c.figure) assert.ok(SPEAKERS[c.figure.who]);
 });
 
-test('蓄力与接力的文案和结算一致：不再写「八戒与土地从侧翼杀到」，蓄力提示写明已锁定', () => {
+test('蓄力与接力的文案和结算一致：不再写「八戒与土地从侧翼杀到」，被盯上时盾牌说得出护着人', () => {
   assert.ok(!/八戒与土地从侧翼杀到/.test(STORY.phase2.map((l) => l.text).join('')));
   assert.match(STORY.phase2.map((l) => l.text).join(''), /土地/);
-  assert.match(COACH.heavy, /锁定/);
+  assert.match(BRIEF.defend, /减伤.*保护/);
   assert.match(BATTLES.niumowang.retryHint, /锁定/);
 });
 

@@ -328,6 +328,363 @@
         1536
       ],
       "postProcessing": "转 JPEG，原始 PNG 不入库"
+    },
+    {
+      "path": "app/assets/ui/eye.webp",
+      "use": "命中效果小图",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "现有盾牌、特技图标与虫形立绘",
+      "subject": "发光的眼",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 9996,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "六枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/crack.webp",
+      "use": "破防效果小图",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "现有盾牌、特技图标与虫形立绘",
+      "subject": "裂开的盾",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 16318,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "六枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/stun.webp",
+      "use": "动弹不得效果小图",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "现有盾牌、特技图标与虫形立绘",
+      "subject": "无字黄符",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 7218,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "六枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/spirit.webp",
+      "use": "灵力图标",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "现有盾牌、特技图标与虫形立绘",
+      "subject": "灵珠",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 7692,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "六枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/hand.webp",
+      "use": "引路手",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "现有盾牌、特技图标与虫形立绘",
+      "subject": "引路的手",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 7884,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "六枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/bug.webp",
+      "use": "变虫提示",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "现有盾牌、特技图标与虫形立绘",
+      "subject": "小虫头",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 15626,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "六枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/skill-wukong.webp",
+      "use": "招式画",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与普攻图标",
+      "subject": "棒打、火眼金睛、横扫千军、齐天棍影、镇海一棒、斗战神通",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 52210,
+      "size": [
+        1152,
+        192
+      ],
+      "postProcessing": "一次出图后按格切开，每格缩到 192×192，排成一行；其中一格用补画替换"
+    },
+    {
+      "path": "app/assets/ui/skill-bajie.webp",
+      "use": "招式画",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与普攻图标",
+      "subject": "钉耙乱筑、拱地、横耙拦截、吞山食力、钢鬃铁背",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 35076,
+      "size": [
+        960,
+        192
+      ],
+      "postProcessing": "一次出图后按格切开，每格缩到 192×192，排成一行"
+    },
+    {
+      "path": "app/assets/ui/skill-sha.webp",
+      "use": "招式画",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与普攻图标",
+      "subject": "宝杖降妖、罗汉金身、流沙河怒、护法金身、归元静心",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 41992,
+      "size": [
+        960,
+        192
+      ],
+      "postProcessing": "一次出图后按格切开，每格缩到 192×192，排成一行"
+    },
+    {
+      "path": "app/assets/ui/skill-pets.webp",
+      "use": "招式画",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与普攻图标",
+      "subject": "辟水诀、金睛、金睛破浪、冰封、火焰连珠、焚野、赤焰冲锋",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 58684,
+      "size": [
+        1344,
+        192
+      ],
+      "postProcessing": "一次出图后按格切开，每格缩到 192×192，排成一行"
+    },
+    {
+      "path": "app/assets/ui/skill-forms.webp",
+      "use": "招式画",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与普攻图标",
+      "subject": "神将横扫、烈焰拳、玄冰击、破血狂攻、罗汉金钟、四海升平",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 52820,
+      "size": [
+        1152,
+        192
+      ],
+      "postProcessing": "一次出图后按格切开，每格缩到 192×192，排成一行；其中一格用补画替换"
+    },
+    {
+      "path": "app/assets/fx/wear.webp",
+      "use": "穿在身上的状态",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "现有风特效、法术图标与悟空立绘",
+      "subject": "光罩、硬壳、裂纹、丝网、黄符、跟风、水光圈、小雨",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 75988,
+      "size": [
+        1024,
+        512
+      ],
+      "postProcessing": "八格一次出图，抠去品红底，拼成 4×2 格，每格 256"
+    },
+    {
+      "path": "app/assets/units/luosha_weary.webp",
+      "use": "罗刹女疲态",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "罗刹女立绘与持扇两姿",
+      "subject": "弯腰喘气，扇子拄地",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 127142,
+      "size": [
+        538,
+        718
+      ],
+      "postProcessing": "抠去蓝底，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/wukong_cheer.webp",
+      "use": "得胜",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与另一姿势",
+      "subject": "悟空举棒欢呼",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 132438,
+      "size": [
+        651,
+        946
+      ],
+      "postProcessing": "抠去纯色底，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/bajie_cheer.webp",
+      "use": "得胜",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与另一姿势",
+      "subject": "八戒举耙欢呼",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 111598,
+      "size": [
+        609,
+        920
+      ],
+      "postProcessing": "抠去纯色底，按头身比例缩放；耙头去掉两齿，成九齿"
+    },
+    {
+      "path": "app/assets/units/sha_cheer.webp",
+      "use": "得胜",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "本人立绘与另一姿势",
+      "subject": "沙僧举杖欢呼",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 122442,
+      "size": [
+        562,
+        1049
+      ],
+      "postProcessing": "抠去纯色底，按头身比例缩放；退掉发梢的品红"
+    },
+    {
+      "path": "app/assets/ui/fan-1.webp",
+      "use": "决战三扇后的景象",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "火焰山烈火、灰烬、雨后三张底景",
+      "subject": "火伏烟起",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 68864,
+      "size": [
+        720,
+        469
+      ],
+      "postProcessing": "三格一次出图后切开，缩到 720×469"
+    },
+    {
+      "path": "app/assets/ui/fan-2.webp",
+      "use": "决战三扇后的景象",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "火焰山烈火、灰烬、雨后三张底景",
+      "subject": "风卷灰散",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 70664,
+      "size": [
+        720,
+        469
+      ],
+      "postProcessing": "三格一次出图后切开，缩到 720×469"
+    },
+    {
+      "path": "app/assets/ui/fan-3.webp",
+      "use": "决战三扇后的景象",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "火焰山烈火、灰烬、雨后三张底景",
+      "subject": "雨落草青",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 80028,
+      "size": [
+        720,
+        469
+      ],
+      "postProcessing": "三格一次出图后切开，缩到 720×469"
+    },
+    {
+      "path": "app/assets/bg/hunt-ways.webp",
+      "use": "寻宝翻完后的两条路",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "两张洞府底景与炉砖",
+      "subject": "左边石阶上通天光，右边石阶下通火光",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 198688,
+      "size": [
+        1280,
+        800
+      ],
+      "postProcessing": "裁去底部，缩到 1280×800"
+    },
+    {
+      "path": "app/assets/items/cake.webp",
+      "use": "热糕",
+      "generatedAt": "2026-12-22",
+      "reason": "文字太多，改由画面说明",
+      "reference": "两张现有道具卡与卖糕少年",
+      "subject": "冒热气的枣糕",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 7306,
+      "size": [
+        128,
+        128
+      ],
+      "postProcessing": "缩到 128×128，圆角透明度取自现有道具卡"
     }
   ],
   "postProcessing": {

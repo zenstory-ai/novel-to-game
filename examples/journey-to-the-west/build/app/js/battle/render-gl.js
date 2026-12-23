@@ -93,29 +93,37 @@ uniform sampler2D uTex;uniform vec4 uUV;uniform vec4 uSh;uniform vec3 uTop,uFoot
 uniform vec4 uFlash;uniform vec4 uFx; // 去色, 溶解, 透明, 发光(蓄力)
 uniform vec4 uSmear;                  // 方向(uv), 强度, 亮度
 uniform float uT;uniform vec3 uGlowCol;
+uniform vec4 uB1,uB2,uBCol,uEye;uniform vec2 uEyeK; // 兵器两段（图内比例），光色与浓度（负值发乌）；两只眼与金光
+float seg(vec2 p,vec4 s,float a){vec2 q=vec2(p.x*a,p.y),u=vec2(s.x*a,s.y),v=vec2(s.z*a,s.w)-u;float h=clamp(dot(q-u,v)/max(dot(v,v),1e-5),0.,1.);return length(q-u-v*h);}
 vec4 tx(vec2 u,float b){vec2 e=step(vec2(0),u)*step(u,vec2(1));return texture(uTex,uUV.xy+clamp(u,0.,1.)*uUV.zw,b)*e.x*e.y;}
 void main(){
   if(uSh.x>.5&&uSh.x<1.5){float r=.003+.017*vH,A=0.;for(int i=0;i<8;i++){float g=float(i)*.785;A+=tx(vU+vec2(cos(g),sin(g))*r,1.5).a;}A=A/8.;o=vec4(A*mix(1.,.42,clamp(vH,0.,1.))*uFx.z,0,0,0);return;}
   vec4 c;
   if(uSmear.z>.01){c=vec4(0);float W=0.;for(int i=0;i<11;i++){float k=float(i)/10.;float w=1.-k*.75;c+=tx(vU+uSmear.xy*k*uSmear.z,-.4)*w;W+=w;}c/=W;c*=1.12;}
   else c=tx(vU,-.55);
-  if(c.a<.004){discard;}
+  float bl=0.;vec4 aura=vec4(0);
+  if(abs(uBCol.a)>.01){float d=min(seg(vU,uB1,uEyeK.y),seg(vU,uB2,uEyeK.y));bl=smoothstep(.05,.018,d);float A=abs(uBCol.a);
+    if(uBCol.a>0.){float run=.72+.28*sin(uT*5.2-(vU.x+vU.y)*13.);aura=vec4(uBCol.rgb*exp(-d*d*900.)*A*run*.75,0.);}
+    else{float n=fbm(vec2(vU.x*9.,vU.y*7.+uT*.55));float dn=min(seg(vU+vec2(.02*sin(uT+vU.y*9.),.06),uB1,uEyeK.y),seg(vU+vec2(0.,.06),uB2,uEyeK.y));float s=smoothstep(.10,.0,dn)*smoothstep(.42,.72,n)*A*.8;aura=vec4(vec3(.34,.33,.35)*s,s);}}
+  if(c.a<.004){if(aura.a+aura.r<.01)discard;o=aura*uFx.z;return;}
   vec3 k=c.rgb/max(c.a,.001);
   k*=mix(uFoot,uTop,smoothstep(.05,.75,vH));
   if(uRim.a>.01){float b=max(tx(vU+uRimDir*.011,.6).a,.0)*.5+tx(vU+uRimDir*.021,1.2).a*.5;float r=clamp(1.-b,0.,1.)*c.a;k+=uRim.rgb*r*uRim.a*(.35+k);}
   float lu=dot(k,vec3(.3,.59,.11));k=mix(k,vec3(lu)*vec3(.92,.94,1.),uFx.x);k*=uSmear.w;
+  if(uBCol.a>.01)k=mix(k,k*.45+uBCol.rgb*(.35+.95*lu),bl*min(uBCol.a,1.)*.8);else if(uBCol.a<-.01)k=mix(k,vec3(lu)*.34,bl*-uBCol.a*.85);
+  if(uEyeK.x>.01){vec2 e1=(vU-uEye.xy)*vec2(uEyeK.y,1.),e2=(vU-uEye.zw)*vec2(uEyeK.y,1.);float e=exp(-dot(e1,e1)*5200.)+exp(-dot(e2,e2)*5200.),f2=exp(-e1.y*e1.y*60000.-e1.x*e1.x*500.)+exp(-e2.y*e2.y*60000.-e2.x*e2.x*500.);k+=vec3(1.,.82,.3)*(e*1.5+f2*.9)*uEyeK.x;}
   k+=uGlowCol*uFx.w*(.25+.55*lu)*(.75+.25*sin(uT*9.));
   k=mix(k,uFlash.rgb*(.55+.75*lu),uFlash.a);
   float al=c.a*uFx.z;
   if(uFx.y>.001){float n=fbm(vU*vec2(7.,9.))*.75+vn(vU*46.)*.25;float e=uFx.y*1.25-.12+vH*.0;float q=smoothstep(e,e+.07,n);float edge=smoothstep(e+.16,e+.02,n);k=mix(k,vec3(.05,.035,.04),edge);al*=q;}
   if(uSh.x>2.5){al*=.5*(1.-clamp(vH,0.,1.)*.75);k*=.62;}
-  o=vec4(k*al,al);}`;
+  o=vec4(k*al,al)+aura*uFx.z*(1.-uFx.y);}`;
 
 const VS_DECAL = `#version 300 es
 precision highp float;layout(location=0) in vec2 a;out vec2 vP;${CAM}uniform vec4 uD; // X,d,rx,rd
 void main(){vP=a*2.-1.;gl_Position=clip(proj(vec3(uD.x+vP.x*uD.z,max(uD.y-vP.y*uD.w,3.),0.)));}`;
 const FS_DECAL = `#version 300 es
-precision highp float;in vec2 vP;out vec4 o;${NOISE}uniform float uT,uKind,uA;uniform vec3 uC1,uC2;
+precision highp float;in vec2 vP;out vec4 o;${NOISE}uniform float uT,uKind,uA;uniform vec3 uC1,uC2;uniform vec4 uD;uniform vec2 uLn;
 float band(float r,float c,float w){return smoothstep(w,0.,abs(r-c));}
 void main(){float r=length(vP),an=atan(vP.y,vP.x);if(r>1.)discard;float b=0.,g=0.;
   float br=.72+.5*vn(vec2(an*5.,r*20.))-.12;
@@ -130,6 +138,11 @@ void main(){float r=length(vP),an=atan(vP.y,vP.x);if(r>1.)discard;float b=0.,g=0
     float yy=smoothstep(.02,.0,abs(r-.36));float cs=length(vP-vec2(0,.18)),c2=length(vP+vec2(0,.18));b+=yy*.6+(r<.36?.28*step(0.,(cs<.18?1.:(c2<.18?-1.:vP.x))):0.);g=smoothstep(1.,.0,r)*.3;
   }else if(uKind<3.5){ // 蓄力锁定：赤色裂圈
     float n=vn(vec2(an*9.,uT*2.));b=band(r,.86,.06)*(.6+.6*n)+band(r,.55+.3*fract(uT*.9),.05)*(1.-fract(uT*.9));g=smoothstep(.9,.0,r)*(.3+.12*sin(uT*8.));
+  }else if(uKind>5.5){ // 光索：两个人脚下连着的一道，亮点沿着它走
+    vec2 m=vP*vec2(uD.z,-uD.w);float L=max(length(uLn),.01);vec2 n=uLn/L;float t=dot(m,n),off=abs(dot(m,vec2(-n.y,n.x)));if(abs(t)>L)discard;
+    float tw=.03+.012*sin(t*9.+uT*3.);b=smoothstep(tw,tw*.35,off)+smoothstep(.035,.0,abs(off-.075-.02*sin(t*7.-uT*2.4)))*.5;b+=smoothstep(.16,.0,off)*smoothstep(.82,1.,sin(t*3.2-uT*3.6))*.8;g=smoothstep(.26,.0,off)*.34;b*=smoothstep(L,L-.18,abs(t));
+  }else if(uKind>4.5){ // 准星：被盯上的人
+    float pl=.5+.5*sin(uT*5.);b=band(r,.74,.05);b+=band(r,.94,.022)*step(.35,abs(sin(an*2.)))*.8;float ax=min(abs(vP.x),abs(vP.y)*1.2);b+=smoothstep(.05,.02,ax)*smoothstep(.5,.54,r)*smoothstep(1.,.97,r);g=smoothstep(.8,.0,r)*(.2+.2*pl);
   }else{ // 施法：五行阵
     b=band(r,.9,.03)+band(r,.68,.02);float f=abs(fract(an/6.2832*5.+uT*.12)-.5);b+=band(r,.79,.07)*smoothstep(.12,.05,f);g=smoothstep(1.,.0,r)*.36;}
   b=min(b,1.);vec3 c=mix(uC2,uC1,b);float al=clamp(b+g,0.,1.)*uA;o=vec4(c*al,al*.55);}`;
@@ -248,7 +261,7 @@ export function createGL(canvas) {
   const full = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
 
   function drawUnit(u, mode, U, over = {}) {
-    const f = u.frame; // { img, w, h, fx, fy, mpp }
+    const f = over.frame ?? u.frame; // { img, w, h, fx, fy, mpp }
     if (!f?.img) return;
     const L = S.light, e = S.env;
     const a = (over.alpha ?? 1) * u.alpha;
@@ -275,6 +288,11 @@ export function createGL(canvas) {
     gl.uniform4f(U.uFx, u.gray, u.dissolve, a, u.glow);
     gl.uniform4f(U.uSmear, u.smearX, u.smearY, over.smearA ?? u.smear, u.bright * (over.bright ?? 1));
     gl.uniform3f(U.uGlowCol, u.glowCol[0], u.glowCol[1], u.glowCol[2]); gl.uniform1f(U.uT, S.t);
+    // 兵器与眼睛只在待机图上登记过位置，换了姿势就不画
+    const bs = f.blades, es = f.eyes, B = bs?.[0], C = bs?.[1] ?? B, E = es?.[0], F = es?.[1] ?? E;
+    gl.uniform4f(U.uBCol, ...(u.bladeCol ?? [0, 0, 0]), B && mode === 0 ? u.bladeA ?? 0 : 0); gl.uniform2f(U.uEyeK, E && mode === 0 ? u.eyeA ?? 0 : 0, f.w / f.h);
+    if (B) { gl.uniform4f(U.uB1, B[0] / f.w, B[1] / f.h, B[2] / f.w, B[3] / f.h); gl.uniform4f(U.uB2, C[0] / f.w, C[1] / f.h, C[2] / f.w, C[3] / f.h); }
+    if (E) gl.uniform4f(U.uEye, E[0] / f.w, E[1] / f.h, F[0] / f.w, F[1] / f.h);
     grid();
   }
   // 每只脚下一小团接触影，随脚的远近落在各自的地面上；离地就淡
@@ -329,7 +347,7 @@ export function createGL(canvas) {
       // 4 地面光圈
       if (S.rings.length) {
         U = use('decal'); gl.uniform1f(U.uT, S.t);
-        for (const r of S.rings) if (r.a > 0.01) { gl.uniform4f(U.uD, r.X, r.d, r.r, r.r * (r.sq ?? 0.8)); gl.uniform1f(U.uKind, r.kind); gl.uniform1f(U.uA, r.a); gl.uniform3f(U.uC1, ...r.c1); gl.uniform3f(U.uC2, ...r.c2); grid(); }
+        for (const r of S.rings) if (r.a > 0.01) { gl.uniform4f(U.uD, r.X, r.d, r.r, r.r * (r.sq ?? 0.8)); gl.uniform1f(U.uKind, r.kind); gl.uniform2f(U.uLn, r.line?.[0] ?? 0, r.line?.[1] ?? 0); gl.uniform1f(U.uA, r.a); gl.uniform3f(U.uC1, ...r.c1); gl.uniform3f(U.uC2, ...r.c2); grid(); }
       }
       // 5 场边火、立绘、扇子与贴图：按纵深由远到近
       const list = [...S.flames.filter((f) => f.a > 0.01).map((f) => ({ d: f.d, f })), ...S.units.map((u) => ({ d: u.d, u })), ...S.sprites.map((s) => ({ d: s.d, s }))].sort((a, b) => b.d - a.d);
@@ -341,6 +359,7 @@ export function createGL(canvas) {
         if (u.add) gl.blendFunc(gl.ONE, gl.ONE);
         for (const g of u.ghosts ?? []) drawUnit(u, 0, U, { X: g.X, d: g.d, z: g.z, rot: g.rot, alpha: g.a, smearA: Math.max(0.5, u.smear), bright: 1.15 });
         drawUnit(u, 0, U);
+        if (u.echo > 0.01 && u.echoFrame && u.pose === 'idle') drawUnit(u, 0, U, { frame: u.echoFrame, alpha: u.echo * (0.86 + 0.14 * Math.sin(S.t * 3)), bright: 1.3 });
         if (u.add) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       }
       // 6 风与雨

@@ -17,15 +17,30 @@ export const walkArt = (key) => asset(`world/${key}`, 'webp');
 export const walkSheet = (key, dir) => asset(`walk/${key}_${dir}`, 'webp');
 export const itemArt = (key) => asset(`items/${key}`, 'webp');
 export const uiArt = (key) => asset(`ui/${key}`, 'webp');
+export const placeArt = (scene) => uiArt(`place-${scene}`); // 四处地方各一枚圆画：过阵、标题、目标牌都用它
 export const treasureArt = (key) => asset(`treasure/${key}`, 'jpg');
 export const bgArt = (key) => asset(`bg/${key}`, 'jpg');
 export const mapArt = (scene) => asset(`terrain/${scene}`, 'webp');
 // 普攻图标各随兵器
 export const attackArt = (key) => uiArt({ bajie: 'attack-rake', sha: 'attack-spade', pixie: 'attack-claw', huobao: 'attack-spear' }[key] ?? 'attack');
+// 招式画：各人一张横排的图，每格一招，次序见 js/data/combat.js。七十二变的四张用形体立绘
+const SHEETS = {
+  'skill-wukong': ['ruyibang', 'huoyan', 'hengsao', 'qitian', 'zhenhai', 'douzhan'],
+  'skill-bajie': ['jiuchipaba', 'gongdi', 'hengpa', 'tunshan', 'gangtie'],
+  'skill-sha': ['xiangyaozhang', 'luohanjinshen', 'liusha', 'hufa', 'guiyuan'],
+  'skill-pets': ['pishuijue', 'jinjing', 'jinglang', 'bingfeng', 'huolian', 'fenye', 'chiyan'],
+  'skill-forms': ['shenjiang_sao', 'lieyan_quan', 'xuanbing_ji', 'poxue', 'luohan', 'sihai'],
+};
+const CELL = new Map(Object.entries(SHEETS).flatMap(([sheet, ids]) => ids.map((id, i) => [id, { src: uiArt(sheet), at: i / (ids.length - 1), n: ids.length }])));
+export const skillSheet = (id) => CELL.get(id)?.src ?? null;
+// 裁出一格，直接赋给 style
+export function skillStyle(id) {
+  const c = CELL.get(id);
+  return c ? { backgroundImage: `url(${c.src})`, backgroundSize: `${c.n * 100}% 100%`, backgroundPosition: `${c.at * 100}% 0`, backgroundRepeat: 'no-repeat' } : {};
+}
 export const ELEMENT_ICON = { 金: 'element-metal', 木: 'element-wood', 水: 'element-water', 火: 'element-fire', 土: 'element-earth' };
 // 残图砖面：画的是底下大概压着什么；火那块说不准，只刻一团火
 export const TILE_ICON = { 金: 'tile-relic', 木: 'tile-vein', 水: 'tile-pouch', 火: ELEMENT_ICON.火, 土: 'tile-casket' };
-export const ELEMENT_COLOR = { 金: '#c9a03a', 木: '#4c9a48', 水: '#3a8fc0', 火: '#d2492c', 土: '#9a7446' };
 
 // 用 CSS 背景把立绘裁成头像：返回可直接赋给 style 的对象。立绘原图 600×900。
 export function faceStyle(key) {

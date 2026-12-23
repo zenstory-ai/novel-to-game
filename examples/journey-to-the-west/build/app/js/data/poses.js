@@ -18,8 +18,10 @@ export const POSES = {
     cast: { src: 'assets/units/wukong_cast.webp', w: 498, h: 872, footX: 271, footY: 860, bodyH: 820 },
     fanup: { src: 'assets/units/wukong_fanup.webp', w: 933, h: 997, footX: 374, footY: 975, bodyH: 1065, gripX: 535, gripY: 8, gripTilt: -28.8 },
     fanout: { src: 'assets/units/wukong_fanout.webp', w: 1162, h: 894, footX: 652, footY: 874, bodyH: 1065, gripX: 200, gripY: 250, gripTilt: 80 },
+    cheer: { src: 'assets/units/wukong_cheer.webp', w: 651, h: 946, footX: 365, footY: 933, bodyH: 820 },
   },
   bajie: {
+    cheer: { src: 'assets/units/bajie_cheer.webp', w: 609, h: 920, footX: 308, footY: 906, bodyH: 802 },
     idle: { src: 'assets/units/bajie-v2.webp', w: 600, h: 900, footX: 300, footY: 872, bodyH: 802 },
     windup: { src: 'assets/units/bajie_windup.webp', w: 583, h: 894, footX: 285, footY: 878, bodyH: 802 },
     strike: { src: 'assets/units/bajie_strike.webp', w: 899, h: 511, footX: 327, footY: 496, bodyH: 802 },
@@ -28,6 +30,7 @@ export const POSES = {
     cast: { src: 'assets/units/bajie_cast.webp', w: 626, h: 918, footX: 285, footY: 902, bodyH: 802 },
   },
   sha: {
+    cheer: { src: 'assets/units/sha_cheer.webp', w: 562, h: 1049, footX: 290, footY: 1033, bodyH: 827 },
     idle: { src: 'assets/units/sha.webp', w: 600, h: 900, footX: 330, footY: 862, bodyH: 827 },
     windup: { src: 'assets/units/sha_windup.webp', w: 584, h: 724, footX: 327, footY: 709, bodyH: 827 },
     strike: { src: 'assets/units/sha_strike.webp', w: 924, h: 489, footX: 502, footY: 474, bodyH: 827 },
@@ -43,6 +46,7 @@ export const POSES = {
     down: { src: 'assets/units/luosha_down.webp', w: 705, h: 424, footX: 342, footY: 414, bodyH: 882 },
     cast: { src: 'assets/units/luosha_cast.webp', w: 738, h: 1085, footX: 270, footY: 1069, bodyH: 882 },
     fanup: { src: 'assets/units/luosha_fanup.webp', w: 719, h: 875, footX: 266, footY: 862, bodyH: 882, gripX: 519, gripY: 126, gripTilt: 17.5 },
+    weary: { src: 'assets/units/luosha_weary.webp', w: 538, h: 718, footX: 235, footY: 706, bodyH: 882 }, // 扇子已画在图里，不再接扇叶
   },
   niumowang: {
     idle: { src: 'assets/units/niumowang.webp', w: 600, h: 900, footX: 300, footY: 880, bodyH: 845 },
@@ -113,6 +117,38 @@ export const TALK_POSES = {
 export const FAN = {
   up: { src: 'assets/fx/fan_leaf.webp', w: 374, h: 575, gripX: 216, gripY: 569 },
   out: { src: 'assets/fx/fan_leaf_bent.webp', w: 374, h: 534, gripX: 254, gripY: 528 },
+};
+
+// 穿在身上的状态：静图八格，按格取。x、y 是中心离脚点多远（身前为正、向上为正），k 是整格画多大，都以身高计；
+// back 是垫在人后头；flip 是原图朝向与「朝右的人」相反，跟着人翻。a 是全显时的浓度。
+export const WEAR = {
+  src: 'assets/fx/wear.webp', cols: 4, rows: 2, fw: 256, fh: 256,
+  cells: {
+    dome: { cell: 0, x: 0, y: 0.5, k: 1.2, a: 0.36 },
+    shell: { cell: 1, x: -0.13, y: 0.66, k: 0.52, back: true },
+    crack: { cell: 2, x: 0.03, y: 0.62, k: 0.55 },
+    crack2: { cell: 2, x: -0.05, y: 0.5, k: 0.42, turn: true },
+    silk: { cell: 3, x: 0, y: 0.12, k: 0.36 },
+    talisman: { cell: 4, at: 'eyes', y: -0.035, k: 0.2 },
+    heel: { cell: 5, x: -0.28, y: 0.06, k: 0.42, back: true, flip: true },
+    rain: { cell: 7, x: 0, y: 1.16, k: 0.5 },
+    // 水圈一拆两半：后半圈垫在人后，前半圈挡在脚前，正好套住
+    wardBack: { cell: 10, half: 'top', x: 0, y: 0.03, k: 0.95, back: true },
+    wardFront: { cell: 14, half: 'low', x: 0, y: 0.03, k: 0.95 },
+  },
+};
+// 眼睛在哪（眼里金光、额上的符），兵器从哪到哪（兵器泛光、发乌），都是待机图里的像素。没有兵器的取角与爪。
+export const EYES = {
+  wukong: [[236, 155], [261, 146]], bajie: [[304, 156], [350, 166]], sha: [[373, 104], [393, 102]], luosha: [[326, 113], [351, 110]], shibi: [[328, 134], [352, 132]],
+  niumowang: [[373, 116]], whitebull: [[777, 216], [840, 222]], mob_fire1: [[394, 136], [415, 140]], huobao: [[394, 136], [415, 140]], mob_fire2: [[359, 142], [382, 137]],
+  yaojiang: [[310, 156], [333, 154]], yumian: [[374, 90], [397, 95]], pixie: [[495, 242]],
+  form_shenjiang: [[240, 168], [262, 160]], form_lieyuan: [[222, 200], [241, 190]], form_xuangui: [[227, 172], [250, 164]], form_chongzi: [[178, 548]],
+};
+export const BLADES = {
+  wukong: [[36, 742, 576, 22]], bajie: [[60, 120, 210, 40], [150, 100, 580, 350]], sha: [[60, 70, 170, 60], [106, 120, 212, 800]],
+  luosha: [[14, 456, 166, 334], [476, 384, 592, 624]], shibi: [[170, 304, 580, 474]], niumowang: [[60, 100, 560, 722]], whitebull: [[640, 120, 760, 70], [860, 110, 1046, 40]],
+  mob_fire1: [[94, 180, 322, 780]], huobao: [[94, 180, 322, 780]], mob_fire2: [[76, 340, 390, 640]], yaojiang: [[24, 606, 470, 150], [500, 160, 580, 30]], yumian: [[430, 150, 486, 80]],
+  pixie: [[330, 60, 540, 260], [440, 850, 580, 820]], form_shenjiang: [[24, 800, 570, 30]], form_lieyuan: [[320, 60, 440, 110]], form_xuangui: [[14, 206, 160, 390]], form_chongzi: [[130, 500, 430, 640]],
 };
 
 // 12 帧一次性播放，偶数帧是关键画。ax/ay 是格内定位点（比例）：火与浪贴地，雨花落在水面，其余居中。

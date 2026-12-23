@@ -1,0 +1,209 @@
+// 共用的画面词汇：说话气泡、图画气泡、长按牌、引路手、飞入、效果小图、目标牌、图卡。
+// 能让画面自己说的，一律走这里，不再写字。全挂在 #overlay 上；画布里的名字与记号在 js/world/labels.js，动手在 gesture.js。
+
+import { h, glyph, holdFor, waitReal, armGuard, calm, ms } from '../core/dom.js';
+import { uiArt, faceStyle, ELEMENT_ICON } from '../data/art.js';
+import { settings, saveSettings } from '../core/store.js';
+
+const layer = () => document.getElementById('overlay');
+
+// ---------- 玩家眼下用什么 ----------
+// 引路手与长按牌要知道：指头、鼠标，还是真按过 Tab 与方向键。moved 是鼠标上回真挪动的时刻
+export const input = { kind: matchMedia('(hover: none)').matches ? 'touch' : 'mouse', keys: false, at: performance.now(), moved: 0 };
+window.addEventListener('pointerdown', (e) => { input.kind = e.pointerType === 'mouse' ? 'mouse' : 'touch'; input.keys = false; input.at = performance.now(); }, true);
+window.addEventListener('keydown', (e) => { if (/^(Tab|Arrow|Enter$| $)/.test(e.key)) input.keys = true; input.at = performance.now(); }, true);
+
+const boxOf = (a) => { const v = typeof a === 'function' ? a() : a; if (!(v instanceof Element)) return v; const r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top, bottom: r.bottom, cy: r.top + r.height / 2 }; };
+const mid = (a) => { const b = boxOf(a); return { x: b.x, y: b.cy ?? b.y }; };
+
+// ---------- 效果小图 ----------
+// 兵器↑ 盾↓ 之类：一张小画，右上一枚金色上箭头或朱色下箭头，要紧的再带一个数
+const FX = { weapon: 'attack', shield: 'defend', crack: 'crack', eye: 'eye', boot: 'speed', life: 'vitality', spirit: 'spirit', stun: 'stun', fire: ELEMENT_ICON.火, bag: 'bag', spell: 'spell', crit: 'special', rage: 'special', pet: 'pet' };
+export function fx(kind, { dir = '', n = null, loop = false, over = null } = {}) {
+  return h('span.fx', { data: { fx: kind, dir } }, h('img', { src: uiArt(FX[kind]), alt: '' }), over && h('img.fx-over', { src: uiArt(FX[over]), alt: '' }),
+    dir && h(`i.fx-${dir}`, {}, glyph(dir)), loop && h('i.fx-up', {}, glyph('loop')), n != null && h('b', {}, String(n)));
+}
+
+// 目标牌：找谁（人的键，或一处地方的图样），为了什么（一两张小图）；tick 是事办成了
+export const goalDisc = (face, matter, { label = '', onclick = null, tick = false } = {}) => h('button.goal-disc', { type: 'button', 'aria-label': label, onclick, data: { ui: 'goal-disc' } },
+  h('span.face', { style: typeof face === 'string' ? faceStyle(face) : face }), h('span.matter', {}, matter.map((src) => h(`img${src.includes('/items/') ? '.round' : ''}`, { src, alt: '' })), tick && glyph('check')));
+
+// 图卡：一张画加效果小图。鼠标指到就选中、点了就定；手指先选中再点一次才定；左右键选，回车定。
+// 鼠标没挪过地方、东西自己出现在它底下的，头一下也只算选中：连点上一段话的那一下，不替玩家拿主意
+export function picCard({ key, art, el = null, effects = [], label = '' }) {
+  return h('button.pic-card', { type: 'button', 'aria-label': label, data: { key } }, h('span.pic', { data: { pic: '' }, style: { backgroundImage: `url(${art})` } }), el && h('span.el', { data: { el } }, el), effects.length > 0 && h('span.fx-row', {}, effects));
+}
+export function pickCards(cards, { onPick, onSelect = () => {} }) {
+  let sel = -1, fresh = performance.now();
+  const select = (i) => { if (i === sel) return; sel = i; cards.forEach((c, k) => c.classList.toggle('sel', k === i)); onSelect(cards[i]?.dataset.key ?? null); };
+  cards.forEach((c, i) => {
+    c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') select(i); });
+    c.addEventListener('focus', () => { if (input.keys) select(i); });
+    c.addEventListener('click', (e) => {
+      const still = input.kind === 'mouse' && input.moved < fresh;
+      if (e.detail > 0 && (still || (input.kind === 'touch' && sel !== i))) { fresh = 0; select(i); if (still && !calm()) c.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 220 }); return; }
+      select(i); onPick(c.dataset.key);
+    });
+  });
+  return {
+    get selected() { return cards[sel]?.dataset.key ?? null; },
+    // 不回绕：到头就停在头一张或末一张
+    step(dir) { const i = sel < 0 ? (dir > 0 ? 0 : cards.length - 1) : Math.max(0, Math.min(cards.length - 1, sel + dir)); input.keys = true; cards[i].focus({ preventScroll: true }); select(i); },
+  };
+}
+
+// ---------- 气泡 ----------
+// anchor 给说话人头顶那一点（元素、点或函数，函数每帧重问，人走泡跟）。
+// 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。
+const bubbles = new Set();
+export function bubble(anchor, what, { wait = false, who = '', hold = 700 } = {}) {
+  for (const b of [...bubbles]) b.close();
+  const pics = what?.pics ?? null;
+  const body = pics
+    ? h('div.bubble-pics', {}, pics.map((p) => (p === 'arrow' ? glyph('next') : p === 'cross' ? h('i.bubble-cross', {}, glyph('close')) : p === 'check' ? h('i.bubble-check', {}, glyph('check')) : p instanceof Element ? p : h('img', { src: p, alt: '' }))))
+    : h('p', {}, what);
+  const el = h(`div.bubble${pics ? '.pics' : ''}`, { role: 'status', data: { ui: 'bubble', who, ...(wait ? { wait: '1' } : {}) } }, body, wait && h('i.bubble-dot'));
+  // 等着点的那种，点哪里、按空格都算；只亮一会儿的，点它自己才提前收
+  const root = wait ? h('div.bubble-stop', { data: { ui: 'acted' } }, el) : el;
+  let raf = 0, sig = '', gone = false, finish;
+  const done = new Promise((r) => { finish = r; });
+  const place = () => {
+    if (gone) return;
+    raf = requestAnimationFrame(place);
+    const p = boxOf(anchor), W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
+    const x = Math.max(m, Math.min(W - m - w, p.x - w * 0.42)), above = p.y - hgt - 16 >= m, y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.bottom ?? p.y) + 18);
+    const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;
+    if (next === sig) return;
+    sig = next;
+    el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+    el.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, p.x - x))}px`);
+    el.classList.toggle('under', !above);
+  };
+  const guard = armGuard(root, 260);
+  const me = { done, el, close() { if (gone) return; gone = true; cancelAnimationFrame(raf); guard.off(); window.removeEventListener('keydown', key, true); bubbles.delete(me); root.remove(); finish(); } };
+  const key = (e) => { if ((e.key === ' ' || e.key === 'Enter') && guard.ready()) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) me.close(); } };
+  root.addEventListener('click', (e) => { e.stopPropagation(); me.close(); });
+  if (wait) window.addEventListener('keydown', key, true); else waitReal(holdFor(hold, pics ? '' : what)).then(finish);
+  bubbles.add(me);
+  layer().append(root);
+  place();
+  return me;
+}
+
+// ---------- 长按牌 ----------
+// 指着 0.35 秒或按住 0.4 秒出，松手收，并吃掉这次点击。全局一个节点。
+// info() 给 { pic, name, num, say, effects, beside }：图、名、数、至多十个字的一句；beside 时牌放在身侧。给 null 就不出
+const peeks = new WeakMap();
+let peekEl = null, peekOn = null, peekTimer = 0, peekPoll = 0;
+export function peekable(el, key, info) { el.dataset.peek = key; peeks.set(el, info); return el; }
+// 点了就看牌：没有别的事可做的（背囊里的东西），或眼下还办不成的（怒气不够的特技）
+export function glance(el) { showPeek(el); if (input.kind === 'touch') peekTimer = setTimeout(hidePeek, 2200); }
+export const tapPeek = (el) => { el.addEventListener('click', () => glance(el)); return el; };
+export function hidePeek() { clearTimeout(peekTimer); clearInterval(peekPoll); peekEl?.remove(); peekEl = null; peekOn = null; }
+function showPeek(el) {
+  hidePeek();
+  const i = peeks.get(el)?.();
+  if (!i || !el.isConnected) return;
+  const { pic, name, num = null, say = '', effects = [], beside = false } = i;
+  peekEl = h('div.peek', { role: 'tooltip', data: { ui: 'peek' } }, pic && (pic instanceof Element ? pic : h('img.peek-pic', { src: pic, alt: '' })),
+    h('div.peek-text', {}, h('div.peek-head', {}, h('b', {}, name), num != null && h('em', {}, num)), say && h('span', {}, say), effects.length > 0 && h('div.fx-row', {}, effects)));
+  peekOn = el;
+  layer().append(peekEl);
+  const r = el.getBoundingClientRect(), w = peekEl.offsetWidth, hgt = peekEl.offsetHeight;
+  const side = r.right + 10 + w <= innerWidth - 6 ? r.right + 10 : r.left - 10 - w; // 场上的人把牌放在身侧，不盖住头顶的记号
+  const y = beside ? Math.max(6, Math.min(innerHeight - hgt - 6, r.top)) : r.top - hgt - 12 >= 6 ? r.top - hgt - 12 : r.bottom + 12 + hgt <= innerHeight - 6 ? r.bottom + 12 : Math.max(6, r.top + 6);
+  peekEl.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, beside ? side : r.left + r.width / 2 - w / 2))}px`;
+  peekEl.style.top = `${y}px`;
+  peekPoll = setInterval(() => { if (!el.isConnected || !el.getClientRects().length) hidePeek(); }, 160); // 指着的东西没了，牌跟着收
+}
+let rest = { x: -1, y: -1 }; // 鼠标停在哪：没动，是东西自己挪到它底下的，不算指着
+const trigger = (t) => t?.closest?.('[data-peek]') ?? null;
+window.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const el = trigger(e.target);
+  if (el === peekOn && el) return;
+  hidePeek();
+  if (el && !e.buttons && (e.clientX !== rest.x || e.clientY !== rest.y)) peekTimer = setTimeout(() => showPeek(el), 350);
+}, true);
+window.addEventListener('pointermove', (e) => { if (e.clientX !== rest.x || e.clientY !== rest.y) input.moved = performance.now(); rest = { x: e.clientX, y: e.clientY }; }, true);
+window.addEventListener('pointerdown', (e) => {
+  hidePeek();
+  const el = trigger(e.target);
+  if (!el || e.pointerType === 'mouse') return;
+  const x = e.clientX, y = e.clientY;
+  let shown = false;
+  peekTimer = setTimeout(() => { showPeek(el); shown = !!peekEl; }, 400);
+  const eat = (c) => { c.stopPropagation(); c.preventDefault(); };
+  const move = (m) => { if (Math.hypot(m.clientX - x, m.clientY - y) > 12) off(); };
+  const off = () => {
+    for (const n of ['pointerup', 'pointercancel']) window.removeEventListener(n, off, true);
+    window.removeEventListener('pointermove', move, true);
+    if (shown) { window.addEventListener('click', eat, true); setTimeout(() => window.removeEventListener('click', eat, true), 60); }
+    hidePeek();
+  };
+  for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, off, true);
+  window.addEventListener('pointermove', move, true);
+}, true);
+window.addEventListener('focusin', (e) => { hidePeek(); const el = trigger(e.target); if (el && input.keys) peekTimer = setTimeout(() => showPeek(el), 600); }, true);
+window.addEventListener('focusout', hidePeek, true);
+window.addEventListener('keydown', (e) => { if (e.key !== 'Tab') hidePeek(); }, true);
+window.addEventListener('contextmenu', (e) => { if (trigger(e.target)) e.preventDefault(); }, true);
+
+// ---------- 引路手 ----------
+// 把一个动作做给人看：path() 给一点是点，给两点是拖。没动静 1.5 秒后出，演三下就停；再要 8 秒没动静才出第二回。
+// 玩家做到了就调 stop(true)，这个动作以后不再教。键盘操作过，换成键帽图。
+export function hand(id, path, { glyph: key = 'enter' } = {}) {
+  const seen = `hand-${id}`;
+  if (settings.seen[seen]) return { stop() {} };
+  let el = null, timer = 0, off = false, turn = 0, rounds = 0;
+  const kill = () => { el?.remove(); el = null; };
+  const born = performance.now();
+  async function play() {
+    const mine = turn;
+    rounds += 1;
+    for (let n = 0; n < 3 && !off && mine === turn; n += 1) {
+      const p = path()?.map((q) => mid(q));
+      if (!p?.length || p.some((q) => !Number.isFinite(q.x))) return;
+      kill();
+      const a = p[0], b = p[p.length - 1], drag = p.length > 1;
+      el = input.keys ? h('div.guide-hand.keycap', {}, glyph(key)) : h('div.guide-hand', { data: { ui: 'hand' } }, h('img', { src: uiArt('hand'), alt: '' }));
+      layer().append(el);
+      const go = (q, s, o) => ({ transform: `translate(${q.x}px, ${q.y}px) scale(${s})`, opacity: o });
+      const off0 = { x: a.x + 26, y: a.y + 30 };
+      const k = drag ? [{ ...go(off0, 1, 0), offset: 0 }, { ...go(a, 1, 1), offset: 0.2 }, { ...go(a, 0.86, 1), offset: 0.3 }, { ...go(b, 0.86, 1), offset: 0.76 }, { ...go(b, 1, 1), offset: 0.84 }, { ...go({ x: b.x + 14, y: b.y + 18 }, 1, 0), offset: 1 }]
+        : [{ ...go(off0, 1, 0), offset: 0 }, { ...go(a, 1, 1), offset: 0.36 }, { ...go(a, 0.82, 1), offset: 0.5 }, { ...go(a, 1, 1), offset: 0.64 }, { ...go(off0, 1, 0), offset: 1 }];
+      await el.animate(calm() ? [go(a, 1, 1), go(a, 1, 1)] : k, { duration: drag ? 1500 : 1150, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {});
+    }
+    if (mine !== turn) return;
+    kill();
+    if (rounds < 2 && !off) timer = setTimeout(play, 8000);
+  }
+  const arm = (late) => { clearTimeout(timer); turn += 1; kill(); if (!off) timer = setTimeout(play, late ? 8000 : 1500); };
+  const poke = () => arm(performance.now() - born > 400);
+  for (const n of ['pointerdown', 'keydown']) window.addEventListener(n, poke, true);
+  arm(false);
+  return {
+    stop(learnt = false) {
+      if (off) return;
+      off = true; clearTimeout(timer); turn += 1; kill();
+      for (const n of ['pointerdown', 'keydown']) window.removeEventListener(n, poke, true);
+      if (learnt) { settings.seen[seen] = true; saveSettings(); }
+    },
+  };
+}
+
+// ---------- 飞入 ----------
+// 得到的东西从来处飞进去处，落点那枚图鼓一下。三样以内一起飞
+export async function fly(items, from, to, { size = 46 } = {}) {
+  const list = [items].flat().slice(0, 3);
+  await Promise.all(list.map(async (it, i) => {
+    const el = h('div.flying', { style: { width: `${size}px`, height: `${size}px` } }, it instanceof Element ? it : h('img', { src: it, alt: '' }));
+    layer().append(el);
+    const a = mid(from), b = mid(to), dx = (i - (list.length - 1) / 2) * size * 0.9, top = Math.min(a.y, b.y) - 70;
+    const p = (x, y, s, o = 1) => ({ transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${s})`, opacity: o });
+    const run = calm() ? [p(b.x, b.y, 0.6, 1), p(b.x, b.y, 0.5, 0)] : [p(a.x, a.y, 0.3, 0), { ...p(a.x + dx, a.y - 46, 1.12), offset: 0.28 }, { ...p(a.x + dx, a.y - 40, 1), offset: 0.46 }, { ...p((a.x + dx + b.x) / 2, top, 0.86), offset: 0.74 }, p(b.x, b.y, 0.42, 0.9)];
+    await el.animate(run, { duration: Math.max(140, ms(880)), delay: ms(i * 90), easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'both' }).finished.catch(() => {});
+    el.remove();
+  }));
+  if (to instanceof Element && !calm()) to.animate([{ scale: 1 }, { scale: 1.24 }, { scale: 0.95 }, { scale: 1 }], { duration: 320, easing: 'ease-out' });
+}

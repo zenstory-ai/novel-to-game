@@ -2,7 +2,7 @@
 // 对外给的是「谁走到哪、摆什么姿势、镜头看哪、场景变成什么样」，不知道回合与伤害。
 
 import { STAGES, bodyOf, ground, project, slotOf } from '../data/stages.js';
-import { POSES, FAN, FX_SHEETS, TROOPS, FACING } from '../data/poses.js';
+import { POSES, FAN, FX_SHEETS, TROOPS, FACING, WEAR, EYES, BLADES } from '../data/poses.js';
 import { unitArt, bgArt } from '../data/art.js';
 import { image } from '../core/assets.js';
 import { ms, pacer } from '../core/dom.js';
@@ -17,13 +17,14 @@ export const EASE = {
 };
 const MASKS = new Set(['huoyan', 'cuiyun', 'moyundong']); // 火面、火光、水面的动态遮罩
 const mix = (a, b, t) => a + (b - a) * t;
+const LAZY = new Set(['cheer', 'weary']); // 用到时才取的姿势：喘息、得胜，不占开打前的下载
 // 原图朝左的几位。舞台统一按「图朝右」算，朝左的先翻过来，免得在右侧队伍里背对敌人
 const LEFT = new Set([...Object.keys(FACING).filter((k) => FACING[k] === 'left'), 'form_chongzi', 'form_lieyuan', 'form_shenjiang', 'form_xuangui', 'crab']);
 function toRight(art, f) {
   if (!LEFT.has(art)) return f;
   const c = document.createElement('canvas'); c.width = f.img.width; c.height = f.img.height;
   const x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(f.img, 0, 0);
-  return { ...f, img: c, fx: f.w - f.fx, grip: f.grip && { ...f.grip, x: f.w - f.grip.x } };
+  return { ...f, img: c, fx: f.w - f.fx, grip: f.grip && { ...f.grip, x: f.w - f.grip.x }, eyes: f.eyes?.map(([x, y]) => [f.w - x, y]), blades: f.blades?.map(([a, b, c2, d]) => [f.w - a, b, f.w - c2, d]) };
 }
 
 // 从图的下缘找出脚：每只脚的横向位置、宽度、比着地点高多少（米）。影子要从每只脚底下出来
@@ -77,7 +78,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
   const once = (key, job) => { if (!pending.has(key)) pending.set(key, job().catch(() => {})); return pending.get(key); };
   const keep = (art, pose, raw) => { const f = toRight(art, raw); f.feet = findFeet(f); f.reach = (f.w - f.fx) * f.mpp; frames.set(`${art}/${pose}`, f); renderer.warm?.(f.img); };
   // 有 stand 的（白牛）上阵站姿另用一张，与其余姿势同一套量法
-  const loadUnit = (art) => { const st = POSES[art]?.stand; return once(`${art}/idle`, () => fetchImg(st?.src ?? unitArt(art)).then((img) => keep(art, 'idle', st ? poseFrame(art, st, img) : idleFrame(art, img)))); };
+  const loadUnit = (art) => { const st = POSES[art]?.stand; return once(`${art}/idle`, () => fetchImg(st?.src ?? unitArt(art)).then((img) => keep(art, 'idle', { ...(st ? poseFrame(art, st, img) : idleFrame(art, img)), eyes: EYES[art], blades: BLADES[art] }))); };
   const idleFrame = (art, img) => { const b = bodyOf(art); return { img, w: 600, h: 900, fx: b.foot[0], fy: b.foot[1], mpp: b.m / 900 }; };
   // 待机图的体量与踩地点按本场站位量定；姿势图靠 bodyH 与它对齐，着地点再补上两边量法的差
   function poseFrame(art, p, img) {
@@ -85,8 +86,9 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     return { img, w: p.w, h: p.h, fx: p.footX, fy: p.footY - (own ? (own.footY - b.foot[1]) * k * 0.6 : 0), mpp: own ? b.m / 900 / k : b.stand / p.bodyH, grip: p.gripX == null ? null : { x: p.gripX, y: p.gripY, tilt: (p.gripTilt * Math.PI) / 180 } };
   }
   function loadPoses(art) {
-    return Object.entries(POSES[art] ?? {}).filter(([k]) => k !== 'idle' && k !== 'stand' && (fanned || !k.startsWith('fan'))).map(([pose, p]) => once(`${art}/${pose}`, () => fetchImg(p.src).then((img) => later(() => keep(art, pose, poseFrame(art, p, img))))));
+    return Object.entries(POSES[art] ?? {}).filter(([k]) => k !== 'idle' && k !== 'stand' && !LAZY.has(k) && (fanned || !k.startsWith('fan'))).map(([pose]) => want(art, pose));
   }
+  const want = (art, name) => { const p = POSES[art]?.[name]; return p ? once(`${art}/${name}`, () => fetchImg(p.src).then((img) => later(() => keep(art, name, poseFrame(art, p, img))))) : Promise.resolve(); };
   const sheets = new Map();
   // 竖屏手机上画面小，贴图减半再上传，省显存
   const shrink = (img) => { if (!camera.view.tall) return img; const c = document.createElement('canvas'); c.width = img.width >> 1; c.height = img.height >> 1; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; };
@@ -101,6 +103,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     for (const a of new Set(extra)) { loadUnit(a); loadPoses(a); }
     if (fan) for (const k of ['up', 'out']) if (FAN[k]) loadSheet(`fan_${k}`, FAN[k]);
     for (const [k, s] of Object.entries(FX_SHEETS)) loadSheet(k, s);
+    loadSheet('wear', WEAR).then(() => { const w = sheets.get('wear'); if (!w) return; sheets.set('wear-half', { ...w, rows: 4, fh: WEAR.fh / 2 }); for (const [id, mine] of worn) for (const [key, e] of mine) don(units.get(id), key, e); });
     if (extra.includes('nezha')) loadSheet('troops', TROOPS);
     return Promise.all(jobs);
   }
@@ -112,6 +115,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
       id, art, side, slot, X: 0, d: 10, hx: 0, hd: 10, ox: 0, z: b.fly ? 0.12 : 0, sx: 1, sy: 1, rot: 0, lean: 0, size: 1, pivot: 0, face: side === 'party' ? -1 : 1,
       alpha: 1, gray: 0, dissolve: 0, flash: [1, 1, 1], flashA: 0, glow: 0, glowCol: [1, 0.25, 0.08], smear: 0, smearX: 0, smearY: 0, bright: 1, gust: 0,
       phase: Math.random() * 6.28, idle: 1, t: 0, lit: true, ghosts: [], stand: b.stand, half: b.w, fly: !!b.fly, pose: 'idle', frame: null,
+      stance: null, bladeCol: [1, 0.8, 0.3], bladeA: 0, eyeA: 0, echo: 0, echoFrame: null,
     };
     units.set(id, u);
     home(u);
@@ -137,9 +141,17 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     const u = units.get(id);
     if (!u) return false;
     u.pose = name;
-    const f = frames.get(`${u.art}/${name}`);
+    const f = (name === 'idle' && u.stance && frames.get(`${u.art}/${u.stance}`)) || frames.get(`${u.art}/${name}`);
     u.frame = f ?? frames.get(`${u.art}/idle`) ?? u.frame;
     return !!f && name !== 'idle';
+  }
+  // 换一种站法（罗刹女喘不过气）：此后收势、回神都落到这一姿势上
+  async function stance(id, name) {
+    const u = units.get(id);
+    if (!u || u.stance === name) return;
+    u.stance = name;
+    if (name) await want(u.art, name);
+    if (u.stance === name && u.pose === 'idle') pose(id, 'idle');
   }
   const hasPose = (id, name) => frames.has(`${units.get(id)?.art}/${name}`);
 
@@ -211,7 +223,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
       phase: 0, idle: 0, t: 0, lit: true, stand: 1, plain: true, k: 0, ...opt,
     };
     const h = opt.h ?? 1.5;
-    sp.frame = { img: s.img, w: fw, h: fh, fx: s.gripX ?? (s.ax ?? 0.5) * fw, fy: s.gripY ?? (s.ay ?? 1) * fh, mpp: h / fh, uv: [0, 0, 1 / cols, 1 / rows] };
+    sp.frame = { img: s.img, w: fw, h: fh, fx: s.gripX ?? (opt.ax ?? s.ax ?? 0.5) * fw, fy: s.gripY ?? (opt.ay ?? s.ay ?? 1) * fh, mpp: h / fh, uv: [0, 0, 1 / cols, 1 / rows] };
     sp.seek = (k) => { const i = Math.max(0, Math.min(n - 1, Math.floor(k * n))); sp.k = k; sp.frame.uv = [((i % cols) * fw) / s.iw, (Math.floor(i / cols) * fh) / s.ih, fw / s.iw, fh / s.ih]; };
     sp.seek(opt.k ?? 0);
     sprites.add(sp);
@@ -224,6 +236,53 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     if (!sp) return false;
     tween(sp, {}, dur, 'lin', { step: (e) => sp.seek(Math.min(0.999, e)) }).then(sp.remove);
     return true;
+  }
+
+  // ---------- 穿在身上的状态 ----------
+  // list：[{ key, k, last }]，key 是 WEAR.cells 里的一格，k 是浓淡，last 是最后一回合（换回合时闪一下）；多退少补。blade 给兵器的光色与浓度，负值是发乌冒烟；eyes 是眼里的金光
+  const worn = new Map();
+  function wear(id, list, { blade = null, eyes = 0, blink = false } = {}) {
+    const u = units.get(id);
+    if (!u) return;
+    if (blade) u.bladeCol = blade.col;
+    tween(u, { bladeA: blade?.a ?? 0, eyeA: eyes }, 320);
+    const mine = worn.get(id) ?? new Map();
+    worn.set(id, mine);
+    for (const [key, w] of [...mine]) if (!list.some((e) => e.key === key)) { mine.delete(key); tween(w, { k: 0 }, 260).then(() => w.sp?.remove()); }
+    for (const e of list) {
+      let w = mine.get(e.key);
+      if (!w) { w = { k: 0, sp: null }; mine.set(e.key, w); }
+      don(u, e.key, w);
+      if (blink && e.last) tween(w, { k: e.k }, 700, 'lin', { step: (_, t2) => { w.k = e.k + Math.max(0, Math.sin(t2 * Math.PI * 2)) * (1 - e.k); } }); else tween(w, { k: e.k }, 320);
+    }
+  }
+  function don(u, key, w) { // 贴图还没到就先记着，到了再穿上
+    const c = WEAR.cells[key];
+    if (!u || w.sp) return;
+    w.sp = sprite(c.half ? 'wear-half' : 'wear', { h: 1, ax: 0.5, ay: c.half === 'top' ? 1 : c.half === 'low' ? 0 : 0.5, alpha: 0, tie: (sp) => dress(sp, u, c, w) });
+    w.sp?.seek(c.cell / (c.half ? 16 : 8) + 0.001);
+  }
+  // 每帧把一件状态摆回它主人身上：跟着走、跟着倒，换姿势时不与新姿势打架
+  function dress(sp, u, c, w) {
+    const H = u.stand * u.size, f = u.frame, bare = u.pose === 'idle' || u.pose === 'cheer', eye = c.at === 'eyes' ? f?.eyes : null;
+    let x = (c.x ?? 0) * H, y = c.y * H;
+    if (c.at === 'eyes') { const e = eye ?? [[f?.fx ?? 0, 150]], n = e.length; x = ((e.reduce((a, p) => a + p[0], 0) / n) - f.fx) * f.mpp * u.size; y += (f.fy - e.reduce((a, p) => a + p[1], 0) / n) * f.mpp * u.size; }
+    sp.X = u.X + u.ox + (x * u.sx + u.lean * y) * u.face; sp.z = u.z + y * u.sy; sp.d = u.d + (c.back ? 0.02 : -0.02);
+    sp.size = c.k * H * (c.half ? 0.5 : 1); sp.face = u.face * (c.flip ? -1 : 1) * (c.turn ? -1 : 1);
+    sp.alpha = u.alpha * w.k * (c.a ?? 1) * (u.dying || u.pose === 'down' || (c.at === 'eyes' && !bare) ? 0 : 1); sp.lit = u.lit; sp.bright = u.bright;
+  }
+  // 变身以后原形透出来几分（0–1）：一回合比一回合清楚，快变回来了
+  function echo(id, art, k) { const u = units.get(id); if (!u) return; u.echoFrame = art ? frames.get(`${art}/idle`) ?? null : null; tween(u, { echo: u.echoFrame ? k : 0 }, 420); }
+  // 两个人脚下连一道光索；lit 为假时断开
+  function cord(a, b, on) { if (on) tween(ring('cord', a, { kind: 6, link: [a, b], fixed: true, c1: [1, 0.96, 0.72], c2: [0.96, 0.66, 0.2] }), { a: 0.95 }, 420); else dropRing('cord', 260); }
+  // 脚下的一簇地火，烧着不走
+  const hearths = new Map();
+  function hearth(id, on) {
+    const cur = hearths.get(id);
+    if (on === !!cur) return;
+    if (!on) { hearths.delete(id); tween(cur, { alpha: 0 }, 260).then(cur.remove); return; }
+    const u = units.get(id), sp = sprite('fire', { h: 1, alpha: 0, tie: (s) => { const n = (t * 1.9 + u.phase) % 2; s.seek(0.34 + 0.3 * (n > 1 ? 2 - n : n)); s.X = u.X + u.ox; s.d = u.d - 0.05; s.z = -0.02; s.size = u.stand * 0.44; s.sx = 1.5; } });
+    if (sp) { hearths.set(id, sp); tween(sp, { alpha: 0.85 }, 420); }
   }
 
   // ---------- 场边火 ----------
@@ -272,7 +331,9 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     chores.shift()?.();
     for (const u of units.values()) u.t += dt * (u.haste ?? 1);
     for (const s of sprites) s.tie?.(s);
-    for (const r of rings.values()) { const u = units.get(r.id); if (u) { r.X = u.X + u.ox; r.d = u.d; if (!r.fixed) r.r = Math.max(0.5, u.half * u.size * 1.28); } }
+    for (const r of rings.values()) {
+      const u = units.get(r.id), v = r.link && units.get(r.link[1]);
+      if (u && v) { const hx = (v.X - u.X) / 2, hd = (v.d - u.d) / 2; Object.assign(r, { X: u.X + hx, d: u.d + hd, r: Math.abs(hx) + 0.3, sq: (Math.abs(hd) + 0.3) / (Math.abs(hx) + 0.3), line: [hx, hd] }); } else if (u) { r.X = u.X + u.ox; r.d = u.d; if (!r.fixed) r.r = Math.max(0.5, u.half * u.size * 1.28); } }
     const t0 = performance.now();
     onFrame?.(dt);
     renderer.render({
@@ -290,7 +351,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
   return {
     camera, env, spot, units, rings, sprites, gusts, flames, stats, lights, info, motion,
     get kind() { return renderer.kind; }, get time() { return t; }, get canvas() { return cv; }, get quality() { return quality; },
-    load, addUnit, setArt, pose, hasPose, home, tween, sleep, resize, focus, wide, camTo, ring, dropRing, sprite, playSheet, setFlames,
+    load, want, addUnit, setArt, pose, stance, hasPose, wear, echo, cord, hearth, home, tween, sleep, resize, focus, wide, camTo, ring, dropRing, sprite, playSheet, setFlames,
     hasSheet: (k) => sheets.has(k),
     // 出手图里兵器尖离脚多远（米）；没有出手图时返回 null
     reach: (id) => { const u = units.get(id), f = frames.get(`${u?.art}/strike`); return f ? f.reach * u.size : null; },
@@ -303,7 +364,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
       const { rig, left, LW } = camera.view, at = (x) => ((x - rig.cx) * u.d) / rig.F, lo = at(left + margin) + l - u.X, hi = at(left + LW - margin) - r - u.X;
       return lo > hi ? 0 : Math.max(lo, Math.min(hi, 0));
     },
-    removeUnit: (id) => units.delete(id),
+    removeUnit(id) { for (const w of worn.get(id)?.values() ?? []) w.sp?.remove(); worn.delete(id); units.delete(id); },
     setFraming(fn) { frameOf = fn; },
     set onFrame(fn) { onFrame = fn; },
     // 停顿帧：按住整条时间轴；slowmo：放慢

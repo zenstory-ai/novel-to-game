@@ -2,17 +2,17 @@
 
 import { h, wait } from '../core/dom.js';
 import { STORY, CHOICES, CHAPTERS, STORY_BG, fanHandover } from '../data/story.js';
-import { BATTLES, PARTY, SKILLS, ITEMS, EQUIPS, TREASURES, ECONOMY } from '../data/combat.js';
+import { BATTLES, TREASURES, ECONOMY } from '../data/combat.js';
 import { SCENES } from '../data/maps.js';
 import { bgArt, unitArt } from '../data/art.js';
 import { POSES, FAN } from '../data/poses.js';
 import { createBattle } from '../rules/battle.js';
 import {
-  story as S, battleParty, battleItems, battleSeed, battleSetup, settleBattle, itemLabel, winBounty, levelCap, retryTip, activePet,
+  story as S, battleParty, battleItems, battleSeed, battleSetup, settleBattle, itemLabel, winBounty, retryTip,
 } from '../rules/campaign.js';
-import { runBattleView, resultCard } from '../battle/view.js';
+import { runBattleView, resultCard, clueOf } from '../battle/view.js';
 import { inkClose, inkOpen } from '../battle/ink.js';
-import { say, choose, toast, banner, chapterCard, wipe } from '../ui/dialogue.js';
+import { say, choose, banner, chapterCard, wipe } from '../ui/dialogue.js';
 import { decide } from './decide.js';
 import { runHunt } from './hunt.js';
 import { playTrial } from './trial.js';
@@ -48,16 +48,7 @@ export function createStory(game) {
     return { el, pose: strike, to: (x) => { el.style.left = `${x}%`; } };
   }
 
-  const levelLines = (ups) => {
-    const lines = [];
-    const lv = Object.values(ups)[0]?.level;
-    if (lv) lines.push(['升级', `全队升到 Lv.${lv}，每人得 5 点潜力、1 点修炼`]);
-    for (const [key, up] of Object.entries(ups)) if (up.newSkills.length) lines.push(['新法术', `${PARTY[key].name}习得「${up.newSkills.map((s) => SKILLS[s].name).join('」「')}」`]);
-    return lines;
-  };
-  const growthHint = (ups) => (Object.keys(ups).length ? '已得潜力与修炼点，可在【角色】分配。' : null);
-
-  // 打一场。败北可再战或回场景整顿；得胜时先落账再出结算卡。返回 { winner, state, close }
+  // 打一场。败北可再战或回场景整顿；得胜时先落账再演。onWin 给出这一战所得，见 battle/finale.js。返回 { winner, state, close }
   async function fight(battleId, { tutorial = false, enemyLevel = null, salt = 0, onWin = null, onBeat = null } = {}) {
     const c = C();
     const def = BATTLES[battleId];
@@ -79,17 +70,15 @@ export function createStory(game) {
       const joined = settleBattle(c, state);
       const close = () => { view.destroy(); game.battle = null; };
       if (state.winner === 'enemy') {
-        const pick = await resultCard({ title: '败北', lost: true, hint: retryTip(state), buttons: [{ key: 'retry', label: '重整旗鼓，再战' }, { key: 'back', label: '先回去整顿' }] });
+        const pick = await resultCard({ hint: retryTip(state), clue: clueOf(state) });
         close();
         if (pick === 'retry') continue;
         return { winner: 'enemy', state, close: () => {} };
       }
       if (state.winner === 'party') {
-        const extra = onWin ? onWin(state, joined) : { lines: [] };
-        const lines = [...(extra.lines ?? [])];
-        for (const key of joined) lines.push(['收服', activePet(c)?.key === key ? `${PARTY[key].name}入队，已上阵` : `${PARTY[key].name}入队，可在【召唤兽】里让它上阵`]);
+        const gain = { ...(onWin?.(state) ?? {}), joined };
         game.save();
-        await resultCard({ title: '此战得胜', foeDown: view.root.dataset.foeDown === '1', lines, hint: extra.hint ?? null, buttons: [{ key: 'ok', label: '继续' }] });
+        await view.victory(gain);
       }
       return { winner: state.winner, state, close, joined };
     }
@@ -105,9 +94,8 @@ export function createStory(game) {
     await say(STORY.tudi);
     S.askedTudi(c);
     audio.sfx('quest');
-    toast('土地相赠：金疮药 ×2、法力丹 ×1、捕妖绳 ×2', 'good');
-    game.log('土地相赠：金疮药 ×2、法力丹 ×1、捕妖绳 ×2。', true);
     game.save();
+    await hub().gift('tudi', ['jinchuang', 'falidan', 'buyaosheng']);
     banner('一借芭蕉扇', '从庄南的山路上翠云山', 1400);
   }
 
@@ -138,9 +126,6 @@ export function createStory(game) {
     audio.sfx('levelup');
     await banner('虽未取胜，也有所得', `全队升到 Lv.${ups.wukong.level} · 得法宝${TREASURES[pick].name}`, 1700);
     await back('cuiyun', SCENES.cuiyun.arrivals.village);
-    game.log(`灵吉菩萨授${TREASURES[pick].name}。升级得了潜力与修炼点，可在【角色】里分配。`, true);
-    game.log('土地开始发封妖令了（可选）：收服火妖，得历练与银两。', true);
-    toast('已得潜力与修炼点，点【角色】可加点', 'good');
   }
 
   async function borrow2() {
@@ -151,13 +136,11 @@ export function createStory(game) {
       if (c.flags.approach) await say(c.flags.approach === 'calm' ? STORY.recallCalm : STORY.recallRush);
       await say(STORY.wukongPlan);
     }
-    let ups = {};
-    const r = await fight('luosha', { onWin: () => { ups = S.gotFan(c); return { lines: [...levelLines(ups), ['银两', `+${ECONOMY.storyMoney}`], ['所得', '金疮药 ×1']], hint: growthHint(ups) }; } });
+    const r = await fight('luosha', { onWin: () => ({ ups: S.gotFan(c), money: ECONOMY.storyMoney, items: [['jinchuang', 1]] }) });
     if (r.winner !== 'party') { await back('cuiyun', null, r); return; }
     await say(fanHandover(r.state.finished));
-    toast('得芭蕉扇一把', 'good'); // 她松了手才算到手
     await back('village', SCENES.village.arrivals.cuiyun, r);
-    game.log('借到芭蕉扇。去东北的火口试扇。', true);
+    await hub().gift('hero', ['truefan']); // 她松了手才算到手：扇子落进背囊
     banner('火焰山试扇', '庄子东北，过传送阵便是火口', 1400);
   }
 
@@ -174,8 +157,7 @@ export function createStory(game) {
       }
       game.save();
     }
-    let ups = {};
-    const r = await fight('firemobs', { onWin: (state) => { ups = S.firemobsWon(c, state.caught.includes('huobao')); return { lines: [...levelLines(ups), ['银两', `+${ECONOMY.storyMoney}`]], hint: growthHint(ups) }; } });
+    const r = await fight('firemobs', { onWin: (state) => ({ ups: S.firemobsWon(c, state.caught.includes('huobao')), money: ECONOMY.storyMoney }) });
     if (r.winner !== 'party') { await back('huokou', null, r); return; }
     await fireMap(r);
   }
@@ -222,25 +204,20 @@ export function createStory(game) {
     S.huntDone(c, result);
     game.save();
     await back('huokou', BRICKS, hunt, true);
-    await say([...(result.forced ? STORY.huntForced : result.deepened ? STORY.huntDeep : STORY.huntSafe),
-      { who: null, text: `带回的东西都进了背囊；${result.relics ? `${result.relics} 卷残简化作${PARTY[result.guide].name}的 ${result.potential} 点潜力` : '这一趟没翻到残简'}${result.skillPoint ? '，深处另得一重修炼心得。' : '。'}` }]);
+    await say(result.forced ? STORY.huntForced : result.deepened ? STORY.huntDeep : STORY.huntSafe);
     if (c.flags.guilt === 'press' && !c.explored.huokou_bricks) await say(STORY.footHint);
-    game.log('火脉旧藏已探。上积雷山摩云洞找牛魔王。', true);
     banner('上积雷山', '从火焰山庄东边的山道上去', 1400);
   }
 
   async function moyun() {
     const c = C();
     if (first('yumian')) await say(STORY.preYumian);
-    let ups = {};
-    const r = await fight('yumian', { onWin: () => { ups = S.yumianWon(c); return { lines: [...levelLines(ups), ['银两', `+${ECONOMY.storyMoney}`]], hint: growthHint(ups) }; } });
+    const r = await fight('yumian', { onWin: () => ({ ups: S.yumianWon(c), money: ECONOMY.storyMoney }) });
     if (r.winner !== 'party') { await back('jilei', null, r); return; }
     const pick = await choose({ ...CHOICES.loot, cols: true, id: 'choice-loot' });
     S.chooseLoot(c, pick);
     game.save();
-    toast(`悟空换上${EQUIPS[pick].name}（${EQUIPS[pick].desc}）`, 'good');
     await say(STORY.afterYumian);
-    game.log(`摩云洞前得${EQUIPS[pick].name}。牛魔王出洞了。`, true);
     // 话说到要算账，便当场开打；想先换装加点的，自己退开
     if (await choose({ ...CHOICES.niu, id: 'choice-niu' }) === 'fight') { await wipe('close'); r.close(); await niu(); return; }
     await back('jilei', null, r);
@@ -279,8 +256,6 @@ export function createStory(game) {
     audio.sfx('levelup');
     await banner('真扇到手', `全队升到 Lv.${c.levels.wukong} · 辟水金睛兽入队`, 1700);
     await back('cuiyun', SCENES.cuiyun.arrivals.cave);
-    game.log('辟水金睛兽入队（已上阵）。真芭蕉扇到手，决战时在【道具】里用。', true);
-    toast('全队与金睛兽有新点数可分配', 'good');
   }
 
   // 碧波潭：两个短判断，错的那条只演一次，悟空自己改主意
@@ -332,7 +307,7 @@ export function createStory(game) {
     } else await say([{ who: 'niumowang', text: '泼猴，又来！这回看你还有什么手段！' }]);
     const r = await fight('niumowang', {
       onBeat: (kind) => say(kind === 'phase' ? STORY.phase2 : STORY.assist),
-      onWin: () => { S.finalWon(c); return { lines: [['降伏', '白牛伏地，牛魔王罢手']] }; },
+      onWin: () => { S.finalWon(c); return {}; },
     });
     if (r.winner !== 'party') { await back('cuiyun', null, r); return; }
     await aftermath(r);
@@ -391,21 +366,15 @@ export function createStory(game) {
     const demon = c.bounty.demon;
     if (!demon) return;
     const scene = hub().sceneId;
-    let out = null;
     const r = await fight(demon.battle, {
       enemyLevel: c.levels.wukong, salt: c.bounty.total + 1,
       onWin: () => {
-        out = winBounty(c);
-        const lines = [['历练', out.capped ? `已满上限（Lv.${levelCap(c)}）` : `+${out.reward.exp}`], ['银两', `+${out.reward.money}`]];
-        const drops = [...Object.entries(out.reward.items).map(([k, n]) => `${ITEMS[k].name} ×${n}`), ...out.reward.equips.map((k) => EQUIPS[k].name)];
-        if (drops.length) lines.push(['掉落', drops.join('、')]);
-        lines.push(...levelLines(out.ups));
-        if (out.roundDone) lines.push(['十环已满', '土地另赠兵甲一件，已放进背囊']);
-        return { lines, hint: growthHint(out.ups) ?? '回报土地，可领下一环。' };
+        const out = winBounty(c);
+        if (out.roundDone) hub().owe(out.reward.equips); // 满十环的谢礼已入账，等土地亲手抛过来才演
+        return { ups: out.ups, money: out.reward.money, items: Object.entries(out.reward.items), equips: out.roundDone ? [] : out.reward.equips };
       },
     });
     await back(scene, null, r);
-    if (r.winner === 'party') game.log(`封妖得胜：银两 +${out.reward.money}。回报土地可领下一环。`, true);
   }
 
   const MAIN = { ask: askTudi, borrow1, borrow2, tryfan: tryFan, firemap: fireMap, moyun, niu, descend: finalBattle };

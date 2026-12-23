@@ -10,7 +10,7 @@ const road = (w, ...pts) => ({ w, pts });
 
 export const SCENES = {
   village: {
-    id: 'village', name: '火焰山庄', region: '火焰山脚', music: 'overworld', tint: [255, 196, 120],
+    id: 'village', name: '火焰山庄', music: 'overworld', tint: [255, 196, 120],
     roads: [
       road(260, [1312, 1530], [1100, 1200], [1125, 890], [1200, 650], [1400, 500], [1750, 500], [2187, 219]),
       road(260, [1125, 890], [820, 780], [600, 650], [406, 625]),
@@ -30,7 +30,7 @@ export const SCENES = {
     },
     portals: {
       cuiyun: { to: 'cuiyun', at: [1312, 1530], label: '翠云山' },
-      huokou: { to: 'huokou', at: [2187, 219], label: '火焰山火口' },
+      huokou: { to: 'huokou', at: [2187, 219], label: '火口' },
       jilei: { to: 'jilei', at: [2312, 656], label: '积雷山' },
     },
     arrivals: { cuiyun: [1260, 1420], huokou: [2000, 340], jilei: [2140, 720] },
@@ -38,7 +38,7 @@ export const SCENES = {
     demonSpawns: [[1125, 990], [1470, 880], [1660, 500], [1200, 715], [840, 1280]],
   },
   cuiyun: {
-    id: 'cuiyun', name: '芭蕉洞外', region: '翠云山', music: 'overworld', tint: [170, 225, 200],
+    id: 'cuiyun', name: '芭蕉洞外', music: 'overworld', tint: [170, 225, 200],
     roads: [
       road(260, [94, 1344], [258, 1375], [500, 1300], [700, 1120], [820, 1050]),
       road(110, [850, 1050], [1250, 1050]),
@@ -58,7 +58,7 @@ export const SCENES = {
     landmarks: { cuiyun_grove: { name: '芭蕉林', at: [609, 523] }, cuiyun_basket: { name: '临溪药篓', at: [1700, 1100] } },
   },
   huokou: {
-    id: 'huokou', name: '火口', region: '火焰山', music: 'overworld', tint: [255, 150, 110],
+    id: 'huokou', name: '火口', music: 'overworld', tint: [255, 150, 110],
     roads: [
       road(260, [102, 797], [437, 797], [850, 800], [1172, 633], [1450, 660], [1718, 766]),
       road(260, [850, 800], [812, 1094]),
@@ -75,7 +75,7 @@ export const SCENES = {
     demonSpawns: [[850, 800], [1000, 720], [1430, 660], [1800, 1140], [1200, 1000]],
   },
   jilei: {
-    id: 'jilei', name: '摩云洞前', region: '积雷山', music: 'overworld', tint: [200, 190, 235],
+    id: 'jilei', name: '摩云洞前', music: 'overworld', tint: [200, 190, 235],
     roads: [
       road(260, [133, 1437], [367, 1211], [700, 1100], [1000, 900], [1250, 750], [1500, 600], [1562, 445]),
       road(260, [1000, 900], [850, 650], [672, 422]),
@@ -123,14 +123,10 @@ export const WALK_SHEETS = {
 };
 export const WALK_SHEET_CELL = { h: 300, frames: 6, foot: 0.987 };
 
-// NPC 闲话：只说看得见的处境。火的来历不在这里漏：求赦之前土地不提炉砖
+// 场上的人开口：只在点到他时说，一局各说一次
 export const BARKS = {
-  tudi: ['这火一年到头不歇，大圣脚下当心。', '火妖又从砖缝里钻出来了……'],
-  gaoshao: ['热糕！刚出笼的热糕！', '金疮药也有，打妖怪的客官多带两贴！'],
-  laozhe: ['火大，铁也好打。', '庄上十年才得铁扇仙扇一回，收成也只管一年。', '刀枪趁手了，火妖才近不得身。'],
+  laozhe: ['庄上十年才得铁扇仙扇一回，收成也只管一年。'],
   luosha: ['我的孩儿……'],
-  yumian: ['大王在洞里歇着，闲人莫近。'],
-  niumowang: ['贤弟，这笔账还没算完。'],
 };
 
 // 做过的事改了口风：键是战役里记下的事实，见 rules/campaign.js 的 barksFor
@@ -141,24 +137,13 @@ export const BARKS_AFTER = {
 };
 export const TUDI_PARDONED = '旧日守炉道人';
 
-export const BANTER = [
-  { who: 'bajie', text: '猴哥，这地皮烫脚，老猪的蹄子都要熟了。', scenes: ['village', 'huokou'] },
-  { who: 'sha', text: '师父，水囊还有半袋，先润润口。', scenes: ['village', 'huokou', 'jilei'] },
-  { who: 'bajie', text: '那卖糕的香得很，师兄借几文钱来？', scenes: ['village'] },
-  { who: 'sha', text: '大师兄，行李我看着，只管去。' },
-  { who: 'bajie', text: '这山上倒凉快，老猪不想走了。', scenes: ['cuiyun'] },
-  { who: 'bajie', text: '这洞口阴森森的，老牛的排场倒不小。', scenes: ['jilei'] },
-];
-
-// 支路上的八处去处：四处只看不取，四处二选一补给
+// 支路上的八处去处：四处二选一补给，东西就摆在地上；两处只看，看到什么由画面演；供簿与残砖有话说
 export const LANDMARKS = {
   village_well: {
-    scene: 'village', title: '井边水车',
-    intro: '水车旁压着庄民留的两包谢礼，只取其一。',
-    revisit: '木轮缓缓把余水送进村里。',
+    scene: 'village',
     options: [
-      { key: 'jinchuang', label: '金疮药', reward: { items: { jinchuang: 1 } }, result: '扶正水槽，收下金疮药一份。' },
-      { key: 'falidan', label: '法力丹', reward: { items: { falidan: 1 } }, result: '扶正水槽，收下法力丹一份。' },
+      { key: 'jinchuang', label: '金疮药', reward: { items: { jinchuang: 1 } } },
+      { key: 'falidan', label: '法力丹', reward: { items: { falidan: 1 } } },
     ],
   },
   village_fields: {
@@ -174,18 +159,14 @@ export const LANDMARKS = {
     burnt: '供簿焦了一角。末页新添一行：东头两户，烧了棚。',
   },
   cuiyun_grove: {
-    scene: 'cuiyun', title: '芭蕉林',
-    intro: '芭蕉叶齐向山外翻卷，风路分明。',
-    revisit: '蕉叶仍朝山外伏着。',
-    options: [{ key: 'look', label: '辨认风路', reward: {}, result: '悟空笑道：“扇风自有路数，真扇到手便知。”' }],
+    scene: 'cuiyun', show: 'gust',
+    options: [{ key: 'look', label: '辨认风路', reward: {} }],
   },
   cuiyun_basket: {
-    scene: 'cuiyun', title: '临溪药篓',
-    intro: '石亭竹篓压着纸条：过路人可取一瓶。',
-    revisit: '药篓已扎紧，余药留给后来人。',
+    scene: 'cuiyun',
     options: [
-      { key: 'jinchuang', label: '金疮药', reward: { items: { jinchuang: 1 } }, result: '遥遥一揖，取走金疮药一份。' },
-      { key: 'falidan', label: '法力丹', reward: { items: { falidan: 1 } }, result: '遥遥一揖，取走法力丹一份。' },
+      { key: 'jinchuang', label: '金疮药', reward: { items: { jinchuang: 1 } } },
+      { key: 'falidan', label: '法力丹', reward: { items: { falidan: 1 } } },
     ],
   },
   huokou_bricks: {
@@ -195,27 +176,21 @@ export const LANDMARKS = {
     options: [{ key: 'look', label: '踩上去', reward: {}, result: '悟空把脚放上去，分毫不差。' }],
   },
   huokou_shelter: {
-    scene: 'huokou', title: '避风石龛',
-    intro: '背火石龛的旧匣里，只够取一件护身物。',
-    revisit: '旧匣已空，石龛仍凉。',
+    scene: 'huokou',
     options: [
-      { key: 'bihuofu', label: '避火符', reward: { items: { bihuofu: 1 } }, result: '取出避火符一张。' },
-      { key: 'jinchuang', label: '金疮药', reward: { items: { jinchuang: 1 } }, result: '取出金疮药一份。' },
+      { key: 'bihuofu', label: '避火符', reward: { items: { bihuofu: 1 } } },
+      { key: 'jinchuang', label: '金疮药', reward: { items: { jinchuang: 1 } } },
     ],
   },
   jilei_camp: {
-    scene: 'jilei', title: '营外行囊',
-    intro: '车后落下一只扎紧的行囊，只来得及带走一样。',
-    revisit: '空行囊压在石块底下。',
+    scene: 'jilei',
     options: [
-      { key: 'buyaosheng', label: '捕妖绳', reward: { items: { buyaosheng: 1 } }, result: '抽出捕妖绳一条。' },
-      { key: 'money', label: '二十两银子', reward: { money: 20 }, result: '收起散落的二十两银子。' },
+      { key: 'buyaosheng', label: '捕妖绳', reward: { items: { buyaosheng: 1 } } },
+      { key: 'money', label: '二十两银子', reward: { money: 20 } },
     ],
   },
   jilei_lookout: {
-    scene: 'jilei', title: '临潭望台',
-    intro: '云隙下露出一泓碧水，崖道留着沾苔宽蹄印。',
-    revisit: '碧水微亮，蹄印仍指向潭边。',
-    options: [{ key: 'look', label: '察看蹄印', reward: {}, result: '沙僧道：“洞主另有水路往来碧波潭。”' }],
+    scene: 'jilei', show: 'prints',
+    options: [{ key: 'look', label: '察看蹄印', reward: {} }],
   },
 };
