@@ -1,4 +1,4 @@
-<!-- Last synced with README.md: 2026-11-20 -->
+<!-- Last synced with README.md: 2026-12-22 -->
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/zenstory-ai/zenstory/main/apps/web/public/brand/zenstory-ai-mark.svg" alt="" width="76" height="76">
@@ -42,13 +42,17 @@ Both examples publish their full workspaces: source edition notes, gameplay sele
 ### Journey to the West · Three Borrowings of the Banana Fan
 
 <p>
-  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/hero.jpg" alt="Wukong's party in the painted Flame Mountain village, with minimap, quest tracker and function buttons in the corners" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/01-title.jpg" alt="Title screen: Wukong with his staff facing the burning Mountain of Flames while the rest of the party walks the mountain road, with the title and start button at upper left" width="49%"></a>
   <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/battle.jpg" alt="Jilei Mountain battle: the Bull Demon King's side on the left, Wukong's party on the right, action-order bar above and command panel below" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/02-village.jpg" alt="Wukong's party walking through the painted Flame Mountain village, with minimap, quest tracker and function buttons in the corners" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/08-fans.jpg" alt="The player holds to keep fanning at the end: Wukong swings the banana-leaf fan at the fire with thirty-four waves left as Rakshasi looks on" width="49%"></a>
 </p>
 
 **One wave of a fan blew you fifty thousand li. Walk back, take the quest, and win the mountain one turn at a time.**
 
 A *Fantasy Westward Journey*-style turn-based RPG adapted from chapters 59–61. Walk across four painted maps, pick up quests from NPCs marked with "!", click the tracker to auto-path, and run repeatable demon-bounty dailies between story fights. Earn experience and silver to buy gear, learn spells, and field a pet, then combine five-element counters, rage stunts, and seventy-two transformations to turn an overpowering Bull Demon King into rain over the Mountain of Flames.
+
+Chapter 60 says the mountain burns because Wukong once kicked over the alchemy furnace. The game puts that old debt in your hands: pay for a cake with a hair turned into a coin, fan the crater head-on, or make a promise while wearing the Bull Demon King's face, and nothing happens on the spot, but further down the road you meet whoever covered the cost. The forty-nine waves that put the fire out for good are yours to swing.
 
 **[Play in browser](https://xiyouji.vibecoco.ai)** · [Adaptation workspace](examples/journey-to-the-west/) · ~45–90 min · all ages · playable prototype
 
@@ -57,11 +61,13 @@ A *Fantasy Westward Journey*-style turn-based RPG adapted from chapters 59–61.
 <p>
   <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/title.jpg" alt="Animated title screen: the five women of the Ximen household in a spring courtyard beside the title and menu" width="49%"></a>
   <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/cut.jpg" alt="Dinner cutscene after a choice: Wu Yueniang at the head of the table speaks while Sun Xue'e, Pan Jinlian and Li Ping'er listen, with her line as a caption along the bottom" width="49%"></a>
+  <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/adv.jpg" alt="Evening conversation in the hall: Wu Yueniang's portrait lit by candlelight, with her name and line below" width="49%"></a>
+  <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/film.jpg" alt="Scene inspection: Pan Jinlian and Li Ping'er sit across a chest while the player examines Jinlian's round fan" width="49%"></a>
 </p>
 
 **That spring, five doors kept a lamp lit for you. Whatever you say, they remember.**
 
-An interactive-film romance set in the spring right after Li Ping'er marries into the Ximen household. Every major choice plays a short voiced cutscene showing the immediate fallout, then holds on its final frame as dialogue continues. The common route brings all five women together over dinner, a rainy night, and the Qingming feast; what your words and choices build with each of them decides whose courtyard lamp is still lit when the routes split. Five character routes plus the no-lamp route lead to 16 endings, each closing with a page on her fate in the original novel. Includes timed replies, scene-inspection clues, a chapter story tree, gallery, backlog, and saves.
+An interactive-film romance set in the spring right after Li Ping'er marries into the Ximen household. Every major choice plays a short voiced cutscene showing the immediate fallout, then holds on its final frame as dialogue continues. Characters breathe and blink as they talk, take on the candlelight and daylight of each scene, and fill the screen on a phone held upright. The common route brings all five women together over dinner, a rainy night, and the Qingming feast; what your words and choices build with each of them decides whose courtyard lamp is still lit when the routes split. Five character routes plus the no-lamp route lead to 16 endings, each closing with a page on her fate in the original novel. Includes timed replies, scene-inspection clues, a chapter story tree, gallery, backlog, and saves.
 
 **[Play in browser](https://jinpingmei.vibecoco.ai)** · [Adaptation workspace](examples/jin-ping-mei/) · ~20–30 min per route, 1–1.5 h for all five · 18+ · playable prototype
 
@@ -73,7 +79,7 @@ The five skills run on your coding agent's model and write one Markdown document
 - **Compare gameplay directions first, then stick to the spec** — Viable directions are compared upfront to rule out generic reskins or loops disconnected from the book's conflict. Concept, world/level design, and art direction live in separate docs so coding follows the settled plan instead of improvising mid-build.
 - **Include the surrounding experience of a borrowed genre** — When building on an established genre, the design lists how movement, quest guidance, and progression are handled—what is built in full, simplified, or skipped—and what the player sees in minute one.
 - **Lock the target platform and build with local tools** — A short product brief locks the target platform, package cap, and runtime upfront; `game-build` checks the tools available on your machine (Three.js, Blender, image/3D generators, 2D Canvas, WeChat/Douyin mini-game toolchains, TapTap Maker UrhoX+Lua, Godot/Unity, etc.) and never quietly swaps a missing native toolchain for a plain web page.
-- **New-player blind playtest + full-run check** — An isolated session blind-playtests from the title screen without reading code or specs to catch progression blockers, unclear onboarding, and mobile viewport issues, writing `qa/playtest-report.md`; it then checks the build against the specs and records one complete run covering launch, render, input, core loop, outcome, and restart in `qa/verification.json`.
+- **New-player blind playtest + full-run check** — An isolated session blind-playtests from the title screen without reading code or specs to catch progression blockers, unclear onboarding, and mobile viewport issues, writing `qa/playtest-report.md`; it then checks the build against the specs, measures frame rate at the target device's pixel density, and records one complete run covering launch, render, input, core loop, outcome, and restart in `qa/verification.json`.
 
 Alongside systems-driven genres, it supports **interactive fiction** and **interactive film**: interactive fiction drives the story through scenes, dialogue, testimony, and choices—showing relationship shifts through reactions, forms of address, and later callbacks rather than an affection meter—while interactive film plays a voiced cutscene after each key choice and holds on its final frame as dialogue resumes, staying playable on static frames with video off ([interactive film method](skills/game-design/references/interactive-film-method.md), [generative media production](skills/game-build/references/generative-media.md), both in Chinese).
 
@@ -130,13 +136,15 @@ Excerpts below come directly from the two examples in this repository (Chinese M
 
 ### What the design documents look like
 
-In [Journey to the West](examples/journey-to-the-west/), [`analysis/SOURCE_BIBLE.md`](examples/journey-to-the-west/analysis/SOURCE_BIBLE.md) maps details about the Banana-Leaf Fan back to specific chapters (translated; 3 of 11 rows):
+In [Journey to the West](examples/journey-to-the-west/), [`analysis/SOURCE_BIBLE.md`](examples/journey-to-the-west/analysis/SOURCE_BIBLE.md) maps details about the Banana-Leaf Fan back to specific chapters (translated; 4 of 17 rows):
 
 ```markdown
 | Fact | Evidence |
 |---|---|
 | The true fan quells fire with one wave, raises wind with two, brings rain with three; Rakshasi first blows Wukong away with it, and he returns after obtaining the wind-fixing pill from Bodhisattva Lingji | Chapter 59 |
 | Wukong turns into an insect and enters her belly to force the fan out of her, but receives a fake; the fake fan raises the flames three times in a row | Chapter 59 |
+…
+| The Mountain of Flames comes from the still-burning furnace bricks that fell when Wukong kicked over the Eight Trigrams Furnace five hundred years earlier; the fire is also a consequence of his own past | Chapter 60 |
 …
 | The Bull Demon King also commands the seventy-two transformations; disguised as Bajie he tricks the true fan back, and Wukong, flushed with success, does not look closely | Chapter 61 |
 ```
@@ -163,6 +171,14 @@ One-strike veto check (one line per direction):
 The three stages are both a power curve and the ritual of the "three borrowings": first suppress the enemy's offence, then seize the initiative, then open the exposure window and focus fire,
 taking down the White Bull's true form with your companion beast and transformations. The rain's exposure window is the only chance for a quick kill in the final battle: the White Bull's true form stacks frenzy every turn,
 and dragging it out means you will be killed in turn, so "when to open the third wave" is the core decision of the finale.
+```
+
+The same document spells out how that "consequence of his own past" becomes something the player does and later sees, keeping what the book says apart from what the game adds (translated; 1 of 6 rows):
+
+```markdown
+| Change | What the player does | Where it shows up later | Source | Original to the game |
+|---|---|---|---|---|
+| One copper coin | First visit to the cake-selling boy: pay ten taels, or pluck a hair and turn it into a coin | The hair coin causes no trouble at the time. After the fake fan is exposed, the road to Jilei Mountain must pass through the village, and the boy opens his hand to show a monkey hair: pay twenty taels (if short, pay what you have; less than the price of the cake is recorded as "not made good") or take the hair back; if you take it back, he shoulders his load and walks off into the shade there and then. Whichever way you enter the village, he is there to meet you | Chapter 59: plucking a hair to make a coin for cake; "if you want cake flour and rice, pray to the Immortal of the Iron Fan" | The hair turning back, the boy coming to find you, making up the money |
 ```
 
 [`qa/verification.json`](examples/journey-to-the-west/qa/verification.json) records the browser run that played through to the ending and restarted:
