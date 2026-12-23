@@ -1,7 +1,8 @@
 // 战役状态与战斗之外的规则：主线阶段、成长、银两、封妖令、探索落账。纯逻辑，Node 可测。
 
 import { PARTY, GROWTH, POINT_GAINS, SKILLS, EQUIPS, ITEMS, ECONOMY, TREASURES, BATTLES } from '../data/combat.js';
-import { SCENES, LANDMARKS } from '../data/maps.js';
+import { SCENES, LANDMARKS, BARKS, BARKS_AFTER, TUDI_PARDONED } from '../data/maps.js';
+import { LEDGER } from '../data/story.js';
 import { learnedSkills } from './battle.js';
 import { createRNG, chance } from '../core/rng.js';
 
@@ -32,13 +33,17 @@ const QUESTS = {
   tryfan: { title: '火焰山试扇', text: '往东北火口寻土地', here: '火口边寻土地', scene: 'huokou', npc: 'tudi' },
   firemap: { title: '火脉残图', text: '往火口寻土地启图', here: '火口寻土地启图', scene: 'huokou', npc: 'tudi' },
   moyun: { title: '上积雷山', text: '庄东山道上摩云洞', here: '摩云洞前通名', scene: 'jilei', npc: 'yumian' },
-  niu: { title: '会一会老牛', text: '往摩云洞会牛魔王', here: '洞门前会牛魔王', scene: 'jilei', npc: 'niumowang' },
+  niu: { title: '与老牛算账', text: '往摩云洞会牛魔王', here: '洞门前会牛魔王', scene: 'jilei', npc: 'niumowang' },
   descend: { title: '携扇下山', text: '下翠云山返火焰山', here: '山道前迎上八戒', scene: 'cuiyun', npc: 'fakeBajie' },
   done: { title: '火息路开', text: '火灭雨落，继续西行', scene: 'village', npc: null },
 };
 
+// 假八戒已经揭穿、交过手：路上等着的是牛魔王本人
+export const bullUnmasked = (c) => c.stage === 'descend' && !!c.flags.fooled;
+const REMATCH = { ...QUESTS.descend, title: '再战牛魔王', here: '山道前再战牛魔王' };
+
 export function mainQuest(c, hereScene = null) {
-  const q = QUESTS[c.stage];
+  const q = bullUnmasked(c) ? REMATCH : QUESTS[c.stage];
   return { ...q, text: hereScene === q.scene && q.here ? q.here : q.text };
 }
 
@@ -286,6 +291,9 @@ export function settleBattle(c, state) {
 export const bountyOpen = (c) => reached(c, 'borrow2') && c.stage !== 'done';
 const bountyScene = (c) => (reached(c, 'tryfan') ? 'huokou' : 'village');
 
+// 妖名按强弱现查，不读存档里写下的旧名
+export const demonName = (demon) => (demon.strong ? '火炎小校' : '砖缝火妖');
+
 export function acceptBounty(c) {
   const b = c.bounty;
   if (!bountyOpen(c) || b.state !== 'idle') return null;
@@ -296,7 +304,7 @@ export function acceptBounty(c) {
   const strong = b.ring % 3 === 2;
   b.demon = {
     id: `demon-${b.total}`, scene: sceneId, x, y, strong,
-    battle: strong ? 'bounty_b' : 'bounty_a', art: strong ? 'mob_fire2' : 'mob_fire1', name: strong ? '火炎小校' : '炉砖火妖',
+    battle: strong ? 'bounty_b' : 'bounty_a', art: strong ? 'mob_fire2' : 'mob_fire1', name: demonName({ strong }),
     seed: Math.floor(rng() * 1e9),
   };
   b.state = 'hunt';
@@ -338,8 +346,8 @@ export function reportBounty(c) {
 export function bountyQuest(c) {
   if (!bountyOpen(c)) return null;
   const b = c.bounty;
-  const count = `${b.ring + (b.state === 'report' ? 0 : 1)}/${ECONOMY.bountyRing}`;
-  if (b.state === 'hunt') return { title: `封妖 ${count}`, text: `${SCENES[b.demon.scene].name}除${b.demon.name}`, scene: b.demon.scene, npc: b.demon.id };
+  const count = `${b.ring}/${ECONOMY.bountyRing}`; // 已降伏几处，手上这处还没打不算
+  if (b.state === 'hunt') return { title: `封妖 ${count}`, text: `${SCENES[b.demon.scene].name}除${demonName(b.demon)}`, scene: b.demon.scene, npc: b.demon.id };
   if (b.state === 'report') return { title: '封妖 · 复命', text: '回土地庙复命', scene: bountyScene(c), npc: 'tudi' };
   return { title: '封妖令', text: '寻土地领令除火妖', scene: bountyScene(c), npc: 'tudi' };
 }
@@ -349,7 +357,8 @@ export function explore(c, sceneId, id, choiceKey) {
   const def = LANDMARKS[id];
   if (!def || def.scene !== sceneId || c.explored[id]) return null;
   const choice = def.options.find((o) => o.key === choiceKey);
-  if (!choice) return null;
+  if (!choice || c.money < (choice.cost ?? 0)) return null;
+  c.money -= choice.cost ?? 0;
   c.explored[id] = choiceKey;
   addLoot(c, choice.reward);
   return choice;
@@ -411,15 +420,19 @@ export const story = {
     return true;
   },
   niuLeft(c) { return storyLevelUp(c); },
-  // 碧波潭盗兽、变牛魔王骗得真扇
+  // 碧波潭盗兽、变牛魔王骗得真扇。骗扇那段话还没说完，先记着
   gotTrueFan(c) {
     addPet(c, 'pixie', { activate: true });
     c.levels.pixie = Math.max(c.levels.pixie ?? 1, c.levels.wukong);
     c.items.truefan = 3;
+    c.flags.trickPending = true;
     c.stage = 'descend';
   },
   setFooled(c, fooled) { c.flags.fooled = fooled ? 'yes' : 'no'; },
-  finalWon(c) { c.wins += 1; c.stage = 'done'; },
+  trickDone(c) { delete c.flags.trickPending; },
+  finalWon(c) { c.wins += 1; c.stage = 'done'; c.flags.rosterPending = true; c.flags.fansPending = true; },
+  aftermathDone(c) { delete c.flags.rosterPending; },
+  quenched(c) { delete c.flags.fansPending; },
 };
 
 // 带进战斗的剧情开场效果
@@ -431,17 +444,115 @@ export function battleSetup(c, battleId) {
   return setup;
 }
 
-// 结局里回读这一路的做法
-export function endingEchoes(c) {
-  const lines = [];
-  if (c.treasure) lines.push(`灵吉所授的${TREASURES[c.treasure].name}，一路护到了积雷山。`);
-  if (c.hunt) {
-    const who = PARTY[c.hunt.guide].name;
-    lines.push(`${who}${c.hunt.forced ? '在妖气合围前护住了外层所得' : c.hunt.deepened ? '带队探进了火脉深处' : '见好便收，保住了退路'}。`);
-  }
-  if (c.flags.deal === 'keep') lines.push('那只肯收住野性的赤焰火妖，随队走到了火根断绝。');
-  else if (c.flags.deal === 'release') lines.push(c.hunt?.clueUsed ? '放归的火妖指过一条冷砖退路，替师徒避开了一次妖气。' : '悟空解绳放归了火妖；它指的那条冷砖退路，终究没用上。');
-  lines.push(c.flags.fooled === 'yes' ? '悟空也被老牛的变化骗回过一局，又从失扇处把真扇追了回来。' : '悟空多问了一句话，当场识破了老牛变的假八戒。');
-  if (c.flags.approach) lines.push(c.flags.approach === 'calm' ? '头一回上芭蕉洞，他站着听完了罗刹女的怨话。' : '头一回上芭蕉洞，他没等话说完便抢先动了棒。');
-  return lines.slice(0, 4);
+// ---------- 谁付的账 ----------
+// 抉择选定即存档（读档不重问），回应没演完先记在 unheard 里（读档接着演），演完销掉。旧存档没有这些标记，一律当作没发生
+function settle(c, key, value) {
+  if (c.flags[key]) return false;
+  c.flags[key] = value;
+  c.flags.unheard = { ...c.flags.unheard, [key]: true };
+  return true;
+}
+export const unheard = (c, key) => !!c.flags.unheard?.[key];
+export function heard(c, key) {
+  if (!c.flags.unheard) return;
+  delete c.flags.unheard[key];
+  if (!Object.keys(c.flags.unheard).length) delete c.flags.unheard;
+}
+
+export const CAKE_PRICE = 10;
+export const HAIR_PRICE = 20;
+export const debts = {
+  // 守炉人求赦：pardon 他说出火的来历，press 他改口天火
+  guilt: (c, key) => settle(c, 'guilt', key),
+  cake(c, key) {
+    if (key === 'pay' && c.money < CAKE_PRICE) return false;
+    if (!settle(c, 'cake', key)) return false;
+    if (key === 'pay') c.money -= CAKE_PRICE;
+    return true;
+  },
+  // 补钱时手头不足二十两，有多少补多少；连糕价都不够，记作没补足
+  hair(c, key) {
+    const paid = Math.min(HAIR_PRICE, c.money);
+    if (!settle(c, 'hair', key === 'pay' && paid < CAKE_PRICE ? 'short' : key)) return false;
+    if (key === 'pay') c.money -= paid;
+    return true;
+  },
+  vow: (c, key) => settle(c, 'vow', key),
+  roster: (c, key) => settle(c, 'roster', key),
+};
+
+// 首次找卖糕少年先买糕；连十两都没有就先不问，等有钱再说
+export const cakeOpen = (c) => !c.flags.cake && c.money >= CAKE_PRICE;
+// 假扇败露之后再进庄子，毫毛变的铜钱也现了形
+export const hairOwed = (c) => (c.flags.cake === 'hair' && reached(c, 'moyun') && c.stage !== 'done' && !c.flags.hair && c.money > 0) || unheard(c, 'hair');
+export const shedsBurnt = (c) => c.flags.fanTrial === 'full';
+
+// 败北时的提点照这一场实际打成什么样来写：真扇没扇完才提扇子，扇完了还输就说别的；没见过白牛，不提克它的五行
+export function retryTip(state) {
+  if (state.battleId !== 'niumowang') return state.def.retryHint ?? '换个打法再来：看清五行，血少的人先防御或吃药。';
+  const bull = state.units.some((u) => u.side === 'enemy' && u.key === 'whitebull'), left = 3 - state.fanStage;
+  return [
+    state.def.retryHint,
+    left > 0 && `真扇还有${['', '一', '两', '三'][left]}扇没扇，在【道具】里。`,
+    left <= 0 && '三扇已尽：落雨那几回合敌人受伤最重，重手留到那时。',
+    bull && '木克白牛。',
+  ].filter(Boolean).join('');
+}
+
+// 读档时有一段戏演到一半：骗扇（真扇已到手、话还没回）与决战后的收场
+export function pendingScene(c) {
+  if (c.flags.trickPending) return 'trick';
+  if (c.stage === 'done' && c.flags.rosterPending) return 'aftermath';
+  return null;
+}
+// 四十九扇亲手扇完过，重温时才可跳过。旧存档看过老结局，也可跳
+export const fireQuenched = (c) => !c.flags.fansPending;
+
+export function barksFor(c, id) {
+  const base = BARKS[id] ?? [];
+  if (id === 'tudi' && c.flags.guilt) return [...BARKS_AFTER[c.flags.guilt], ...base.slice(1)];
+  if (id === 'laozhe' && shedsBurnt(c)) return [...BARKS_AFTER.burnt, ...base];
+  return base;
+}
+export function npcLook(c, sceneId, id) {
+  const n = SCENES[sceneId].npcs[id];
+  if (id === 'tudi' && c.flags.guilt === 'pardon') return { title: TUDI_PARDONED, at: n.at };
+  // 他找上门来：迎在这回进庄子的落脚处跟前，从哪条路来都看得见。庄南进来时镜头贴着图底，站到前头去才不被抉择卡挡住
+  if (id === 'gaoshao' && hairOwed(c) && c.world.scene === sceneId && c.world.x != null) return { title: n.title, at: c.world.y > 1200 ? [c.world.x - 60, c.world.y - 230] : [c.world.x - 125, c.world.y + 80] };
+  if (id === 'gaoshao' && c.flags.hair === 'take') return { title: n.title, at: n.shade };
+  if (id === 'fakeBajie' && bullUnmasked(c)) { const bull = SCENES.jilei.npcs.niumowang; return { title: bull.title, at: n.at, art: bull.art, name: bull.name, h: bull.h }; }
+  return { title: n.title, at: n.at };
+}
+// 支路去处此刻的样子：供簿会添羊、会焦角；焦了而还没翻过，光点重新亮起
+export function landmarkLook(c, sceneId, id) {
+  const def = LANDMARKS[id];
+  const picked = c.explored[id];
+  const burnt = !!def.burnt && shedsBurnt(c);
+  return {
+    name: burnt ? def.burntName : SCENES[sceneId].landmarks[id].name,
+    intro: burnt ? `${def.intro}${def.burnt}` : def.intro,
+    revisit: burnt ? def.burnt : def[picked] ?? def.revisit,
+    done: !!picked && !(burnt && !c.flags.burntSeen),
+  };
+}
+
+// 末页两本簿子。庄上那本至多五行，没了结的排在前头
+export function ledger(c) {
+  const f = c.flags;
+  const open = [
+    f.guilt,
+    'son',
+    f.roster === 'leave' && 'leave',
+    shedsBurnt(c) && 'burnt',
+    f.cake === 'hair' && ({ take: 'hairTaken', short: 'hairShort' }[f.hair] ?? (!f.hair && 'hair')),
+    f.deal === 'keep' && 'dealKeep',
+  ];
+  const closed = [
+    f.roster === 'free' && 'free',
+    c.explored.village_fields === 'sheep' && 'sheep',
+    f.hair === 'pay' && 'hairPaid',
+    f.deal === 'release' && 'dealRelease',
+  ];
+  const keys = [...open, ...closed].filter(Boolean).slice(0, 5);
+  return { heaven: LEDGER.heaven.lines, village: keys.map((k) => LEDGER.village.lines[k]) };
 }

@@ -6,11 +6,13 @@ export default String.raw`
 @bgm tender
 @chapter 孟玉楼篇|西厢
 西厢的门开着一道缝，月琴声从里头漏出来，弹的是一支俏皮的小调。
+@bg west_room fade
+@cg meng_lute
 你推门进去，琴声停也没停。
-@show meng 中 笑
 玉楼(笑)：我猜着官人今夜会来。门留了缝，曲子也特意挑了支热闹的，省得官人进门就觉得冷清。
 西门庆：你猜着？
 玉楼(笑)：这几日，官人往西厢看了几眼，我都数着呢。
+@cg meng_wine
 她把月琴放下，给你倒酒，倒得不多不少，刚好七分。
 玉楼：今夜来，是谢我荷亭上那把月琴替你热了席面？还是只来听曲儿？
 @choice
@@ -25,17 +27,19 @@ export default String.raw`
 
 # m1_song
 玉楼(笑)：那就听吧。
-@hide meng
+@cg meng_lute
 她又抱起月琴，低着头只看弦，不再看你。那支俏皮的小调弹到一半，转成了慢板。
 @jump m1_end
 
 # m1_end
 酒过两巡，她把月琴搁回一旁，转过脸来认认真真地看你。
+@cg off
 @show meng 中 平
 玉楼(平)：官人知道我为什么嫁你吗？
 玉楼：那年媒婆薛嫂来说亲，尚举人家也托了人。尚家门第高，人人都劝我去。
 玉楼(笑)：我偏挑了你。你家银子多，我自己也有银子，图的不是这个。那天相看，你问了我一句：“娘子自己愿意不愿意？”
 玉楼(羞)：满城说亲的人，只有你问了这一句。
+@cg meng_lute
 说完她就低头去调弦，把弦轴拧了又拧，那根弦其实并没有走音。
 @hide all
 @jump meng_date
@@ -44,16 +48,17 @@ export default String.raw`
 @bg hall fade
 @bgm daily
 @chapter 孟玉楼篇|名帖
+@cg meng_broker
 过了几日，媒婆薛嫂又上门来了。
 媒婆：哎哟，三娘子好本事！上回在铺子里跟三娘子谈价的陈掌柜，回南边一说，又有一船苏杭绸缎要找人合伙，点名要跟西门大官人做！
 媒婆：人家说了，这回立名帖，要写清楚谁牵的线、谁担的保，这是规矩。
 应伯爵也在座，一听就拍了桌子。
 应伯爵：这还用问？名帖自然写哥的名字！三嫂子一个妇道人家，名字写上去，叫外人笑话。
-@show meng 中 平
 玉楼低头喝茶，茶盏挡住了半张脸。放回去的时候，盏底在托子上磕出了一声响。
 @cg meng_mid
 那天夜里你路过西厢，看见她一个人坐在桌前，把这些年攒下的名帖一张张摊开。每一张都是她牵过的线、担过的保，没有一张写着她的名字。
 @cg off
+@show meng 中 平
 第二天，薛嫂来取名帖。
 @choice
 - “名帖上，写玉楼的名字。线是她牵的，保是她担的。” -> m2_trust {meng+2 f:meng_trust r:meng}
@@ -90,13 +95,13 @@ export default String.raw`
 
 # meng_r3
 @hide all
-@bg court_night fade
+@bg court_summer fade
 @bgm night
 @chapter 孟玉楼篇|自开门
 入夏的一个夜里，月亮很圆。
 @if f:meng_hurt -> m3_bad
-你去西厢时，她正坐在廊下，月琴横在膝上，却没有弹。见你来，她把月琴靠在柱边，站了起来。
 @show meng 中 平
+你去西厢时，她正坐在廊下，月琴横在膝上，却没有弹。见你来，她把月琴靠在柱边，站了起来。
 玉楼(平)：官人来得正好，我有句话，想了好些日子了。
 玉楼：我头一个丈夫死的时候，我在灵前跪了三天。眼泪头一天就哭干了，后两天，心里翻来覆去只想一件事：女人这辈子，进哪家的门、出哪家的门，都由不得自己。
 玉楼(哀)：所以官人，我今夜问你一句，你别恼。
@@ -153,7 +158,7 @@ export default String.raw`
 @end
 
 # meng_good
-@bg chamber fade
+@bg west_room fade
 @bgm tender
 @scene meng_night 她自己开的门
 她领着你进了屋，亲手把门闩插上，插好了才回头一笑。
@@ -178,8 +183,10 @@ export default String.raw`
 
 # meng_dawn
 @hide all
-@bg chamber fade
+@bg west_room fade
+@cg meng_lute
 她又抱起月琴，从那本旧曲本里抽出一页自己誊的谱，弹了一支你从没听过的曲子。弹完，她把月琴搁下，转过身来。
+@cg off
 @show meng 中 笑
 玉楼(笑)：这曲子叫《自开门》。我自己编的，没弹给第二个人听过。
 西门庆：讲的什么？

@@ -2,33 +2,37 @@
 
 import { h, ms, wait, holdFor, readMs, waitReal, armGuard } from '../core/dom.js';
 import { SPEAKERS } from '../data/story.js';
-import { unitArt, bgArt, itemArt } from '../data/art.js';
+import { bgArt, itemArt, treasureArt } from '../data/art.js';
 import { audio } from '../core/audio.js';
+import { inkClose, inkOpen } from '../battle/ink.js';
+import { openTalk, listenerOf, lingerTalk } from './talk.js';
 
 const overlay = () => document.getElementById('overlay');
-export const modalOpen = () => !!overlay().querySelector('.mask, .dlg, .chapter');
+export const modalOpen = () => !!overlay().querySelector('.mask, .dlg, .chapter:not(.off)');
 const recentLines = [];
 export const getDialogueLog = () => recentLines.slice();
 export function clearToasts() { toastBox?.replaceChildren(); }
 
-// 逐行对话。点击、空格或回车推进；字还在打时先补全。选中文字不算点击。
+// 逐行对话。line.pose 是说话人的姿势，line.ear 是听话人的；line.reveal 是当面变脸；旁白说的是某人手上的动作时，line.figure 让他站在台面上。点击、空格或回车推进；字还在打时先补全。选中文字不算点击。
 export const SAY_ARM_MS = 350;
 export function say(lines) {
   if (!lines?.length) return Promise.resolve();
   return new Promise((resolve) => {
-    const figure = h('div.dlg-figure');
     const name = h('div.dlg-name');
     const text = h('div.dlg-text');
     const box = h('div.dlg-box.card', {}, name, text, h('div.dlg-next', {}, '点击', h('span.kbd-only', {}, '或按空格'), '继续', h('i')));
     const skip = h('button.btn.small.dlg-skip', { type: 'button', onclick: (e) => { e.stopPropagation(); finish(); } }, '跳过这段');
     box.append(skip);
-    const root = h('div.dlg', { data: { ui: 'dialogue' } }, figure, box);
-    let index = -1, timer = 0, full = '', shown = 0, lastWho;
+    const root = h('div.dlg', { data: { ui: 'dialogue' } });
+    const cast = lines.map((l) => l.who ?? l.figure?.who).filter(Boolean), stage = openTalk(root, cast);
+    root.append(box);
+    let index = -1, timer = 0, full = '', shown = 0;
 
     function finish() {
       clearInterval(timer);
       window.removeEventListener('keydown', onKey, true);
       root.remove();
+      stage.close();
       resolve();
     }
     function show() {
@@ -38,14 +42,8 @@ export function say(lines) {
       name.textContent = sp?.name ?? '';
       name.classList.toggle('narration', !sp);
       text.classList.toggle('narration', !sp);
-      if (sp) {
-        const right = ['luosha', 'niumowang', 'yumian', 'yaojiang', 'shibi', 'fakeBajie', 'lingji', 'nezha', 'huobao'].includes(line.who);
-        figure.style.backgroundImage = `url(${unitArt(sp.art)})`;
-        figure.classList.toggle('right', right);
-        figure.style.opacity = 1;
-        if (lastWho !== line.who) { figure.classList.remove('enter'); void figure.offsetWidth; figure.classList.add('enter'); }
-      } else figure.style.opacity = 0;
-      lastWho = line.who;
+      if (sp) stage.speak(line.who, { listener: listenerOf(lines, index, cast), pose: line.pose, ear: line.ear }); else if (line.figure) stage.speak(line.figure.who, { listener: listenerOf([{ who: line.figure.who }], 0), pose: line.figure.pose, narrated: true }); else stage.hush();
+      if (line.reveal) stage.reveal(line.reveal);
       recentLines.push({ who: sp?.name ?? '', text: line.text });
       while (recentLines.length > 30) recentLines.shift();
       full = line.text; shown = 0; text.textContent = '';
@@ -83,14 +81,18 @@ export function say(lines) {
 // 键盘要先用方向键（或 Tab）挑中一项，且弹出满一小会儿后，回车/空格才算确认；
 // 点击也要等弹出满这一小会儿，且按下发生在弹出之后才算。
 export const CHOICE_ARM_MS = 450;
-export function choose({ title, sub, options, cols = false, id = 'choice' }) {
+// figure：等着答话的人留在画面上，立绘与对白同一处
+export function choose({ title, sub, options, cols = false, id = 'choice', figure = null }) {
   return new Promise((resolve) => {
     const list = h(`div.opts${cols ? '.cols' : ''}`);
     const card = h('div.modal.card', { class: cols ? 'wide' : '', tabindex: '-1' }, h('h2', {}, title), sub && h('div.sub', {}, sub), list);
-    const mask = h('div.mask', { data: { ui: id } }, card);
+    const mask = h('div.mask', { data: { ui: id } });
+    const stage = openTalk(mask, figure ? [figure.who] : []);
+    if (figure) stage.speak(figure.who, { pose: figure.pose }); else if (!cols) stage.keep();
+    mask.append(card);
     const shownAt = performance.now();
     const btns = () => [...list.querySelectorAll('.opt')];
-    const done = (key) => { window.removeEventListener('keydown', onKey, true); mask.remove(); resolve(key); };
+    const done = (key) => { window.removeEventListener('keydown', onKey, true); mask.remove(); stage.close(); resolve(key); };
     function onKey(e) {
       if (!mask.isConnected) { window.removeEventListener('keydown', onKey, true); return; }
       const all = btns();
@@ -113,7 +115,7 @@ export function choose({ title, sub, options, cols = false, id = 'choice' }) {
       list.append(h('button.opt', {
         type: 'button', data: { key: o.key },
         onclick: () => { audio.sfx('click'); done(o.key); },
-      }, o.art && h('div.art', { style: { backgroundImage: `url(assets/treasure/${o.art}.jpg)` } }), h('b', {}, o.label), o.note && h('span', {}, o.note)));
+      }, o.art && h('div.art', { style: { backgroundImage: `url(${treasureArt(o.art)})` } }), o.item && h('img.item', { src: itemArt(o.item), alt: '' }), h('b', {}, o.label), o.note && h('span', {}, o.note)));
     });
     window.addEventListener('keydown', onKey, true);
     armGuard(mask, CHOICE_ARM_MS); // 指针也一样：连点上一句对白的那一下，不替玩家点中落在同一处的选项
@@ -156,14 +158,26 @@ export async function banner(title, sub = '', hold = 1500) {
   setTimeout(() => el.remove(), ms(900));
 }
 
-// 章节卡：那一章的战场作底，中间一枚芭蕉扇的圆徽（不用单字印章）
-export function chapterCard({ bg, title, sub }) {
+// 章节卡：那一章的战场作底，中间一枚芭蕉扇的圆徽（不用单字印章）。
+// onCovered：卡片盖严以后才换底下的场景；卡片淡去时露出来的已是新的一幕
+const CARD_FADE = 420;
+export function chapterCard({ bg, title, sub }, onCovered = null) {
   return new Promise((resolve) => {
+    const dropTalk = lingerTalk();
     audio.sfx('quest');
     const el = h('div.chapter', { data: { ui: 'chapter' }, style: { backgroundImage: `radial-gradient(circle at 50% 45%, rgba(38, 26, 18, 0.62), rgba(10, 6, 3, 0.93) 78%), url(${bgArt(bg)})` } }, h('div.chapter-in', {}, h('div.emblem', {}, h('img', { src: itemArt('truefan'), alt: '' })), h('h1', {}, title), h('i.rule'), h('p', {}, sub)));
-    let done = false;
-    const finish = () => { if (done) return; done = true; window.removeEventListener('keydown', onKey, true); el.remove(); resolve(); };
-    const guard = armGuard(el, SAY_ARM_MS); // 连点上一句对白的余波不跳过章节卡
+    let done = false, covered = false, due = false;
+    const finish = () => {
+      if (done) return;
+      if (!covered) { due = true; return; } // 跳着读的也等它盖严，换好底下再走
+      done = true;
+      window.removeEventListener('keydown', onKey, true);
+      el.classList.add('off');
+      setTimeout(() => el.remove(), CARD_FADE);
+      resolve();
+    };
+    const guard = armGuard(el, CARD_FADE + 40); // 连点上一句对白的余波不跳过章节卡；没盖严之前也不许跳
+    setTimeout(() => { covered = true; dropTalk(); onCovered?.(); if (due) finish(); }, CARD_FADE);
     const onKey = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && guard.ready()) finish(); } };
     el.addEventListener('click', finish);
     window.addEventListener('keydown', onKey, true);
@@ -172,25 +186,19 @@ export function chapterCard({ bg, title, sub }) {
   });
 }
 
-// 入战与换场的墨圈转场：close 收拢到黑，open 再散开
+// 换场与入战同一套水墨转场：close 墨卷进来盖满，open 墨色裂开。连着换两场时，等前一回的墨散净再合
+let clearing = null;
 export async function wipe(mode) {
-  let el = overlay().querySelector('.wipe');
-  if (mode === 'close' && el?.dataset.closed) return;
-  if (mode === 'open' && !el) return;
-  if (!el) { el = h('div.wipe'); overlay().append(el); }
-  if (mode === 'close') el.dataset.closed = '1';
-  const dur = ms(420);
-  const from = mode === 'close' ? 120 : 0, to = mode === 'close' ? 0 : 120;
-  const start = performance.now();
-  await new Promise((resolve) => {
-    const step = (now) => {
-      const t = dur ? Math.min(1, (now - start) / dur) : 1;
-      el.style.setProperty('--r', `${from + (to - from) * (t * t * (3 - 2 * t))}%`);
-      if (t < 1) requestAnimationFrame(step); else resolve();
-    };
-    requestAnimationFrame(step);
-  });
-  if (mode === 'open') el.remove();
+  if (mode === 'close') {
+    if (overlay().querySelector('.ink') && !clearing) return; // 已经盖着
+    await clearing;
+    await inkClose();
+    return;
+  }
+  const el = overlay().querySelector('.ink');
+  if (!el) return;
+  clearing = new Promise((done) => { const see = new MutationObserver(() => { if (!el.isConnected) { see.disconnect(); clearing = null; done(); } }); see.observe(overlay(), { childList: true }); });
+  await inkOpen();
 }
 
 // 指点气泡：贴在某个元素上方；再次调用即替换，传 null 收起

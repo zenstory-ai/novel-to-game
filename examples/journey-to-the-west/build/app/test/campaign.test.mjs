@@ -6,12 +6,14 @@ import {
   newCampaign, story, STAGES, mainQuest, portalLocked, npcPresent, followers, portalToward, levelCap, grantExp, expToNext,
   addPoint, recommendPoints, trainSkill, studySkill, recommendSkills, skillRank, equip, unequip, gearOf, buy, itemLabel, addPet, activePet,
   releasePet, battleParty, battleItems, battleSeed, battleSetup, settleBattle, bountyOpen, acceptBounty, winBounty, reportBounty, bountyQuest,
-  explore, endingEchoes, pendingTeam, addLoot, TEAM,
+  explore, ledger, debts, unheard, heard, pendingScene, fireQuenched, cakeOpen, hairOwed, barksFor, npcLook, landmarkLook, pendingTeam, addLoot, TEAM,
 } from '../js/rules/campaign.js';
 import { createBattle, beginRound, resolveRound, alive, learnedSkills } from '../js/rules/battle.js';
 import { GROWTH, ECONOMY, PARTY, EQUIPS, SHOPS } from '../js/data/combat.js';
 import { createHunt, dig, atFork, settleSafe, goDeep, deepDone, finishDeep, view, HUNT } from '../js/rules/treasure.js';
-import { LANDMARKS } from '../js/data/maps.js';
+import { FANS, ROOTS, createFanning, fansLeft, fansDone, press, release, step, rootHeat } from '../js/rules/fans.js';
+import { LANDMARKS, SCENES, TUDI_PARDONED } from '../js/data/maps.js';
+import { LEDGER, STORY } from '../js/data/story.js';
 
 // 不经界面把主线走到指定阶段
 function advance(c, to) {
@@ -117,6 +119,7 @@ test('封妖令：借过一回扇才开；历练最多领先剧情一级；十�
     assert.equal(demon.scene, 'village');
     assert.equal(acceptBounty(c), null, '手上有令时不能再接');
     assert.equal(bountyQuest(c).npc, demon.id);
+    assert.match(bountyQuest(c).title, new RegExp(`${c.bounty.ring}/`), '还没打的不算进度');
     const out = winBounty(c);
     equips += out.reward.equips.length;
     if (i === 9) { assert.equal(out.roundDone, true); assert.ok(out.reward.equips.length >= 1); }
@@ -273,16 +276,186 @@ test('火脉残图：同种子同地脉；收手得避火符，深入成功得�
   }
 });
 
-test('结局回读四句以内，说的是这一局真做过的事；存档经 JSON 往返不走样', () => {
-  const c = advance(newCampaign(77), 'done');
-  const lines = endingEchoes(c);
-  assert.ok(lines.length >= 3 && lines.length <= 4);
-  assert.ok(lines.some((l) => l.includes('定风丹')));
-  assert.ok(lines.some((l) => l.includes('识破')));
+test('末页两本簿子：天上三行固定，庄上只写这一局做过的事、没了结的排前、至多五行；存档经 JSON 往返不走样', () => {
+  const V = LEDGER.village.lines;
+  const c = newCampaign(77);
+  c.money = 500;
+  explore(c, 'village', 'village_fields', 'sheep');
+  debts.cake(c, 'hair');
+  advance(c, 'moyun');
+  debts.guilt(c, 'pardon'); debts.hair(c, 'pay');
+  advance(c, 'done');
+  debts.roster(c, 'free');
+  const book = ledger(c);
+  assert.deepEqual(book.heaven, ['路阻火焰山四十七难', '求取芭蕉扇四十八难', '收缚魔王四十九难']);
+  assert.deepEqual(book.village, [V.pardon, V.son, V.free, V.sheep, V.hairPaid]);
+  assert.ok(!/定风丹|避火锦|识破|残图/.test(book.village.join('')), '不回读法宝、寻宝路线与识破假八戒');
   const copy = JSON.parse(JSON.stringify(c));
   assert.deepEqual(copy, c);
-  assert.deepEqual(endingEchoes(copy), lines);
+  assert.deepEqual(ledger(copy), book);
   assert.equal(TEAM.length, 3);
+
+  // 处处图省事的一局：六笔没了结的账只列五行
+  const d = newCampaign(78);
+  debts.cake(d, 'hair'); debts.guilt(d, 'press'); story.setFanTrial(d, 'full'); story.setDeal(d, 'keep'); debts.roster(d, 'leave');
+  assert.deepEqual(ledger(d).village, [V.press, V.son, V.leave, V.burnt, V.hair]);
+});
+
+test('求赦：赦了头衔与闲话都改，举棒只改口天火；选定后不能改，回应没演完读档还接得上', () => {
+  for (const [pick, title] of [['pardon', TUDI_PARDONED], ['press', '火焰山土地']]) {
+    const c = advance(newCampaign(3), 'firemap');
+    assert.equal(c.flags.guilt, undefined, '进残图前先问，读档看标记');
+    assert.ok(!/炉/.test(barksFor(c, 'tudi').join('')));
+    assert.equal(debts.guilt(c, pick), true);
+    assert.equal(debts.guilt(c, pick === 'pardon' ? 'press' : 'pardon'), false, '不重问');
+    const saved = JSON.parse(JSON.stringify(c));
+    assert.equal(saved.flags.guilt, pick);
+    assert.equal(unheard(saved, 'guilt'), true, '回应还没演完');
+    heard(saved, 'guilt');
+    assert.equal(unheard(saved, 'guilt'), false);
+    assert.equal(saved.flags.unheard, undefined);
+    assert.equal(npcLook(c, 'huokou', 'tudi').title, title);
+    assert.equal(npcLook(c, 'village', 'tudi').title, title);
+    assert.equal(/天火/.test(barksFor(c, 'tudi').join('')), pick === 'press');
+  }
+});
+
+test('铜钱：十两当场付清；毫毛要等假扇败露后再进庄子才现形，补钱有多少补多少', () => {
+  const c = newCampaign(1);
+  c.money = 9;
+  assert.equal(cakeOpen(c), false);
+  assert.equal(debts.cake(c, 'pay'), false, '钱不够买不成');
+  c.money = 100;
+  assert.equal(debts.cake(c, 'pay'), true);
+  assert.equal(c.money, 90);
+  assert.equal(hairOwed(advance(c, 'moyun')), false);
+
+  const d = newCampaign(1);
+  debts.cake(d, 'hair');
+  assert.equal(d.money, 100, '当场没有代价');
+  for (const s of STAGES.slice(1, 5)) { advance(d, s); assert.equal(hairOwed(d), false, `${s} 还没败露`); }
+  advance(d, 'moyun');
+  heard(d, 'cake');
+  assert.equal(hairOwed(d), true);
+  const e = JSON.parse(JSON.stringify(d));
+  e.money = 15;
+  debts.hair(e, 'pay');
+  assert.equal(e.money, 0);
+  assert.equal(hairOwed(e), true, '他的回话没听完，读档还会叫住');
+  heard(e, 'hair');
+  assert.equal(hairOwed(e), false);
+  const f = JSON.parse(JSON.stringify(d));
+  f.money = 3;
+  debts.hair(f, 'pay');
+  assert.equal(f.flags.hair, 'short', '不到糕价不算补上');
+  assert.equal(f.money, 0);
+  assert.ok(ledger(f).village.includes(LEDGER.village.lines.hairShort));
+  assert.ok(STORY.hair.short.length && STORY.hair.pay.length && STORY.hair.take.length);
+  // 从哪条路进庄子，他都迎在落脚处跟前
+  for (const [x, y] of Object.values(SCENES.village.arrivals)) {
+    d.world = { scene: 'village', x, y };
+    const at = npcLook(d, 'village', 'gaoshao').at;
+    assert.ok(Math.hypot(at[0] - x, at[1] - y) < 260, `从 (${x},${y}) 进庄，他在 ${at}`);
+  }
+  const home = npcLook(newCampaign(1), 'village', 'gaoshao').at;
+  debts.hair(d, 'take'); heard(d, 'hair');
+  assert.notDeepEqual(npcLook(d, 'village', 'gaoshao').at, home, '担子挪到了阴处');
+});
+
+test('供簿：不足六十两添不了羊也不落账；直扇火口后簿子焦角、改名、重新亮起，铁匠改口', () => {
+  const c = newCampaign(1);
+  c.money = 59;
+  assert.equal(explore(c, 'village', 'village_fields', 'sheep'), null);
+  assert.equal(c.explored.village_fields, undefined);
+  assert.equal(c.money, 59);
+  c.money = 60;
+  assert.ok(explore(c, 'village', 'village_fields', 'sheep'));
+  assert.equal(c.money, 0);
+  assert.match(landmarkLook(c, 'village', 'village_fields').revisit, /四只羊/);
+  story.setFanTrial(c, 'ember');
+  assert.equal(landmarkLook(c, 'village', 'village_fields').done, true);
+  story.setFanTrial(c, 'full');
+  const look = landmarkLook(c, 'village', 'village_fields');
+  assert.equal(look.done, false);
+  assert.match(look.name, /焦角/);
+  assert.match(look.revisit, /烧了棚/);
+  assert.match(barksFor(c, 'laozhe')[0], /东头两户/);
+});
+
+test('骗扇与收场演到一半退出：读档从那一段接着演；四十九扇没扇完不算重温', () => {
+  const c = advance(newCampaign(1), 'niu');
+  assert.equal(pendingScene(c), null);
+  advance(c, 'descend');
+  assert.equal(pendingScene(c), 'trick');
+  assert.equal(c.flags.vow, undefined);
+  debts.vow(c, 'promise');
+  assert.equal(pendingScene(c), 'trick', '回话之后还有交扇一段');
+  heard(c, 'vow'); story.trickDone(c);
+  assert.equal(pendingScene(c), null);
+  advance(c, 'done');
+  assert.equal(pendingScene(c), 'aftermath');
+  assert.equal(fireQuenched(c), false);
+  debts.roster(c, 'leave'); heard(c, 'roster'); story.aftermathDone(c);
+  assert.equal(pendingScene(c), null);
+  assert.equal(fireQuenched(c), false, '扇到一半退出，再来还得亲手扇');
+  story.quenched(c);
+  assert.equal(fireQuenched(c), true);
+});
+
+test('败给牛魔王再回来：路上站的是牛魔王本人，任务改叫再战；旧存档里的封妖令按现名显示', () => {
+  const c = advance(newCampaign(1), 'descend');
+  assert.equal(npcLook(c, 'cuiyun', 'fakeBajie').name, undefined);
+  assert.equal(mainQuest(c, 'cuiyun').here, '山道前迎上八戒');
+  story.setFooled(c, false);
+  assert.equal(npcLook(c, 'cuiyun', 'fakeBajie').name, '牛魔王');
+  assert.match(mainQuest(c, 'cuiyun').text, /再战牛魔王/);
+  const o = advance(newCampaign(1), 'tryfan');
+  acceptBounty(o);
+  o.bounty.demon.name = '炉砖火妖';
+  assert.ok(!/炉砖/.test(bountyQuest(o).text));
+});
+
+test('旧存档没有新标记：不补问、不补演、不编造账目，也不因缺标记报错', () => {
+  const c = advance(newCampaign(5), 'done');
+  c.flags = { approach: 'calm', fanTrial: 'ember', fooled: 'no', loot: 'suozijia', fakeFanKnown: true };
+  c.explored = { village_fields: 'look', huokou_bricks: 'look' };
+  assert.equal(pendingScene(c), null);
+  assert.equal(fireQuenched(c), true);
+  assert.equal(hairOwed(c), false);
+  assert.deepEqual(ledger(c).village, [LEDGER.village.lines.son]);
+  assert.equal(npcLook(c, 'village', 'tudi').title, '火焰山土地');
+  const look = landmarkLook(c, 'village', 'village_fields');
+  assert.equal(look.done, true);
+  assert.ok(look.revisit);
+});
+
+test('连扇四十九扇：按住约十八秒扇完，每七扇熄一处火根，越扇越慢；一下一下按同样算数', () => {
+  assert.equal(ROOTS, 7);
+  const f = createFanning();
+  assert.equal(step(f, 0), null, '不按不扇');
+  press(f);
+  const beats = [], outs = [];
+  let now = 0;
+  for (; now < 60000 && !fansDone(f); now += 16) {
+    const e = step(f, now);
+    if (!e) continue;
+    beats.push(e.beat);
+    if (e.out) { outs.push(e.n); assert.equal(rootHeat(f, e.root), 0); if (e.root < 6) assert.equal(rootHeat(f, e.root + 1), 1); }
+  }
+  assert.equal(beats.length, FANS.total);
+  assert.deepEqual(outs, [7, 14, 21, 28, 35, 42, 49]);
+  assert.ok(beats.every((b, i) => i === 0 || b >= beats[i - 1]) && beats.at(-1) > beats[0] * 2, '间隔只增不减');
+  assert.ok(now >= 15000 && now <= 20000, `按住用时 ${now} 毫秒`);
+  assert.equal(step(f, now + 9999), null, '扇完即止');
+
+  const g = createFanning();
+  press(g); release(g);
+  assert.equal(step(g, 0).n, 1);
+  press(g); release(g); press(g); release(g);
+  assert.equal(step(g, 50), null, '收势里先记着');
+  assert.equal(step(g, 300).n, 2);
+  assert.equal(step(g, 900), null, '收势里连点只补一扇');
+  assert.equal(fansLeft(g), 47);
 });
 
 test('五场剧情战按规则实打：对症指令能一路打到决战', () => {
@@ -309,8 +482,9 @@ test('灵吉授宝的底景是小须弥山专图，不借任何一场战斗或�
   const { STORY_BG } = await import('../js/data/story.js');
   const { BATTLES } = await import('../js/data/combat.js');
   const { existsSync } = await import('node:fs');
+  const { bgArt } = await import('../js/data/art.js');
   const key = STORY_BG.lingji;
-  assert.ok(existsSync(new URL(`../assets/bg/${key}.jpg`, import.meta.url)), '底图文件要在');
+  assert.ok(existsSync(new URL(`../${bgArt(key)}`, import.meta.url)), '底图文件要在');
   const used = new Set(Object.values(BATTLES).map((b) => b.bg));
   assert.ok(!used.has(key), `小须弥山不能和战斗共用 ${key}`);
   assert.notEqual(key, 'cuiyun');

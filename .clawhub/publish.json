@@ -84,7 +84,7 @@
         "**/*"
       ],
       "maintainer": "worldwonderer",
-      "packageDigest": "ecb9506b4aed0ccdfcc704a796bc65171e172f2e22d7475bbde36288a281d96a",
+      "packageDigest": "3c0877e1aa22e2b014b421fdd65b92a39766fadb30c6034de56e0b7377eef10e",
       "path": "skills/game-qa",
       "publisher": "worldwonderer",
       "rebuildOn": [],
@@ -100,7 +100,7 @@
         "novel-adaptation",
         "game-design"
       ],
-      "version": "1.4.0"
+      "version": "1.4.1"
     },
     {
       "catalogMigration": true,
@@ -148,7 +148,7 @@
         "**/*"
       ],
       "maintainer": "worldwonderer",
-      "packageDigest": "1f15cbc4bd2aadb0c11ef68c86a59c31862042b8e590aa1f8efb6f9989c57155",
+      "packageDigest": "705a7d90ae32e7181c4963ddeba1d8f8c3c54afa26c9459d6c00e149b994cd91",
       "path": "skills/novel-to-game",
       "publisher": "worldwonderer",
       "rebuildOn": [],
@@ -159,7 +159,7 @@
       "runtimeDependsOn": [
         "skill:worldwonderer/game-build@1.8.0",
         "skill:worldwonderer/game-design@1.3.0",
-        "skill:worldwonderer/game-qa@1.4.0",
+        "skill:worldwonderer/game-qa@1.4.1",
         "skill:worldwonderer/novel-game-analyze@1.3.0"
       ],
       "slug": "novel-to-game",
@@ -169,7 +169,7 @@
         "novel-adaptation",
         "game-design"
       ],
-      "version": "1.5.0"
+      "version": "1.5.1"
     }
   ]
 }

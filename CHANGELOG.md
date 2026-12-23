@@ -11,6 +11,26 @@ input which previously passed belongs under `Changed`, not `Fixed`.
 
 ## [Unreleased]
 
+两款示例的既有浏览器存档保持兼容，无需迁移。
+
+### Added
+
+- **《西游记 · 三借芭蕉扇》补上「这笔账算在谁头上」一条线**：火焰山的火是悟空当年蹬倒丹炉落下的，这件事从资料底稿走进玩法——土地要先求赦才敢说出实情，一根毫毛变的铜钱、直接扇火口的后果、变作牛魔王时许下的话都会在后面找回来；末尾由玩家亲手扇完四十九扇，天上与庄上两本账并排落幕。战斗规则与数值不变（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-who-pays-kernel.md)）。
+
+### Changed
+
+- **`game-qa` 按目标设备的像素比量帧率**：第二轮验收新增一句，要求在目标像素比下量静置、移动与重演出时的帧率，没量就记入 `limitations`。依据是《西游记》行走地图在 1 倍像素比下满帧、2 倍下不到 30 帧，历次验收都没有发现（[决策笔记](.agents/notes/implemented/testing/2026-12-22-frame-rate-at-device-pixel-ratio.md)）。
+- **《西游记 · 三借芭蕉扇》画面重做**：
+  - 战斗改为有统一机位、地面投影与受光的彩绘舞台，主要角色各有蓄力、出手、受击、倒地等姿势，芭蕉扇真的挥得动（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-painted-stage.md)）。
+  - 行走地图里的人物按场景受光，能走到树和屋檐后面，水、火与旗会动（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-figures-in-painting.md)）。
+  - 标题、开场、对白、假扇试火与结局重新设计，横竖屏各自构图（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-front-of-house.md)）。
+- **《金瓶梅 · 风月总账》画面重做**：立绘会呼吸、眨眼并受场景光影响，选门是一座真的夜院，护灯的进度就是光；手机上画面铺满竖屏且同框不挤脸；雨夜、夜谈、西厢、宴席等与正文相反的画面逐句改对。年龄确认与分级开关不变（[决策笔记](.agents/notes/implemented/feature/2026-12-22-jin-ping-mei-living-stage.md)）。
+
+### Fixed
+
+- **《西游记》行走地图在高分屏上掉帧**：地图与人物不再每帧高质量重缩放，1440×900、2 倍像素比下行走由约 25 帧升到 60 帧（开发机无头浏览器实测，未测真机）。
+- **示例更新后老玩家可能看到旧图**：换过内容的素材改用新文件名，线上素材缓存由一年改为一小时后校验，与脚本一致（[决策笔记](.agents/notes/implemented/bug-fix/2026-12-22-example-asset-cache.md)）。
+
 ## [0.10.0] - 2026-12-19
 
 本版新增微信小游戏、抖音小游戏与 TapTap 制造（TapTap Maker）全流程适配，收紧「视觉先于文字、控字密度、防剪过头」与双视口盲玩验收标准，将中文 `README.md` 设为默认入口并全面润色文档去 AI 味，同时重构《西游记》与《金瓶梅》双示例音频引擎与设置面板。除旧书签指向 `README_ZH.md` 需改链至 `README.md` 外，无需额外迁移操作，两款示例的既有浏览器存档保持兼容。

@@ -25,11 +25,11 @@ const TABS = {
 let state = null; // { tab, page, back, pager }
 
 // 给当前这一页的内容分页；page 为 null 时用 start（回看从最后一页开始）
-function paged(body, view, { start = 0 } = {}) {
+function paged(body, view, { start = 0, fromEnd = false } = {}) {
   view.classList.add('pg-view');
   const bar = document.createElement('div');
   body.append(bar);
-  state.pager = paginate(view, bar, { page: state.page ?? start, onChange: (n) => { state.page = n; audio.se('page'); } });
+  state.pager = paginate(view, bar, { page: state.page ?? start, fromEnd, onChange: (n) => { state.page = n; audio.se('page'); } });
   state.page = state.pager.page;
   return state.pager;
 }
@@ -100,8 +100,8 @@ function renderBacklog(body) {
       : `<li style="--c:${l.who ? CAST[l.who].color : 'transparent'}">${l.name ? `<b>${esc(l.name)}</b>` : ''}<p>${l.name ? `「${esc(l.text)}」` : esc(l.text)}</p></li>`)).join('')}</ol>`
     : '<p class="empty-note">还没有读过的文字。</p>';
   body.onclick = null;
-  // 最近读的在最后一页，打开时停在那里
-  if (log.length) paged(body, body.querySelector('.backlog'), { start: 'last' });
+  // 最近读的在最后一页，打开时停在那里；从最新一句往前排，免得最后一页只剩一句
+  if (log.length) paged(body, body.querySelector('.backlog'), { start: 'last', fromEnd: true });
 }
 
 // ---------- 剧情树 ----------

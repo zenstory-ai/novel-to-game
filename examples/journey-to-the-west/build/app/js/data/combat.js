@@ -105,7 +105,7 @@ export const PARTY = {
     recommend: { 灵: 3, 速: 1, 体: 1 },
   },
   huobao: {
-    key: 'huobao', name: '赤焰火妖', element: '火', art: 'mob_fire1', crit: 0.12, isPet: true,
+    key: 'huobao', name: '赤焰火妖', element: '火', art: 'huobao', crit: 0.12, isPet: true,
     base: { hp: 470, mp: 70, atk: 82, def: 42, spd: 74, mag: 74 },
     growth: { hp: 56, mp: 4, atk: 9, def: 4, spd: 4, mag: 8 },
     skills: { 1: ['huolian'], 2: ['fenye'], 3: ['chiyan'] },
@@ -186,7 +186,7 @@ export const ENEMIES = {
     skills: ['huoqiu'],
   },
   firemob_imp: {
-    key: 'firemob_imp', name: '炉砖火妖', element: '火', art: 'mob_fire1', crit: 0.06, catchKey: 'huobao',
+    key: 'firemob_imp', name: '砖缝火妖', element: '火', art: 'mob_fire1', crit: 0.06, catchKey: 'huobao',
     base: { hp: 270, mp: 0, atk: 66, def: 28, spd: 64, mag: 62 },
     growth: { hp: 38, mp: 0, atk: 4, def: 3, spd: 2, mag: 4 },
     skills: ['huoqiu'],
@@ -278,11 +278,11 @@ export const BATTLES = {
     enemies: ['niumowang', 'yumian', 'yaojiang'],
     enrage: 0.12, phaseHeal: 0.3,
     assist: { boss: 'whitebull', hpBelow: 0.5, name: '哪吒三太子', art: 'nezha', amount: 0.15, debuff: { id: 'def_down', val: 0.3, turns: 3 } },
-    winOn: { key: 'whitebull', title: '白牛伏地', sub: '牛魔王罢手，余众四散', goal: '白牛伏地即胜' },
+    winOn: { key: 'whitebull', title: '白牛伏地', sub: '牛魔王罢手，余众停了兵刃', goal: '白牛伏地即胜' },
     goal: '降伏牛魔王',
-    retryHint: '蓄力已锁定须防御，木克白牛，三扇破局。',
+    retryHint: '蓄力锁定了谁，谁就防御。',
   },
-  bounty_a: { id: 'bounty_a', name: '封妖 · 炉砖火妖', bg: 'huoyan', music: 'battle', bounty: true, enemies: ['firemob_imp', 'firemob_minor', 'firemob_minor'], goal: '收服作乱的火妖' },
+  bounty_a: { id: 'bounty_a', name: '封妖 · 砖缝火妖', bg: 'huoyan', music: 'battle', bounty: true, enemies: ['firemob_imp', 'firemob_minor', 'firemob_minor'], goal: '收服作乱的火妖' },
   bounty_b: { id: 'bounty_b', name: '封妖 · 火炎小校', bg: 'huoyan', music: 'battle', bounty: true, enemies: ['firemob_bounty', 'firemob_minor', 'firemob_minor'], goal: '收服作乱的火妖' },
 };
 

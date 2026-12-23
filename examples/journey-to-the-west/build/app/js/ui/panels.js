@@ -1,6 +1,6 @@
 // 功能面板：角色、召唤兽、背囊、任务、阵型、设置、商店、行前须知。共用一套外壳。
 
-import { h, clear, append } from '../core/dom.js';
+import { h, clear, append, glyph } from '../core/dom.js';
 import {
   PARTY, SKILLS, EQUIPS, EQUIP_SLOTS, TREASURES, FORMATIONS, ITEMS, GROWTH, STAT_KEYS, STAT_LABEL, STAT_GAIN_TEXT, SHOPS, ECONOMY,
 } from '../data/combat.js';
@@ -11,7 +11,7 @@ import {
   TEAM, addPoint, recommendPoints, trainSkill, studySkill, studyCost, recommendSkills, skillRank, gearOf, equip, unequip,
   setActivePet, pendingGrowth, itemLabel, buy, mainQuest, bountyQuest, expToNext, levelCap,
 } from '../rules/campaign.js';
-import { unitArt, itemArt, uiArt, faceStyle } from '../data/art.js';
+import { unitArt, itemArt, uiArt, bgArt, treasureArt, faceStyle } from '../data/art.js';
 import { audio } from '../core/audio.js';
 import { settings, saveSettings, SETTINGS_DEFAULTS } from '../core/store.js';
 import { toast, clearToasts } from './dialogue.js';
@@ -29,7 +29,7 @@ function shell({ title, narrow = false, id, money = null, fixed = false }) {
   const foot = h('div.panel-foot.hidden');
   const headExtra = h('div.tabs');
   const moneyEl = h('div.money.hidden', {}, h('img', { src: uiArt('coin'), alt: '' }), h('span'));
-  const xBtn = h('button.x-btn', { type: 'button', 'aria-label': '关闭', data: { act: 'close' } }, '×');
+  const xBtn = h('button.x-btn', { type: 'button', 'aria-label': '关闭', data: { act: 'close' } }, glyph('close'));
   const panel = h(`div.panel.card${narrow ? '.narrow' : ''}${fixed ? '.fixed' : ''}`, { role: 'dialog', 'aria-label': title }, h('div.panel-head', {}, h('h2', {}, title), headExtra, moneyEl, xBtn), body, foot);
   const mask = h('div.mask', { data: { ui: 'panel', panel: id } }, panel);
   function close() {
@@ -47,6 +47,14 @@ function shell({ title, narrow = false, id, money = null, fixed = false }) {
   return { body, foot, tabs: headExtra, close, closed, setMoney, setFoot(...nodes) { clear(foot).append(...nodes.filter(Boolean)); foot.classList.toggle('hidden', !nodes.length); } };
 }
 
+// 清单有高度上限，排不下就分页，不出滚动条
+function pages(list, page, onChange) {
+  list.classList.add('pg-view');
+  const bar = h('div');
+  list.after(bar);
+  return paginate(list, bar, { page, onChange: (n) => { audio.sfx('click'); onChange(n); } }).page;
+}
+
 export function memberStats(c, key) {
   const def = PARTY[key];
   const s = statsAt(def, c.levels[key] ?? 1, c.alloc[key]);
@@ -61,7 +69,9 @@ export function openMembers(c, { pets = false, onChange }) {
   const keys = pets ? c.pets.map((p) => p.key) : TEAM;
   const sh = shell({ title: pets ? '召唤兽' : '角色', id: pets ? 'pet' : 'hero', money: c.money, fixed: true });
   if (!keys.length) {
-    sh.body.append(h('div.empty', {}, h('img', { src: uiArt('pet'), alt: '' }), h('p', {}, '暂无召唤兽'), h('p.muted', {}, '火妖残血（≤四成）可用捕妖绳收服。')));
+    // 还没有召唤兽：火口的夜色里伏着三只火妖的影子
+    sh.body.append(h('div.empty.pets', {}, h('div.shades', { style: { backgroundImage: `url(${bgArt('huoyan')})` } }, ['mob_fire2', 'mob_fire1', 'mob_fire2'].map((k) => h('img', { src: unitArt(k), alt: '' }))),
+      h('div.empty-say', {}, h('img', { src: itemArt('buyaosheng'), alt: '' }), h('div', {}, h('b', {}, '暂无召唤兽'), h('p', {}, h('span', {}, '火妖残血（≤四成）'), h('span', {}, '可用捕妖绳收服。'))))));
     return sh.closed;
   }
   let cur = keys.find((k) => pendingGrowth(c, k) > 0) ?? keys[0];
@@ -89,8 +99,8 @@ export function openMembers(c, { pets = false, onChange }) {
         h('div.stat-grid', {}, [['hp', '气血'], ['mp', '法力'], ['atk', '攻击'], ['def', '防御'], ['spd', '速度'], ['mag', '灵力']].map(([k, label]) => h('div.stat', {}, h('img', { src: uiArt(STAT_ICON[k] ?? 'spell'), alt: '' }), h('span', {}, label), h('b', {}, s[k]))), h('div.stat', {}, h('img', { src: uiArt('special'), alt: '' }), h('span', {}, '暴击'), h('b', {}, `${Math.round(s.crit * 100)}%`))),
         h('div.section-title', {}, `潜力 · 可用 ${pts} 点`),
         h('div.alloc', {}, STAT_KEYS.map((st) => h('div.alloc-row', {}, h('b', {}, STAT_LABEL[st]), h('span.muted', {}, STAT_GAIN_TEXT[st]), h('em', {}, c.alloc[cur]?.[st] ?? 0),
-          h('button.btn.small', { type: 'button', data: { minus: st }, disabled: !(c.alloc[cur]?.[st] > 0), onclick: () => { addPoint(c, cur, st, -1); changed(); } }, '−'),
-          h('button.btn.small.qing', { type: 'button', data: { plus: st }, disabled: pts <= 0, onclick: () => { if (addPoint(c, cur, st, 1)) { audio.sfx('click'); changed(); } } }, '＋')))),
+          h('button.btn.small', { type: 'button', data: { minus: st }, disabled: !(c.alloc[cur]?.[st] > 0), onclick: () => { addPoint(c, cur, st, -1); changed(); }, 'aria-label': `${STAT_LABEL[st]}减一点` }, glyph('minus')),
+          h('button.btn.small.qing', { type: 'button', data: { plus: st }, disabled: pts <= 0, onclick: () => { if (addPoint(c, cur, st, 1)) { audio.sfx('click'); changed(); } }, 'aria-label': `${STAT_LABEL[st]}加一点` }, glyph('plus'))))),
       );
       sh.setFoot(
         pets && h('button.btn', { type: 'button', data: { act: 'field' }, disabled: c.pets.find((p) => p.key === cur)?.active, onclick: () => { setActivePet(c, cur); toast(`${def.name}上阵`); changed(); } }, c.pets.find((p) => p.key === cur)?.active ? '已上阵' : '让它上阵'),
@@ -137,10 +147,7 @@ export function openMembers(c, { pets = false, onChange }) {
     // 清单按可用高度分页，不出滚动条
     const list = pane.querySelector('.skill-list, .equip-list');
     if (list) {
-      list.classList.add('pg-view');
-      const bar = h('div');
-      list.after(bar);
-      page = paginate(list, bar, { page, onChange: (n) => { page = n; audio.sfx('click'); } }).page;
+      page = pages(list, page, (n) => { page = n; });
     }
   }
   render();
@@ -157,11 +164,11 @@ export function openBag(c, { onChange }) {
     if (!cur || !(c.items[cur] > 0)) cur = items[0]?.[0] ?? null;
     const grid = h('div.bag-grid', {}, items.map(([k, n]) => h(`button.bag-cell${k === cur ? '.on' : ''}`, { type: 'button', data: { item: k }, title: itemLabel(c, k).name, onclick: () => { cur = k; render(); } }, h('img', { src: itemArt(k), alt: '' }), h('span', {}, n))),
       equips.map(([k, n]) => h('div.bag-cell.equip', { title: EQUIPS[k].name }, h('img', { src: itemArt(k), alt: '' }), h('span', {}, n))),
-      Array.from({ length: Math.max(0, 12 - items.length - equips.length) }, () => h('div.bag-cell.empty')));
+      Array.from({ length: Math.max(0, 16 - items.length - equips.length) }, () => h('div.bag-cell.empty')));
     const lb = cur ? itemLabel(c, cur) : null;
     const detail = h('div.bag-detail', {}, lb ? [h('img', { src: itemArt(cur), alt: '' }), h('b', {}, lb.name), h('p', {}, lb.desc), h('small.muted', {}, '交战时在【道具】里使用。')] : h('p.muted', {}, '背囊还是空的。'));
     const t = TREASURES[c.treasure];
-    const treasure = t ? h('div.treasure-card', {}, h('div.art', { style: { backgroundImage: `url(assets/treasure/${t.art}.jpg)` } }),
+    const treasure = t ? h('div.treasure-card', {}, h('div.art', { style: { backgroundImage: `url(${treasureArt(t.art)})` } }),
       h('div', {}, h('small.muted', {}, '法宝 · 全队只带一件'), h('b', {}, t.name), h('span', {}, t.desc)),
       h('button.btn.small', { type: 'button', data: { act: 'swap-treasure' }, onclick: () => { c.treasure = c.treasure === 'dingfengdan' ? 'bihuojin' : 'dingfengdan'; toast(`换持${TREASURES[c.treasure].name}`); onChange?.(); render(); } }, `换持${TREASURES[c.treasure === 'dingfengdan' ? 'bihuojin' : 'dingfengdan'].name}`)) : null;
     clear(sh.body).append(h('div.bag', {}, h('div', {}, grid, treasure), detail));
@@ -178,7 +185,7 @@ export function openQuests(c, sceneId, { onTrack }) {
   const card = (q, kind) => h(`div.quest-card${kind === '日常' ? '.side' : ''}`, {}, h('div.k', {}, h('i', {}, kind), q.title), h('p', {}, q.text),
     q.npc && h('button.btn.small.qing', { type: 'button', data: { act: 'track' }, onclick: () => { sh.close(); onTrack(q); } }, '自动寻路前往'));
   const seen = Object.keys(c.explored).length;
-  append(sh.body, [card(main, '主线'), side && card(side, '日常'),
+  append(sh.body, [h('div.quest-cards', {}, card(main, '主线'), side && card(side, '日常')),
     h('div.section-title', {}, `沿途见闻 · ${seen} / ${Object.keys(LANDMARKS).length}`),
     h('p.muted', {}, seen ? Object.keys(c.explored).map((id) => LANDMARKS[id].title).join('、') : '四张图的支路上各有两处去处，地上有一圈金色虚线的就是。')]);
   return sh.closed;
@@ -200,6 +207,7 @@ export function openFormation(c, { onChange }) {
 export function openShop(c, shopId, { onChange }) {
   const shop = SHOPS[shopId];
   const sh = shell({ title: shop.title, narrow: true, id: 'shop', money: c.money });
+  let page = 0;
   function render() {
     clear(sh.body).append(h('p.shop-line', {}, SHOP_LINES[shopId]), h('div.goods', {}, shop.goods.map((g) => {
       const key = g.item ?? g.equip;
@@ -209,6 +217,7 @@ export function openShop(c, shopId, { onChange }) {
       return h('div.slot', {}, h('div.slot-art', {}, h('img', { src: itemArt(key), alt: '' })), h('div', {}, h('b', {}, name), h('span', {}, desc), h('small.muted', {}, `已有 ${have}`)),
         h('button.btn.small.primary', { type: 'button', data: { buy: key }, disabled: c.money < g.price, onclick: () => { if (buy(c, g)) { audio.sfx('coin'); sh.setMoney(c.money); onChange?.(); render(); } } }, `${g.price} 两`));
     })));
+    page = pages(sh.body.querySelector('.goods'), page, (n) => { page = n; });
   }
   render();
   return sh.closed;
@@ -216,7 +225,7 @@ export function openShop(c, shopId, { onChange }) {
 
 // ---------- 纪闻（按需回看消息与近期对白） ----------
 export function openJournal(logs = [], dialogues = []) {
-  const sh = shell({ title: '纪闻', narrow: true, id: 'journal', fixed: true });
+  const sh = shell({ title: '纪闻', narrow: true, id: 'journal' });
   let tab = 'sys';
   function render() {
     clear(sh.tabs).append(
@@ -227,6 +236,8 @@ export function openJournal(logs = [], dialogues = []) {
     clear(sh.body).append(items.length
       ? h('div.journal-list', {}, items.map((x) => h(`div.journal-row${x.sys ? '.sys' : ''}`, {}, x.who ? h('b', {}, `${x.who}：`) : null, x.text)))
       : h('p.muted', {}, '尚无记录'));
+    const list = sh.body.querySelector('.journal-list');
+    if (list) pages(list, 0, () => {});
   }
   render();
   return sh.closed;
@@ -334,15 +345,15 @@ export function openSettings({ inGame, onSave, onTitle, onApply }) {
     return h('div.set-row', {}, h('span', {}, label), b);
   };
   // 用 dom.append 而不是原生 append：游戏外不显示的存档两行是 false，原生 append 会把它印成字
-  append(sh.body, [
+  append(sh.body, [h('div.settings', {}, h('section', {},
     h('div.section-title', {}, '声音'),
     audioChannel('music', 'musicOn', 'soundOn', '音乐', false),
     audioChannel('sound', 'soundOn', 'musicOn', '音效', true),
-    muteToggle(),
+    muteToggle()), h('section', {},
     h('div.section-title', {}, '交战'), toggle('speed', '演出速度', '加速 ×2', '常速 ×1', (v) => (v === 2 ? 1 : 2)), toggle('shake', '震屏', '开', '关', (v) => !v),
     inGame && h('div.section-title', {}, '存档'),
     inGame && h('div.set-row', {}, h('span', {}, '手动存档'), h('button.btn.small.qing', { type: 'button', data: { act: 'save' }, onclick: () => { onSave(); toast('已存档', 'good'); } }, '现在存档')),
-    inGame && h('div.set-row', {}, h('span', {}, '回到标题画面'), h('button.btn.small', { type: 'button', data: { act: 'title' }, onclick: () => { sh.close(); onTitle(); } }, '存档并返回')),
+    inGame && h('div.set-row', {}, h('span', {}, '回到标题画面'), h('button.btn.small', { type: 'button', data: { act: 'title' }, onclick: () => { sh.close(); onTitle(); } }, '存档并返回')))),
   ]);
   return sh.closed;
 }

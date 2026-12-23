@@ -40,13 +40,17 @@ NovelToGame 包含 5 个开源技能，装进 Claude Code、Codex 或 Kimi Code 
 ### 西游记 · 三借芭蕉扇
 
 <p>
-  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/hero.jpg" alt="师徒一行站在彩绘的火焰山庄里，四角是小地图、任务追踪、消息栏与功能按钮" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/01-title.jpg" alt="标题画面：悟空执棒望向烧着的火焰山，师徒三人与白马走在山路上，左上是书名与「踏上火焰山」" width="49%"></a>
   <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/battle.jpg" alt="积雷山之战：牛魔王一方在左、悟空一行在右，上缘行动顺序条，下方指令面板" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/02-village.jpg" alt="师徒一行走在彩绘的火焰山庄里，四角是小地图、任务追踪与功能按钮" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/08-fans.jpg" alt="结尾由玩家按住连扇：悟空举起芭蕉扇扑火，画面上写着还剩三十四扇，罗刹女站在一旁" width="49%"></a>
 </p>
 
 **一扇吹出五万里。走回去，接任务，一回合一回合把火焰山打回来。**
 
 改编自原著第五十九至六十一回的《梦幻西游》式回合制 RPG。四张彩绘地图可点击行走，找头顶「!」的 NPC 接任务、点追踪自动寻路，主线间隙还能刷封妖令日常。攒历练与银两买装备、学法术、带召唤兽，靠五行相克、愤怒特技和七十二变打赢回合战，最后把正面硬拼不过的牛魔王变成火焰山上的一场雨。
+
+原著第六十回写明，这山火是悟空当年蹬倒丹炉落下的。游戏把这笔旧账交到玩家手里：拔根毫毛变铜钱买糕、直接去扇火口、顶着牛魔王的脸许诺，当场都没事，后面的路上会遇见替你垫账的人；断火根的四十九扇，由你亲手扇完。
 
 **[浏览器试玩](https://xiyouji.vibecoco.ai)** · [改编工作区](examples/journey-to-the-west/) · 流程约 45–90 分钟 · 全年龄 · 可玩原型
 
@@ -55,11 +59,13 @@ NovelToGame 包含 5 个开源技能，装进 Claude Code、Codex 或 Kimi Code 
 <p>
   <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/title.jpg" alt="动画标题：西门宅五人站在春日庭院里，旁边是书名与菜单" width="49%"></a>
   <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/cut.jpg" alt="选择之后的晚饭过场：吴月娘坐在上首开口，孙雪娥、潘金莲、李瓶儿在旁听着，她的台词以字幕压在画面下沿" width="49%"></a>
+  <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/adv.jpg" alt="夜里的厅堂对话：吴月娘的立绘受烛光映照，下方是她的名牌与台词" width="49%"></a>
+  <a href="https://jinpingmei.vibecoco.ai"><img src="examples/jin-ping-mei/screenshots/film.jpg" alt="画面找细节：潘金莲与李瓶儿隔着箱子对坐，玩家正端详金莲的团扇" width="49%"></a>
 </p>
 
 **那年春天，五扇门都为你留过灯。你说过的话，她们都记得。**
 
-古风恋爱互动影游，故事定在李瓶儿刚进门的那个春天。每次关键选择后都会播放一段配音短片演绎当下后果，播完停在最后一帧继续对话。共通线里五个人同桌吃饭、同历夜雨和清明家宴；你平日的一言一行攒下各自心意，决定分线那晚哪扇院门还为你亮着灯。五条个人线加无人留灯共十六种结局，剧终还会翻开她在原著里的结局。内置限时回话、画面找细节、剧情树跳章，以及画廊、回想和存档。
+古风恋爱互动影游，故事定在李瓶儿刚进门的那个春天。每次关键选择后都会播放一段配音短片演绎当下后果，播完停在最后一帧继续对话。对话时人物会呼吸、眨眼，随场景的烛光与天色明暗，手机竖屏也铺满画面。共通线里五个人同桌吃饭、同历夜雨和清明家宴；你平日的一言一行攒下各自心意，决定分线那晚哪扇院门还为你亮着灯。五条个人线加无人留灯共十六种结局，剧终还会翻开她在原著里的结局。内置限时回话、画面找细节、剧情树跳章，以及画廊、回想和存档。
 
 **[浏览器试玩](https://jinpingmei.vibecoco.ai)** · [改编工作区](examples/jin-ping-mei/) · 单线约 20–30 分钟，五线全通 1–1.5 小时 · 18+ · 可玩原型
 
@@ -71,7 +77,7 @@ NovelToGame 包含 5 个开源技能，装进 Claude Code、Codex 或 Kimi Code 
 - **先比选玩法，定稿后不乱改** — 动工前先对比几个玩法方案，筛掉脱离原著冲突或单纯套壳换皮的做法。玩法概念、世界与关卡设计、美术方向分写三份文档，写代码时按定稿实现，不边写边改策划。
 - **配齐同类游戏该有的外围体验** — 参考成熟品类时，会一并列清地图行走、任务指引、成长反馈等配套功能哪些要做、哪些简化、哪些不做，并写明开局第一分钟玩家看到什么。
 - **锁定目标平台，用本机工具构建** — 开工前先在需求单里定好目标平台、包体积与运行环境；构建时自动检查本机可用的工具（Three.js、Blender、生图与生 3D、2D 画布、微信/抖音小游戏工具链、TapTap 制造 UrhoX+Lua、Godot/Unity 等）选择实现方案。本机没装目标引擎工具时，不会偷偷改成普通网页糊弄过关。
-- **新玩家盲玩 + 通关实测** — 验收先在没读过源码和策划案的独立会话里从标题页盲玩一遍，排查卡关、引导和手机端显示问题，结果记入 `qa/playtest-report.md`；再对照策划案从头跑完启动、画面、输入、主循环、结局与重开，结果记入 `qa/verification.json`。
+- **新玩家盲玩 + 通关实测** — 验收先在没读过源码和策划案的独立会话里从标题页盲玩一遍，排查卡关、引导和手机端显示问题，结果记入 `qa/playtest-report.md`；再对照策划案从头跑完启动、画面、输入、主循环、结局与重开，并按目标设备的像素比量帧率，结果记入 `qa/verification.json`。
 
 除了数值和回合玩法，也支持**互动叙事**与**互动影游**：互动叙事纯靠场景、对白、证词与关键选择推进，人物态度靠神情、称呼和后续剧情体现，不挂好感度面板；互动影游在每次关键选择后播放配音短片，播完停在最后一帧继续对白，关掉视频也能看静帧通关（详见[互动影游交互设计](skills/game-design/references/interactive-film-method.md)与[生成式媒体的生产与接入](skills/game-build/references/generative-media.md)）。
 
@@ -128,13 +134,15 @@ codex plugin add novel-to-game@novel-to-game-skills
 
 ### 设计文档长什么样
 
-以[《西游记》](examples/journey-to-the-west/)为例，[`analysis/SOURCE_BIBLE.md`](examples/journey-to-the-west/analysis/SOURCE_BIBLE.md) 先把原著里和芭蕉扇有关的细节逐条对应到章回（原表 11 行，节选 3 行）：
+以[《西游记》](examples/journey-to-the-west/)为例，[`analysis/SOURCE_BIBLE.md`](examples/journey-to-the-west/analysis/SOURCE_BIBLE.md) 先把原著里和芭蕉扇有关的细节逐条对应到章回（原表 17 行，节选 4 行）：
 
 ```markdown
 | 事实 | 证据 |
 |---|---|
 | 真扇一扇息火、二扇生风、三扇下雨；罗刹女先用扇把悟空吹走，悟空求得灵吉菩萨定风丹后返回 | 第59回 |
 | 悟空化虫入腹迫使罗刹女交扇，但拿到的是假扇；假扇连续三次使火势升高 | 第59回 |
+…
+| 火焰山来自五百年前悟空蹬倒八卦炉后落下的余火炉砖，火焰也是他旧日行为的后果 | 第60回 |
 …
 | 牛魔王也会七十二变，化作八戒骗回真扇；悟空因得意而没有细察 | 第61回 |
 ```
@@ -163,6 +171,14 @@ codex plugin add novel-to-game@novel-to-game-skills
 三段既是战力曲线，也是「三借芭蕉扇」的仪式：先压制敌方攻势、再抢速、后开破绽窗口集火，
 配合携宠与变化拿下白牛真身。落雨的破绽期是决战唯一的速决窗口——白牛真身每回合狂暴叠攻，
 拖下去必被反杀，所以「三扇何时开」是决战的核心决策。
+```
+
+同一份文档还写明上面那条「火是悟空旧日行为的后果」怎么变成玩家做得到、看得见的事，并把原著依据与原创添置分开记（原表 6 行，节选 1 行）：
+
+```markdown
+| 改动 | 玩家做什么 | 之后在哪里看见 | 原著依据 | 原创 |
+|---|---|---|---|---|
+| 一枚铜钱 | 头一回找卖糕少年：付十两，或拔毫毛变个铜钱 | 毛钱当场没事。假扇败露后上积雷山必经庄子，少年摊开手，掌心是根猴毛：补二十两（不够则有多少补多少，不到糕价的记「没补足」）或收回毫毛；收回后他当场挑担往阴处走。从哪条路进庄子，他都迎在跟前 | 第 59 回拔毫毛变铜钱买糕、「若知糕粉米，敬求鐵扇仙」 | 毫毛现形、找上门、补钱 |
 ```
 
 [`qa/verification.json`](examples/journey-to-the-west/qa/verification.json) 记录了浏览器从头打通结局并重开游戏的实测结果：

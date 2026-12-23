@@ -37,11 +37,30 @@ export const wait = (t) => new Promise((resolve) => setTimeout(resolve, ms(t)));
 export const readMs = (text) => 800 + [...String(text ?? '').replace(/\s/g, '')].length * 150;
 export const holdFor = (hold, text) => Math.max(ms(hold), readMs(text) * pace.base);
 export const waitReal = (t) => new Promise((resolve) => setTimeout(resolve, t));
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; // 玩家要求减弱动效
+// 高刷新率屏上也只按约 60 帧画。同一帧里问几次答案都一样，几块画布共用一个就同帧落笔
+export function pacer(step = 1000 / 60) {
+  let due = 0, seen = -1, go = true;
+  return (now) => {
+    if (now === seen) return go;
+    seen = now; go = now >= due - 2;
+    if (go) due = now > due + step ? now + step : due + step;
+    return go;
+  };
+}
 export const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 export function icon(src, cls = '') {
   return h(`img.icon${cls ? `.${cls}` : ''}`, { src, alt: '', draggable: false });
 }
+
+// 线描小图标，不拿单个字符顶替
+const GLYPH = { close: 'M5 5l14 14M19 5L5 19', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7' };
+export const glyph = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('class', 'ico'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', GLYPH[name]); s.append(p); return s; };
+
+// 一百以内的中文数字，与正文里的「二十两」同一写法
+const DIGITS = '零一二三四五六七八九';
+export const han = (n) => (n < 10 ? DIGITS[n] : `${n >= 20 ? DIGITS[Math.floor(n / 10)] : ''}十${n % 10 ? DIGITS[n % 10] : ''}`);
 
 const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`);
 export { fmt };

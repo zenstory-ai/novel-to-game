@@ -109,9 +109,14 @@ function bindGate() {
     audio.unlock();
     const enter = () => { gatePetals?.set(null); gatePetals = null; boot(); };
     if (still()) { enter(); return; }
-    // 推门：镜头推进门里，暖光漫开，再换到标题
+    // 推门：两扇门转开，门里透出标题那张画，镜头穿过去，暖光漫满再换到标题。画在确认之后才开始取
+    const art = new Image();
+    art.src = CG.title.src;
+    art.decode().then(() => { $('.gate-inside').style.backgroundImage = `url("${art.src}")`; }, () => {});
     gate.classList.add('opening');
-    setTimeout(enter, 820);
+    $('#title').classList.add('from-gate');
+    setTimeout(() => $('#title').classList.remove('from-gate'), 2600);
+    setTimeout(enter, 1240);
   });
   $('#age-no').addEventListener('click', () => {
     $('.gate-actions').hidden = true;

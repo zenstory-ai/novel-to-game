@@ -6,7 +6,8 @@
 //   其他文字                       旁白
 //   @bg id [fade|cut]            背景（同时收起 CG 与过场）；cut 不做交叉淡入
 //   @bgm id|stop                 配乐            @weather rain|petals|none   天气层
-//   @show id 左|中|右 [表情]      立绘登场或换位   @hide id|all               立绘退场
+//   @show id 左|中|右 [表情] [手势] 立绘登场或换位；手势 钥（瓶儿持钥）/ 叉腰（雪娥），不写就是平常那套，之后换表情时手势不变
+//     @hide id|all               立绘退场
 //   @fx shake                    镜头一震
 //   @chapter 标题|副题            章节卡；也是剧情树节点与存档里的章节名
 //   @cg id | @cg off             CG
@@ -24,6 +25,7 @@
 
 export const EXPR = Object.freeze({ 平: 'neutral', 笑: 'smile', 怒: 'angry', 哀: 'sad', 羞: 'blush', 惊: 'surprised' });
 export const POS = Object.freeze({ 左: 'left', 中: 'center', 右: 'right' });
+export const POSE = Object.freeze({ 钥: 'key', 叉腰: 'akimbo' });
 export const LOOK_MAX = 3;
 export const SILENT_TEXT = '（不作声）';
 
@@ -70,7 +72,10 @@ function directive(op, rest, arg, where) {
     case 'bg': return { t: 'bg', id: rest[0], fx: rest[1] || 'fade' };
     case 'bgm': return { t: 'bgm', id: rest[0] === 'stop' ? null : rest[0] };
     case 'weather': return { t: 'weather', id: rest[0] === 'none' ? null : rest[0] };
-    case 'show': return { t: 'show', who: rest[0], pos: POS[rest[1]] || 'center', expr: EXPR[rest[2]] || 'neutral' };
+    case 'show': {
+      if (rest[3] && !POSE[rest[3]]) fail(where, `没有这种手势「${rest[3]}」`);
+      return { t: 'show', who: rest[0], pos: POS[rest[1]] || 'center', expr: EXPR[rest[2]] || 'neutral', ...(rest[3] && { pose: POSE[rest[3]] }) };
+    }
     case 'hide': return { t: 'hide', who: rest[0] };
     case 'fx': return { t: 'fx', id: rest[0] };
     case 'chapter': { const [title, sub = ''] = arg.split('|'); return { t: 'chapter', title: title.trim(), sub: sub.trim() }; }
@@ -194,6 +199,25 @@ export function compile(sources, { cast, speakers }) {
     for (const target of jumpTargets(cmd)) if (!(target in labels)) fail(cmd.at, `跳到不存在的标签 ${target}`);
   }
   return { ops, labels, chapters, scenes };
+}
+
+// 从第 pc 条指令往后读几句，会先后用到哪些画：岔路都看，成人画面不在内由调用的一方筛。用来提前取图
+export function picturesAhead({ ops, labels }, pc, lines = 7) {
+  const out = { bg: new Set(), cg: new Set(), sprite: new Set() };
+  const seen = new Map(); // 指令 → 还能往后看几句；同一处只在看得更远时重走
+  const walk = (at, left) => {
+    for (let i = at; i < ops.length && left > (seen.get(i) ?? 0); i += 1) {
+      seen.set(i, left);
+      const cmd = ops[i];
+      if (cmd.t === 'line') left -= 1;
+      else if (cmd.t === 'bg' || (cmd.t === 'cg' && cmd.id)) out[cmd.t].add(cmd.id);
+      else if (cmd.t === 'show') out.sprite.add([cmd.who, cmd.expr, cmd.pose ?? ''].join('/'));
+      for (const label of jumpTargets(cmd)) walk(labels[label], left);
+      if (['jump', 'end', 'choice', 'hold', 'branch'].includes(cmd.t)) return;
+    }
+  };
+  walk(pc, lines);
+  return out;
 }
 
 // 一条指令可能跳去的标签（@branch 的去向由运行时按人物补上）

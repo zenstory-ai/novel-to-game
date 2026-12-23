@@ -17,6 +17,7 @@ python3 -m http.server 5273
 |---|---|---|
 | 场景 | 点地面行走，点人对话，点右侧任务追踪自动寻路，点小地图直达 | 方向键行走 |
 | 对话与章节卡 | 点画面 | 空格、回车 |
+| 连扇四十九扇（结局） | 按住画面，或一下一下点 | 按住空格或回车，或连按 |
 | 战斗 | 点指令，再点格子或场上的目标 | 数字键选当前这一页的第几格，←／→ 翻页，Esc 返回上一步 |
 | 面板 | 右下图标栏：背囊、角色、召唤兽、任务、阵型、设置 | Esc 关闭 |
 
@@ -27,21 +28,23 @@ python3 -m http.server 5273
 | 位置 | 内容 |
 |---|---|
 | `index.html` · `css/` | 入口与样式：`base` 色与字、`world` 场景界面与结局、`battle` 战场与指令台、`panels` 功能面板 |
-| `js/main.js` | 启动、标题与整局的进出 |
-| `js/data/` | 战斗数据表、四张场景的道路与地点、对白与抉择、美术路径 |
-| `js/rules/` | 纯规则，浏览器与 node 共用：`battle` 回合结算、`campaign` 成长与封妖、`nav` 寻路、`treasure` 火脉残图 |
-| `js/game/` | 主线编排、场景外层、残图界面、结局 |
-| `js/world/` · `js/battle/` · `js/ui/` | 场景绘制与 HUD、战场演出与指令台、对话与功能面板 |
+| `js/main.js` | 启动、标题与整局的进出；标题画面在 `js/ui/title-scene.js`，开局一镜在 `js/ui/opening.js` |
+| `js/data/` | 战斗数据表、四张场景的道路与地点、对白与抉择、美术路径；`stages` 是战场取景、站位与体量，`poses` 是姿势图的尺寸、脚点与朝向 |
+| `js/rules/` | 纯规则，浏览器与 node 共用：`battle` 回合结算、`campaign` 成长与封妖、`nav` 寻路、`treasure` 火脉残图、`fans` 连扇节奏 |
+| `js/game/` | 主线编排、场景外层、抉择存档（`decide`）、残图界面、结局、连扇画面与输入（`fanning`） |
+| `js/world/` | 场景绘制与 HUD：`scenery` 前景层与活动区域、`backdrop` 合成底图、`light` 明暗表、`figures` 人物缓存、`motion` 水火旗、`layout` 站位与名字避让 |
+| `js/battle/` | `view` 指令台与事件、`show` 出招与法术编排、`stage` 站位姿势与时间轴、`camera` 镜头、`render-gl` 与 `render-2d` 两种画法、`fx` 与 `brush` 粒子和笔触、`ink` 墨幕 |
+| `js/ui/` | 对话与功能面板；`ui/painter` 是标题、开局与结局共用的 WebGL2 画布（没有 WebGL2 时退回静图），`ui/talk` 是对话时的台面 |
 | `js/core/` | DOM 小工具、图片与声音、种子随机、本机存档 |
-| `assets/` | 立绘、行走图集、四张场景的整幅绘景、战斗背景、图标与声音 |
+| `assets/` | 随包字体与标题分层图、立绘与姿势图、特效图集、行走图集、四张场景的整幅绘景与前景层、战斗背景、图标与声音 |
 | `test/` | `*.test.mjs` 规则回归（`npm test`）；`verify.py` 浏览器完整通关验证 |
 
-加角色、敌人、招式、战斗或抉择只改 `js/data/`，不动规则与界面。
+加角色、敌人、招式、战斗或抉择只改 `js/data/`，不动规则与界面。加姿势图要在 `poses` 里登记尺寸与脚点；重画行走场景的底图要一并重切 `assets/world-layers/`。改了会用楷体显示的文案（标题、人名、横幅、旁白、选项），新字若不在字体子集里 `npm test` 会报，用 `../art/subset_font.py <霞鹜文楷 Medium 的 ttf>` 重切。
 
 ## 验证
 
 ```bash
-npm test                 # 纯 node：战斗、成长与封妖、寻宝、寻路、对白与资源登记、上屏文案
+npm test                 # 纯 node：战斗、成长与封妖、寻宝、寻路与遮挡、战场站位与姿势、对白与资源登记、字体子集
 python3 test/verify.py   # 真实浏览器从标题打到结局再重开，整份重写 ../../qa/verification.json
 ```
 
@@ -50,3 +53,5 @@ python3 test/verify.py   # 真实浏览器从标题打到结局再重开，整�
 ## 部署
 
 `build/app` 是纯静态目录，由 Vercel 的 Git 集成直接发布；`vercel.json` 只设缓存头，`.vercelignore` 排除测试与本说明。
+
+图与代码都最多缓存一小时。上线过的图换了画面，文件名也要换：改名为 `原名-v2`（再换就是 `-v3`），在 `js/data/art.js` 的 `REVISED` 里登记；`poses.js` 里直接写着路径的一并改。`npm test` 会查旧文件还在不在。

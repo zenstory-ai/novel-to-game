@@ -6,11 +6,12 @@
     "viewport": "1280x800",
     "url": "http://127.0.0.1:<port>/index.html?seed=42&fast=1",
     "os": "darwin",
-    "browserVersion": "148.0.7778.96",
-    "seconds": 256,
+    "browserVersion": "161.0.8219.4",
+    "seconds": 383,
     "consoleErrors": []
   },
   "inputTrace": [
+    "标题推镜途中丢掉画布：开场照走，见到第一句对白",
     "点「踏上火焰山」",
     "点地面：向左下走几步",
     "按住方向键右",
@@ -37,6 +38,7 @@
     "关闭面板",
     "点【日常】任务：自动寻路",
     "土地：接下封妖令",
+    "点地面：朝游走的火妖走近",
     "停一拍后直接点场上的火妖（点在身子下半与名牌一带）",
     "进入战斗：bounty_a",
     "孙悟空：法术 ruyibang → 砖缝火苗·甲",
@@ -48,8 +50,11 @@
     "结算：ok",
     "点小地图：走到卖糕少年附近",
     "点场上的卖糕少年",
+    "抉择 choice-cake = hair",
     "卖糕少年：买丹药",
     "买金疮药一贴",
+    "点小地图：走到田头",
+    "供簿：添一只羊",
     "点【主线】任务（borrow2）：自动寻路",
     "进入战斗：luosha",
     "孙悟空：法术 ruyibang → 罗刹女",
@@ -64,7 +69,6 @@
     "结算：ok",
     "刷新页面后点「接着西行」",
     "打开【角色】分配成长",
-    "点【主线】任务（tryfan）：自动寻路",
     "点【主线】任务（tryfan）：自动寻路",
     "抉择 choice-fantrial = ember",
     "进入战斗：firemobs",
@@ -84,6 +88,12 @@
     "猪八戒：攻击 火兵·乙",
     "沙悟净：法术 xiangyaozhang → 火兵·乙",
     "结算：ok",
+    "抉择 choice-guilt 弹出时刷新，再点「接着西行」",
+    "打开【角色】分配成长",
+    "点【主线】任务（firemap）：自动寻路",
+    "抉择 choice-guilt = pardon",
+    "抉择 choice-guilt 选定后立刻刷新，再点「接着西行」",
+    "点【主线】任务（firemap）：自动寻路",
     "火脉残图：悟空探路",
     "火脉残图：掘第 0 块",
     "火脉残图：掘第 1 块",
@@ -91,9 +101,10 @@
     "火脉残图：deep",
     "火脉残图：掘第 0 块",
     "火脉残图：掘第 1 块",
-    "火脉残图：finish",
     "火脉残图：leave",
     "打开【角色】分配成长",
+    "点【主线】任务（moyun）：自动寻路",
+    "抉择 choice-hair = pay",
     "点【主线】任务（moyun）：自动寻路",
     "进入战斗：yumian",
     "孙悟空：法术 qitian → 妖将·甲",
@@ -113,17 +124,19 @@
     "沙悟净：法术 liusha → 玉面公主",
     "结算：ok",
     "抉择 choice-loot = ruyibang_jing",
-    "打开【角色】分配成长",
-    "点【主线】任务（niu）：自动寻路",
+    "进入战斗：yumian",
+    "抉择 choice-niu = fight",
     "进入战斗：niu1",
     "孙悟空：法术 qitian → 摩云洞妖将",
     "猪八戒：法术 tunshan → 摩云洞妖将",
     "沙悟净：法术 liusha → 摩云洞妖将",
-    "孙悟空：道具 jinchuang 给自己",
-    "猪八戒：法术 tunshan → 摩云洞妖将",
-    "沙悟净：法术 liusha → 摩云洞妖将",
+    "孙悟空：法术 qitian → 牛魔王",
+    "猪八戒：法术 tunshan → 牛魔王",
+    "沙悟净：法术 liusha → 牛魔王",
     "抉择 choice-pond1 = crab",
     "抉择 choice-pond2 = shift",
+    "抉择 choice-vow 弹出时刷新，再点「接着西行」",
+    "抉择 choice-vow = promise",
     "打开【角色】分配成长",
     "打开【召唤兽】分配成长",
     "点【主线】任务（descend）：自动寻路",
@@ -159,12 +172,19 @@
     "沙悟净：法术 liusha → 白牛真身",
     "辟水金睛兽：防御（被蓄力盯上）",
     "结算：ok",
+    "抉择 choice-roster 弹出时刷新，再点「接着西行」",
+    "抉择 choice-roster = free",
+    "抉择 choice-roster 选定后立刻刷新，再点「接着西行」",
     "首通：读完结局第 1 句，按空格",
     "首通：读完结局第 2 句，按空格",
     "首通：读完结局第 3 句，按空格",
     "首通：读完结局第 4 句，按空格",
     "首通：读完结局第 5 句，按空格",
     "首通：读完结局第 6 句，按空格",
+    "按住鼠标连扇，松手",
+    "空格连按 14 下",
+    "按住空格扇到第四十九扇，仍按着：不该翻页",
+    "首通：读完结局第 quenched 句，按空格",
     "首通：读完结局第 7 句，按空格",
     "首通：读完结局第 8 句，按空格",
     "刷新后点「重温结局」",
@@ -174,9 +194,13 @@
     "重温：读完结局第 4 句，按空格",
     "重温：读完结局第 5 句，按空格",
     "重温：读完结局第 6 句，按空格",
+    "重温：点「跳过」",
+    "重温：读完结局第 quenched 句，按空格",
     "重温：读完结局第 7 句，按空格",
     "重温：读完结局第 8 句，按空格",
-    "点「重走这一难」"
+    "390×844 触屏：重温结局，手指按住扇完四十九扇",
+    "点「重走这一难」",
+    "确认盖掉存档"
   ],
   "observations": {
     "launch": {
@@ -216,12 +240,12 @@
           640
         ],
         "afterClick": [
-          760,
-          649
+          746,
+          653
         ],
         "afterKey": [
-          826,
-          649
+          824,
+          653
         ]
       }
     },
@@ -242,11 +266,11 @@
       "state": {
         "demonClick": {
           "clickedAt": [
-            1178,
-            497
+            791,
+            486
           ],
           "battle": "bounty_a",
-          "seconds": 1.0
+          "seconds": 0.2
         },
         "cmdGuard": {
           "queuedAfterInstantClick": []
@@ -317,9 +341,111 @@
         "白牛在场时「此战」写明伏地即胜，白牛伏地战斗即结束",
         "蓄力预警点名的人就是重击锁定的人",
         "白牛现形时土地立绘上场并写明回血",
-        "结局每句字幕不操作也停住，空格逐句读完，字幕写火退时画面已换地景"
+        "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、标记不压别人名牌、血条不被指令台盖住、上边那条不挡首领的头、换菜单时画面不挪、题字在画面上三分之一内",
+        "结局每句字幕不操作也停住，空格逐句读完，字幕写火退时画面已换地景",
+        "抉择弹出时与选定后各刷新一次，不跳过也不重问",
+        "鼠标按住、空格连按、空格按住接力扇完四十九扇",
+        "末页两本簿子在 1440×900 与 390×844 一屏放下"
       ],
       "state": {
+        "choiceReloads": [
+          {
+            "choice": "choice-guilt",
+            "when": "open"
+          },
+          {
+            "choice": "choice-guilt",
+            "when": "picked",
+            "kept": "pardon",
+            "replyStillOwed": true
+          },
+          {
+            "choice": "choice-vow",
+            "when": "open"
+          },
+          {
+            "choice": "choice-roster",
+            "when": "open"
+          },
+          {
+            "choice": "choice-roster",
+            "when": "picked",
+            "kept": "free",
+            "replyStillOwed": true
+          }
+        ],
+        "fans": [
+          {
+            "run": "首通",
+            "idleLeft": 49,
+            "skipOffered": false,
+            "readings": [
+              {
+                "by": "鼠标按住",
+                "left": 34,
+                "litRoots": 5
+              },
+              {
+                "by": "空格连按 14 下",
+                "left": 20,
+                "litRoots": 3
+              },
+              {
+                "by": "空格按住",
+                "left": 0,
+                "litRoots": 0
+              }
+            ]
+          },
+          {
+            "run": "重温",
+            "idleLeft": 49,
+            "skipOffered": true
+          },
+          {
+            "run": "触屏 390x844",
+            "by": "手指按住",
+            "left": 0
+          }
+        ],
+        "ledgers": [
+          {
+            "viewport": "1440x900",
+            "out": [],
+            "cut": [],
+            "scrolls": [],
+            "heaven": [
+              "路阻火焰山四十七难",
+              "求取芭蕉扇四十八难",
+              "收缚魔王四十九难"
+            ],
+            "village": [
+              "守炉道人：大圣赦了。老君的法旨，没来。",
+              "罗刹女：扇子还了。善财，未见。",
+              "摩云洞余众：回洞去了。",
+              "末页的羊：四只，齐了。",
+              "卖糕少年：糕钱补上了。"
+            ]
+          },
+          {
+            "viewport": "390x844",
+            "out": [],
+            "cut": [],
+            "scrolls": [],
+            "heaven": [
+              "路阻火焰山四十七难",
+              "求取芭蕉扇四十八难",
+              "收缚魔王四十九难"
+            ],
+            "village": [
+              "守炉道人：大圣赦了。老君的法旨，没来。",
+              "罗刹女：扇子还了。善财，未见。",
+              "摩云洞余众：回洞去了。",
+              "末页的羊：四只，齐了。",
+              "卖糕少年：糕钱补上了。"
+            ]
+          }
+        ],
         "stage": "done",
         "terminal": "done",
         "endingTitle": "火息路开 · 继续西行",
@@ -331,10 +457,15 @@
         "wins": 4,
         "flags": {
           "approach": "calm",
+          "cake": "hair",
           "fanTrial": "ember",
           "fakeFanKnown": true,
+          "guilt": "pardon",
+          "hair": "pay",
           "loot": "ruyibang_jing",
-          "fooled": "no"
+          "vow": "promise",
+          "fooled": "no",
+          "roster": "free"
         },
         "fanPrompts": [
           {
@@ -566,8 +697,8 @@
           {
             "run": "首通",
             "step": "1",
-            "chars": 27,
-            "heldSeconds": 5.5,
+            "chars": 23,
+            "heldSeconds": 4.8,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 1/8",
             "scene": "battle"
@@ -575,8 +706,8 @@
           {
             "run": "首通",
             "step": "2",
-            "chars": 29,
-            "heldSeconds": 5.8,
+            "chars": 19,
+            "heldSeconds": 4.2,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 2/8",
             "scene": "fire"
@@ -611,10 +742,19 @@
           {
             "run": "首通",
             "step": "6",
-            "chars": 26,
-            "heldSeconds": 5.3,
+            "chars": 30,
+            "heldSeconds": 6.0,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 6/8",
+            "scene": "rain"
+          },
+          {
+            "run": "首通",
+            "step": "quenched",
+            "chars": 0,
+            "heldSeconds": 3.0,
+            "stillOnStep": true,
+            "hint": "点击或按空格继续",
             "scene": "rain"
           },
           {
@@ -629,17 +769,17 @@
           {
             "run": "首通",
             "step": "8",
-            "chars": 37,
-            "heldSeconds": 7.2,
+            "chars": 31,
+            "heldSeconds": 6.2,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 8/8",
-            "scene": "farewell"
+            "scene": "west"
           },
           {
             "run": "重温",
             "step": "1",
-            "chars": 27,
-            "heldSeconds": 5.5,
+            "chars": 23,
+            "heldSeconds": 4.8,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 1/8",
             "scene": "battle"
@@ -647,8 +787,8 @@
           {
             "run": "重温",
             "step": "2",
-            "chars": 29,
-            "heldSeconds": 5.8,
+            "chars": 19,
+            "heldSeconds": 4.2,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 2/8",
             "scene": "fire"
@@ -683,10 +823,19 @@
           {
             "run": "重温",
             "step": "6",
-            "chars": 26,
-            "heldSeconds": 5.3,
+            "chars": 30,
+            "heldSeconds": 6.0,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 6/8",
+            "scene": "rain"
+          },
+          {
+            "run": "重温",
+            "step": "quenched",
+            "chars": 0,
+            "heldSeconds": 3.0,
+            "stillOnStep": true,
+            "hint": "点击或按空格继续",
             "scene": "rain"
           },
           {
@@ -701,11 +850,11 @@
           {
             "run": "重温",
             "step": "8",
-            "chars": 37,
-            "heldSeconds": 7.2,
+            "chars": 31,
+            "heldSeconds": 6.2,
             "stillOnStep": true,
             "hint": "点击或按空格继续 · 8/8",
-            "scene": "farewell"
+            "scene": "west"
           }
         ],
         "choiceGuard": {
@@ -779,12 +928,1187 @@
         "relief": [
           {
             "art": "url(\"assets/units/tudi.webp\")",
-            "at": 1795531414182
+            "at": 1797995942036
           },
           {
             "banner": "土地接力山神地气护阵——在场伙伴各回 30% 气血"
           }
-        ]
+        ],
+        "stageLayout": [
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 205,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 205,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 205,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 87,
+            "floorLine": 145,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 87,
+            "floorLine": 145,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 87,
+            "floorLine": 145,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 151,
+            "floorLine": 324,
+            "highestFeet": 350,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 151,
+            "floorLine": 324,
+            "highestFeet": 350,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 151,
+            "floorLine": 324,
+            "highestFeet": 350,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 221,
+            "floorLine": 394,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 221,
+            "floorLine": 394,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "luosha1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 221,
+            "floorLine": 394,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 143,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 143,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 143,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 321,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 321,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 321,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 390,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 390,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "bounty_a",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 1,
+            "bossHead": null,
+            "floorLine": 390,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 205,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 205,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 205,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 87,
+            "floorLine": 145,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 87,
+            "floorLine": 145,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 87,
+            "floorLine": 145,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 152,
+            "floorLine": 325,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 152,
+            "floorLine": 325,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 152,
+            "floorLine": 325,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 221,
+            "floorLine": 394,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 3,
+            "bossHead": 221,
+            "floorLine": 394,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "luosha",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 0,
+            "bossHead": 221,
+            "floorLine": 394,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 3,
+            "bossHead": null,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 143,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 3,
+            "bossHead": null,
+            "floorLine": 143,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 143,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 321,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 3,
+            "bossHead": null,
+            "floorLine": 321,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 321,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 390,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 3,
+            "bossHead": null,
+            "floorLine": 390,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "firemobs",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 0,
+            "bossHead": null,
+            "floorLine": 390,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 204,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 4,
+            "bossHead": 204,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 204,
+            "floorLine": 238,
+            "highestFeet": 294,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 85,
+            "floorLine": 138,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 4,
+            "bossHead": 85,
+            "floorLine": 138,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 85,
+            "floorLine": 138,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 149,
+            "floorLine": 313,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 4,
+            "bossHead": 149,
+            "floorLine": 313,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 149,
+            "floorLine": 313,
+            "highestFeet": 351,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 218,
+            "floorLine": 382,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 4,
+            "bossHead": 218,
+            "floorLine": 382,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "yumian",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 6,
+            "pins": 1,
+            "bossHead": 218,
+            "floorLine": 382,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 163,
+            "floorLine": 238,
+            "highestFeet": 298,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 5,
+            "pins": 1,
+            "bossHead": 163,
+            "floorLine": 238,
+            "highestFeet": 298,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 163,
+            "floorLine": 238,
+            "highestFeet": 298,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 41,
+            "floorLine": 138,
+            "highestFeet": 178,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 5,
+            "pins": 1,
+            "bossHead": 41,
+            "floorLine": 138,
+            "highestFeet": 178,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 41,
+            "floorLine": 138,
+            "highestFeet": 178,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 45,
+            "floorLine": 313,
+            "highestFeet": 379,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 5,
+            "pins": 1,
+            "bossHead": 45,
+            "floorLine": 313,
+            "highestFeet": 379,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 45,
+            "floorLine": 313,
+            "highestFeet": 379,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 114,
+            "floorLine": 382,
+            "highestFeet": 448,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 5,
+            "pins": 1,
+            "bossHead": 114,
+            "floorLine": 382,
+            "highestFeet": 448,
+            "bad": []
+          },
+          {
+            "battle": "niu1",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 5,
+            "pins": 0,
+            "bossHead": 114,
+            "floorLine": 382,
+            "highestFeet": 448,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 115,
+            "floorLine": 190,
+            "highestFeet": 246,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 115,
+            "floorLine": 190,
+            "highestFeet": 246,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 115,
+            "floorLine": 190,
+            "highestFeet": 246,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 41,
+            "floorLine": 140,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 41,
+            "floorLine": 140,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 41,
+            "floorLine": 140,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 44,
+            "floorLine": 316,
+            "highestFeet": 350,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 44,
+            "floorLine": 316,
+            "highestFeet": 350,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 44,
+            "floorLine": 316,
+            "highestFeet": 350,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 114,
+            "floorLine": 386,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 114,
+            "floorLine": 386,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 114,
+            "floorLine": 386,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "main",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 119,
+            "floorLine": 190,
+            "highestFeet": 246,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 119,
+            "floorLine": 190,
+            "highestFeet": 246,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 119,
+            "floorLine": 190,
+            "highestFeet": 246,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 46,
+            "floorLine": 140,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 46,
+            "floorLine": 140,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 46,
+            "floorLine": 140,
+            "highestFeet": 161,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "main",
+            "viewport": "1280x720",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 50,
+            "floorLine": 312,
+            "highestFeet": 346,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "target",
+            "viewport": "1280x720",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 50,
+            "floorLine": 312,
+            "highestFeet": 346,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "skill",
+            "viewport": "1280x720",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 50,
+            "floorLine": 312,
+            "highestFeet": 346,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "main",
+            "viewport": "1280x800",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 124,
+            "floorLine": 386,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "target",
+            "viewport": "1280x800",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 124,
+            "floorLine": 386,
+            "highestFeet": 420,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "whitebull",
+            "mode": "skill",
+            "viewport": "1280x800",
+            "units": 7,
+            "pins": 1,
+            "bossHead": 124,
+            "floorLine": 386,
+            "highestFeet": 420,
+            "bad": []
+          }
+        ],
+        "canvasColors": {
+          "标题": 296,
+          "战场 luosha1": 185,
+          "战场 bounty_a": 144,
+          "战场 luosha": 185,
+          "战场 firemobs": 166,
+          "战场 yumian": 169,
+          "战场 niu1": 163,
+          "战场 niumowang": 223,
+          "战场 niumowangwhitebull": 206,
+          "结局连扇 首通": 252,
+          "结局连扇 重温": 248
+        },
+        "trial": [
+          {
+            "kind": "ember",
+            "canvas": true
+          }
+        ],
+        "bannersMeasured": 11,
+        "pinsMeasured": 105
       },
       "visual": "qa/evidence/05-ending.jpg"
     },
@@ -792,10 +2116,45 @@
       "id": "fresh-campaign",
       "inputs": [
         "刷新",
-        "点「重温结局」并读完",
+        "点「重温结局」，连扇处点「跳过」，读完",
+        "390×844 触屏重温：手指按住扇完四十九扇",
         "点「重走这一难」"
       ],
       "state": {
+        "fans": [
+          {
+            "run": "首通",
+            "idleLeft": 49,
+            "skipOffered": false,
+            "readings": [
+              {
+                "by": "鼠标按住",
+                "left": 34,
+                "litRoots": 5
+              },
+              {
+                "by": "空格连按 14 下",
+                "left": 20,
+                "litRoots": 3
+              },
+              {
+                "by": "空格按住",
+                "left": 0,
+                "litRoots": 0
+              }
+            ]
+          },
+          {
+            "run": "重温",
+            "idleLeft": 49,
+            "skipOffered": true
+          },
+          {
+            "run": "触屏 390x844",
+            "by": "手指按住",
+            "left": 0
+          }
+        ],
         "stage": "ask",
         "restart": "ask",
         "level": 1,

@@ -18,7 +18,11 @@
   <div id="app">
     <!-- 年龄门：在游戏的一切画面与声音之前；确认之前只请求门面这一张不含人物的宅门图 -->
     <section id="gate" class="screen" hidden aria-labelledby="gate-title">
-      <div class="gate-art" aria-hidden="true"><img src="assets/ui/gate.webp" alt="" decoding="async"></div>
+      <div class="gate-art" aria-hidden="true"><div class="gate-frame">
+        <img src="assets/ui/gate.webp" alt="" decoding="async">
+        <div class="gate-inside"></div><div class="gate-leaf l"></div><div class="gate-leaf r"></div>
+        <div class="gate-spill"></div>
+      </div></div>
       <canvas id="gate-petals" aria-hidden="true"></canvas>
       <div class="gate-veil" aria-hidden="true"></div>
       <div class="gate-card">
@@ -71,7 +75,7 @@
           <div id="who" hidden><span class="who-face"><img alt=""></span><span class="who-name"></span><em class="who-note"></em><span class="read-mark" hidden>已读</span></div>
           <p id="text" aria-live="polite"></p>
           <span id="next-mark" aria-hidden="true"></span>
-          <p id="first-hint" hidden>点击画面或按空格继续</p>
+          <p id="first-hint" hidden>点击画面<span class="by-key">或按空格</span>继续</p>
         </div>
         <nav id="quick" aria-label="快捷操作"></nav>
       </div>

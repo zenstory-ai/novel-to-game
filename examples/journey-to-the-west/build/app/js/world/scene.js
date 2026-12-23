@@ -1,12 +1,17 @@
-// 可走场景：把四块绘景拼成一幅地图，画人物、名字、传送阵与引路线，处理点地行走与方向键。
+// 可走场景：底图与前景层之间画人物、名字、传送阵与引路线，处理点地行走与方向键。
 // 只管「看见与走动」；谁在场、点了谁之后发生什么，由外面的 hub 决定。
 
 import { SCENES, MAP_SIZE, MAP_PX_PER_UNIT, WALK_ART, WALK_SHEETS, WALK_SHEET_CELL } from '../data/maps.js';
-import { mapArt, walkArt, walkSheet, uiArt } from '../data/art.js';
+import { walkArt, walkSheet, uiArt } from '../data/art.js';
 import { image } from '../core/assets.js';
 import { createNav } from '../rules/nav.js';
 import { audio } from '../core/audio.js';
 import { pace } from '../core/dom.js';
+import { composeMap } from './backdrop.js';
+import { createFigureCache } from './figures.js';
+import { lightAt, lightStep } from './light.js';
+import { hiddenShare } from './scenery.js';
+import { restSpots, placeBox, clearOf } from './layout.js';
 
 // 封妖令的头顶记号用卷轴图标，不拿「令」字当图标
 let markIcon = null;
@@ -15,7 +20,10 @@ image(uiArt('quest')).then((img) => { markIcon = img; }).catch(() => {});
 const PX_PER_UNIT = MAP_PX_PER_UNIT; // 绘景底图每地图单位的像素
 const WALK_SPEED = 300; // 地图单位/秒
 const REACH = 96; // 走到离人这么近就算到了
-const TRAIL_GAP = 72;
+const TRAIL_GAP = 70;
+const FIGURE = 0.8; // 人物比例：按村里的门、翠云山的桥面与摊棚校准
+const WHITE = { shade: 3, warm: 0, key: '30' };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const NAME_COLOR = { hero: '#9dff8a', party: '#dff5d2', npc: '#ffe66b', foe: '#ff7a63', portal: '#8af1ff', spot: '#bfeee0' };
 const FONT = '"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif';
 const navCache = new Map();
@@ -23,19 +31,6 @@ const navCache = new Map();
 export function navFor(sceneId) {
   if (!navCache.has(sceneId)) navCache.set(sceneId, createNav(SCENES[sceneId], MAP_SIZE));
   return navCache.get(sceneId);
-}
-
-// 场景底图：一张整幅绘景画进离屏画布，每帧只按相机窗口拷贝
-async function composeMap(sceneId) {
-  const art = await image(mapArt(sceneId));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(MAP_SIZE[0] * PX_PER_UNIT);
-  canvas.height = Math.round(MAP_SIZE[1] * PX_PER_UNIT);
-  canvas.getContext('2d').drawImage(art, 0, 0, canvas.width, canvas.height);
-  const mini = document.createElement('canvas');
-  mini.width = 300; mini.height = 200;
-  mini.getContext('2d').drawImage(canvas, 0, 0, 300, 200);
-  return { canvas, mini };
 }
 
 const AMBIENT = {
@@ -50,14 +45,15 @@ export function createWorld(root, handlers) {
   canvas.className = 'world-canvas';
   canvas.tabIndex = 0;
   root.append(canvas);
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
   const sprites = new Map();
   let scene = null, nav = null, map = null, raf = 0, last = 0, running = false, clock = 0;
   let view = { w: 0, h: 0, dpr: 1, zoom: 1, cx: 0, cy: 0 };
   let hero = null, followers = [], actors = [], portals = [], spots = [], motes = [];
   let trail = [], route = [], goal = null, guide = null, hover = null, bubbles = [], puffs = [];
   let followerKeys = [];
-  let restT = 0;
+  let restT = 0, panels = [], panelsAt = -1;
+  const tall = (a) => a.h * FIGURE; // 身高，地图单位
   const keys = new Set();
   let inputLocked = false;
 
@@ -70,12 +66,29 @@ export function createWorld(root, handlers) {
     return load(key, walkArt(key));
   }
 
+  const cache = createFigureCache();
+  const discs = new Map();
+  function markDisc(main) {
+    if (!discs.has(main)) {
+      const c = document.createElement('canvas'); c.width = c.height = 72 * 2;
+      const x = c.getContext('2d'); x.scale(2, 2); x.translate(36, 36);
+      const r = main ? 17 : 14, g = x.createRadialGradient(0, -3, 2, 0, 0, r);
+      g.addColorStop(0, main ? '#fff3b0' : '#d6fff5'); g.addColorStop(1, main ? '#e2a019' : '#2f9a8c');
+      x.fillStyle = g; x.strokeStyle = main ? '#7a4a05' : '#124f48'; x.lineWidth = 2;
+      x.shadowColor = main ? 'rgba(255,208,80,.9)' : 'rgba(120,240,220,.8)'; x.shadowBlur = 14;
+      x.beginPath(); x.arc(0, 0, r, 0, 6.283); x.fill(); x.stroke();
+      discs.set(main, c);
+    }
+    return discs.get(main);
+  }
+
   function resize() {
     const rect = root.getBoundingClientRect();
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     view.w = Math.max(320, rect.width); view.h = Math.max(320, rect.height);
     canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
     view.zoom = Math.max(0.6, Math.min(1.3, Math.max(view.w / 1300, view.h / 880)));
+    cache.clear();
   }
 
   const toScreen = (x, y) => [(x - view.cx) * view.zoom + view.w / 2, (y - view.cy) * view.zoom + view.h / 2];
@@ -103,11 +116,11 @@ export function createWorld(root, handlers) {
     route = []; goal = null;
   }
 
-  async function enter(sceneId, { at = null, party = ['tang', 'bajie', 'sha'] } = {}) {
+  async function enter(sceneId, { at = null, party = ['tang', 'bajie', 'sha'], facts = [] } = {}) {
     scene = SCENES[sceneId];
     nav = navFor(sceneId);
     followerKeys = party;
-    map = null;
+    map = null; cache.clear(); panelsAt = -1; shift = [0, 0];
     const start = nav.nearest(...(at ?? scene.spawn));
     placeParty(start[0], start[1]);
     actors = []; portals = []; spots = []; bubbles = []; puffs = []; guide = null; hover = null;
@@ -115,7 +128,9 @@ export function createWorld(root, handlers) {
     motes = Array.from({ length: amb.n }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random(), p: Math.random() * 6.28 }));
     view.cx = start[0] + lead(); view.cy = start[1];
     clampCamera();
-    map = await composeMap(sceneId);
+    const next = await composeMap(sceneId, nav, facts);
+    if (scene.id !== sceneId) return;
+    map = next;
     for (const key of ['wukong', ...party]) sprite(key);
   }
 
@@ -123,7 +138,8 @@ export function createWorld(root, handlers) {
     const old = new Map(actors.map((a) => [a.id, a]));
     actors = list.map((spec) => {
       const prev = old.get(spec.id);
-      const a = prev ? Object.assign(prev, spec, { x: prev.x, y: prev.y }) : makeActor(spec);
+      const [x, y] = nav.walkable(spec.x, spec.y) ? [spec.x, spec.y] : nav.nearest(spec.x, spec.y) ?? [spec.x, spec.y];
+      const a = prev ? Object.assign(prev, spec, { x: prev.x, y: prev.y }) : makeActor({ ...spec, x, y });
       sprite(a.art);
       return a;
     });
@@ -138,6 +154,32 @@ export function createWorld(root, handlers) {
     view.cy = hh * 2 >= MAP_SIZE[1] ? MAP_SIZE[1] / 2 : Math.max(hh, Math.min(MAP_SIZE[1] - hh, view.cy));
   }
 
+  // 搭得上话的人、阵和没翻过的去处若正好压在卡片底下，镜头让一让。
+  // 按「不让时的镜头」来量，所以只看悟空站在哪里，不会让来让去
+  let shift = [0, 0];
+  function nudge(tx, ty) {
+    const keep = [view.cx, view.cy];
+    [view.cx, view.cy] = [tx, ty]; clampCamera();
+    const [bx, by] = [view.cx, view.cy], cards = hudPanels(), z = view.zoom, boxes = [];
+    const add = (o, half, up, down, rank) => { const [sx, sy] = toScreen(o.x, o.y); if (sx > 0 && sx < view.w && sy > 0 && sy < view.h) boxes.push({ rank, d: Math.hypot(o.x - hero.x, o.y - hero.y), b: [sx - half, sy - up, sx + half, sy + down] }); };
+    for (const a of actors) add(a, 34, tall(a) * z * depthScale(a.y) + (a.mark ? 42 : 0), 34, a.mark === '!' ? 0 : 1);
+    for (const p of portals) add(p, 66 * z, 28 * z, 28 * z, 1);
+    for (const s of spots) if (!s.done) add(s, 42 * z, 20 * z, 20 * z, 2);
+    boxes.sort((a, b) => a.rank - b.rank || a.d - b.d);
+    const [hx, hy] = toScreen(hero.x, hero.y), H = tall(hero) * z;
+    const moved = clearOf(boxes.map((o) => o.b), cards, (dx, dy) => {
+      [view.cx, view.cy] = [bx - dx / z, by - dy / z]; clampCamera();
+      const free = Math.hypot((bx - view.cx) * z - dx, (by - view.cy) * z - dy) < 2;
+      // 让开之后悟空自己不能钻到卡片底下，也不能出画
+      const me = [hx + dx - 30, hy + dy - H, hx + dx + 30, hy + dy + 26];
+      return free && me[0] > 0 && me[1] > 0 && me[2] < view.w && me[3] < view.h && !cards.some((p) => me[2] > p[0] && me[0] < p[2] && me[3] > p[1] && me[1] < p[3]);
+    });
+    // 落点按夹过边的镜头算，换回相对目标点的偏移
+    const out = moved[0] || moved[1] ? [(tx - bx) * z + moved[0], (ty - by) * z + moved[1]] : [0, 0];
+    [view.cx, view.cy] = keep;
+    return out;
+  }
+
   // ---------- 行走 ----------
   function walkTo(x, y, then = null) {
     const pts = nav.path([hero.x, hero.y], [x, y]);
@@ -147,6 +189,15 @@ export function createWorld(root, handlers) {
     return pts.length > 0;
   }
 
+  // 小地图上点到阵或去处附近，就是要去那里：到了照样触发，不只是站在圈里
+  function goTo(x, y) {
+    const near = (list, r) => list.map((o) => [Math.hypot(o.x - x, o.y - y), o]).filter(([d]) => d < r).sort((a, b) => a[0] - b[0])[0]?.[1];
+    const p = near(portals, 130);
+    if (p) return approach(p.x, p.y, () => handlers.onPortal(p), 40);
+    const s = near(spots, 90);
+    if (s) return approach(s.x, s.y, () => handlers.onSpot(s), 60);
+    return walkTo(x, y);
+  }
   // 走到某人或某处跟前；到了调用 then
   function approach(tx, ty, then, reach = REACH) {
     if (Math.hypot(hero.x - tx, hero.y - ty) <= reach + 8) { route = []; goal = null; face(tx); then?.(); return true; }
@@ -167,6 +218,8 @@ export function createWorld(root, handlers) {
   const heading = (who, dx, dy) => { if (Math.abs(dx) > 2) who.flip = dx < 0; who.away = dy < -Math.abs(dx) * 0.6; };
   function stop() { route = []; goal = null; }
 
+  // 从某人脚下直着走得过去，中间不穿石头
+  const straight = (from, x, y) => { for (let i = 1; i <= 8; i += 1) if (!nav.walkable(from.x + ((x - from.x) * i) / 8, from.y + ((y - from.y) * i) / 8)) return false; return true; };
   function stepHero(dt) {
     let moved = false;
     const speed = WALK_SPEED * (pace.base < 1 ? 2.6 : 1);
@@ -211,16 +264,13 @@ export function createWorld(root, handlers) {
       let target, want = 0;
       if (restT > 0.2) {
         if (!f.rest) {
-          // 在悟空周围找一处走得到、又不挤着别人的空位
-          const taken = [[hero.x, hero.y], ...followers.filter((o) => o !== f && o.rest).map((o) => o.rest), ...actors.map((o) => [o.x, o.y])];
-          const prefer = [[-96, 14], [96, 24], [-20, 84], [-80, -52], [84, -48], [-170, 44], [170, 50], [60, 120], [-190, -20], [190, -14], [-90, 110], [0, -100], [0, 170], [-260, 20], [260, 20]];
-          const start = (i * 3) % prefer.length;
-          f.rest = [f.x, f.y];
-          for (let k = 0; k < prefer.length; k += 1) {
-            const [dx, dy] = prefer[(start + k) % prefer.length];
-            const x = hero.x + dx, y = hero.y + dy;
-            if (nav.walkable(x, y) && taken.every(([tx, ty]) => Math.hypot(tx - x, (ty - y) * 1.6) > 90)) { f.rest = [x, y]; break; }
-          }
+          // 在悟空身边找一处走得到、不挤人、不藏在树后，也不出画面的空位
+          const mates = [hero, ...followers.filter((o) => o !== f && o.rest).map((o) => ({ x: o.rest[0], y: o.rest[1] }))];
+          const half = view.w / 2 / view.zoom - 40;
+          const open = (x, y) => straight(hero, x, y) && Math.abs(x - view.cx) < Math.max(half, 150);
+          // 实在没有空处，先保住师徒不叠，再讲究露不露脸、压不压地名
+          f.rest = restSpots(hero, i, [...mates, ...actors, ...portals, ...spots], { open: (x, y) => open(x, y) && !(map && hiddenShare(map.layers, x, y, tall(f)) > 0.25) })
+            ?? restSpots(hero, i, mates, { open }) ?? restSpots(hero, i, mates, { open: (x, y) => straight(hero, x, y) }) ?? [f.x, f.y];
         }
         target = f.rest;
       } else {
@@ -242,6 +292,16 @@ export function createWorld(root, handlers) {
         heading(f, target[0] - f.x, target[1] - f.y);
         f.x = nx; f.y = ny;
       } else { f.flip = hero.x < f.x; f.away = false; }
+      // 走动中挤到一处时各让半步：折返、转弯也不叠成一个人
+      if (!f.rest) {
+        for (const o of [hero, ...followers.slice(0, i)]) {
+          const ox = f.x - o.x, oy = (f.y - o.y) * 1.4, gap = Math.hypot(ox, oy);
+          if (gap >= 62) continue;
+          const give = Math.min(62 - gap, speed * dt * 0.7), ux = gap > 1 ? ox / gap : i % 2 ? 1 : -1, uy = gap > 1 ? oy / gap : 0.4;
+          const x = f.x + ux * give, y = f.y + uy * give;
+          if (nav.walkable(x, y)) { f.x = x; f.y = y; }
+        }
+      }
     });
   }
 
@@ -267,65 +327,93 @@ export function createWorld(root, handlers) {
             a.flip = a.wanderTo[0] < a.x; a.moving = true;
           }
         }
+      } else if (a.path?.length) {
+        // 剧情里走开的人：沿路走到地方为止
+        let budget = 150 * (pace.base < 1 ? 2.6 : 1) * dt;
+        a.moving = true;
+        while (a.path.length && budget > 0) {
+          const [tx, ty] = a.path[0], d = Math.hypot(tx - a.x, ty - a.y);
+          if (Math.abs(tx - a.x) > 2) a.flip = tx < a.x;
+          if (d <= budget) { a.x = tx; a.y = ty; a.path.shift(); budget -= d; } else { a.x += ((tx - a.x) / d) * budget; a.y += ((ty - a.y) / d) * budget; budget = 0; }
+        }
       } else if (a.kind !== 'foe' || !a.still) a.flip = hero.x < a.x;
     }
   }
 
   // ---------- 绘制 ----------
-  function drawFigure(a, opts = {}) {
-    const img = sprite(a.art);
-    const [sx, sy] = toScreen(a.x, a.y);
-    const z = view.zoom * depthScale(a.y);
-    const bodyH = a.h * z;
-    // 贴脚接触影与柔和方向影
-    ctx.save();
-    ctx.globalAlpha = 0.36 * (a.appear ?? 1);
-    ctx.fillStyle = '#1b120b';
-    ctx.beginPath(); ctx.ellipse(sx + bodyH * 0.05, sy + 2 * z, bodyH * 0.27, bodyH * 0.085, 0, 0, 6.283); ctx.fill();
-    ctx.globalAlpha = 0.16 * (a.appear ?? 1);
-    ctx.beginPath(); ctx.ellipse(sx + bodyH * 0.2, sy + 5 * z, bodyH * 0.36, bodyH * 0.07, -0.2, 0, 6.283); ctx.fill();
-    ctx.restore();
-    if (!img) return { sx, sy, top: sy - bodyH };
-    if (a.moving) a.phase += opts.dt * (WALK_SHEETS[a.art] ? 9.5 : 11); else a.phase += opts.dt * 1.8;
-    const sheets = WALK_SHEETS[a.art];
-    const dir = a.away ? 'back' : 'front';
-    const sheetImg = a.moving && sheets ? sprites.get(`${a.art}/${dir}`) : null;
-    ctx.save();
-    ctx.globalAlpha = a.appear ?? 1;
-    if (opts.glow) { ctx.shadowColor = opts.glow; ctx.shadowBlur = 16 * view.dpr; }
-    if (sheetImg) {
+  const nearest = () => view.zoom * depthScale(MAP_SIZE[1]) * view.dpr; // 站在最近处时的放大率：按它精缩，远处只再缩一点点
+  // 这一帧用哪张图、哪一格、锚在哪：影子与身子取同一份
+  function frameOf(a) {
+    const img = sprite(a.art), sheets = WALK_SHEETS[a.art], dir = a.away ? 'back' : 'front';
+    const sheet = a.moving && sheets ? sprites.get(`${a.art}/${dir}`) : null;
+    const bodyH = tall(a) * view.zoom * depthScale(a.y);
+    if (sheet) {
       // 师徒有逐帧行走图：按步相取帧，脚底对齐同一基线
-      const m = sheets[dir];
-      const frame = Math.floor((a.phase / 6.2832) * WALK_SHEET_CELL.frames) % WALK_SHEET_CELL.frames;
-      const scale = bodyH / ((WALK_SHEET_CELL.foot - m.top) * WALK_SHEET_CELL.h);
-      const w = m.w * scale, hh = WALK_SHEET_CELL.h * scale;
-      ctx.translate(sx, sy);
-      ctx.scale((a.flip ? -1 : 1) * (m.left ? -1 : 1), 1);
-      ctx.drawImage(sheetImg, frame * m.w, 0, m.w, WALK_SHEET_CELL.h, -w / 2, -WALK_SHEET_CELL.foot * hh, w, hh);
-    } else {
-      const meta = WALK_ART[a.art] ?? { ax: 0.5, ay: 0.9, top: 0.05 };
-      const scale = bodyH / ((meta.ay - meta.top) * img.height);
-      const w = img.width * scale, hh = img.height * scale;
-      // 没有逐帧图的人物（火妖等）用颠步与摆身表示走动；站定时只留呼吸
-      const walk = a.moving ? 1 : 0;
-      const bob = walk ? Math.abs(Math.sin(a.phase)) * 4.2 * z : 0;
-      const rock = walk ? Math.sin(a.phase) * 0.035 : 0;
-      const breath = walk ? 1 + Math.abs(Math.cos(a.phase)) * 0.018 : 1 + Math.sin(a.phase) * 0.012;
-      ctx.translate(sx, sy - bob);
-      ctx.rotate(rock);
-      ctx.scale((a.flip ? -1 : 1) * (meta.left ? -1 : 1), breath);
-      const ox = -meta.ax * w, oy = -meta.ay * hh;
-      const split = meta.top + (meta.ay - meta.top) * 0.66;
-      const sTop = Math.round(split * img.height);
-      ctx.drawImage(img, 0, 0, img.width, sTop, ox, oy, w, sTop * scale);
-      const slices = 6, sliceH = (img.height - sTop) / slices;
-      for (let i = 0; i < slices; i += 1) {
-        const t = (i + 0.5) / slices;
-        const shift = walk ? Math.sin(a.phase) * 4.5 * z * t : 0;
-        ctx.drawImage(img, 0, sTop + i * sliceH, img.width, sliceH + 1, ox + shift, oy + (sTop + i * sliceH) * scale, w, (sliceH + 1) * scale);
-      }
+      const m = sheets[dir], n = Math.floor((a.phase / 6.2832) * WALK_SHEET_CELL.frames) % WALK_SHEET_CELL.frames, inner = (WALK_SHEET_CELL.foot - m.top) * WALK_SHEET_CELL.h;
+      return { img: sheet, bodyH, flip: (a.flip ? -1 : 1) * (m.left ? -1 : 1), k: bodyH / inner, bake: (tall(a) * nearest()) / inner, sx: n * m.w, sw: m.w, sh: WALK_SHEET_CELL.h, ax: m.w / 2, ay: WALK_SHEET_CELL.foot * WALK_SHEET_CELL.h, stepped: true };
+    }
+    if (!img) return null;
+    const m = WALK_ART[a.art] ?? { ax: 0.5, ay: 0.9, top: 0.05 }, inner = (m.ay - m.top) * img.height;
+    return { img, bodyH, flip: (a.flip ? -1 : 1) * (m.left ? -1 : 1), k: bodyH / inner, bake: (tall(a) * nearest()) / inner, sx: 0, sw: img.width, sh: img.height, ax: m.ax * img.width, ay: m.ay * img.height, split: m.top + (m.ay - m.top) * 0.66 };
+  }
+
+  // 影子贴地：脚下一小块实影，再顺着画里的日头把身形斜铺在地上；站进树荫里，斜影就淡掉
+  function drawShadow(a, f) {
+    const [sx, sy] = toScreen(a.x, a.y), l = map ? lightAt(map.table, a.x, a.y) : { shade: 1, warm: 0 };
+    const [run, rise, depth] = map?.sun ?? [0.5, 0.2, 0.3], ink = map?.ink ?? '#1b120b', H = tall(a) * view.zoom * depthScale(a.y), show = a.appear ?? 1;
+    ctx.save();
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = 0.24 * show;
+    ctx.beginPath(); ctx.ellipse(sx + H * 0.04, sy, H * 0.24, H * 0.075, 0, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 0.42 * show;
+    ctx.beginPath(); ctx.ellipse(sx + H * 0.02, sy + H * 0.004, H * 0.15, H * 0.045, 0, 0, 6.283); ctx.fill();
+    if (f) {
+      const s = cache.shade(f.img, f.bake, ink);
+      ctx.globalAlpha = depth * show * Math.max(0.25, Math.min(1, (l.shade - 0.6) / 0.32));
+      ctx.transform(f.flip, 0, -run, rise, sx, sy - H * 0.01);
+      ctx.drawImage(s.img, f.sx * s.k, 0, f.sw * s.k, f.sh * s.k, -f.ax * f.k, -f.ay * f.k, f.sw * f.k, f.sh * f.k);
     }
     ctx.restore();
+  }
+
+  // 站在哪里吃哪里的光：换档时新旧两张图叠着过渡四分之一秒
+  function lightOf(a, dt) {
+    if (!map) return [WHITE, null, 1];
+    const next = lightStep(lightAt(map.table, a.x, a.y), a.light);
+    if (a.light && next !== a.light) { a.lightWas = a.light; a.lightT = 0; }
+    a.light = next; a.lightT = Math.min(1, (a.lightT ?? 1) + dt * 4);
+    return [a.light, a.lightT < 1 ? a.lightWas : null, a.lightT];
+  }
+
+  function drawFigure(a, f, { dt, glow }) {
+    const [sx, sy] = toScreen(a.x, a.y);
+    if (f) {
+      const z = view.zoom * depthScale(a.y) * FIGURE, show = a.appear ?? 1, tone = map?.table.tone ?? [1, 1, 1];
+      const [now, was, mix] = lightOf(a, dt);
+      const pose = (img, k) => {
+        const { sw, sh } = f, x = -f.ax * f.k, y = -f.ay * f.k, w = sw * f.k;
+        if (f.stepped) { ctx.drawImage(img, f.sx * k, 0, sw * k, sh * k, x, y, w, sh * f.k); return; }
+        const top = Math.round(f.split * sh), n = a.moving ? 6 : 1, cut = (sh - top) / n;
+        ctx.drawImage(img, 0, 0, sw * k, top * k, x, y, w, top * f.k);
+        for (let i = 0; i < n; i += 1) {
+          const shift = a.moving ? Math.sin(a.phase) * 4.5 * z * ((i + 0.5) / n) : 0;
+          ctx.drawImage(img, 0, (top + i * cut) * k, sw * k, Math.min(cut + 1, sh - top - i * cut) * k, x + shift, y + (top + i * cut) * f.k, w, Math.min(cut + 1, sh - top - i * cut) * f.k);
+        }
+      };
+      ctx.save();
+      // 没有逐帧图的人物（火妖等）用颠步与摆身表示走动；站定时只留呼吸
+      if (f.stepped) { ctx.translate(sx, sy); ctx.scale(f.flip, 1); } else {
+        ctx.translate(sx, sy - (a.moving ? Math.abs(Math.sin(a.phase)) * 4.2 * z : 0));
+        ctx.rotate(a.moving ? Math.sin(a.phase) * 0.035 : 0);
+        ctx.scale(f.flip, a.moving ? 1 + Math.abs(Math.cos(a.phase)) * 0.018 : 1 + (calm.matches ? 0 : Math.sin(a.phase) * 0.012));
+        if (glow) { const g = cache.glow(f.img, Math.min(1, f.bake), glow, view.dpr), p = g.pad * f.k; ctx.globalAlpha = show; ctx.drawImage(g.img, -f.ax * f.k - p, -f.ay * f.k - p, f.sw * f.k + p * 2, f.sh * f.k + p * 2); }
+      }
+      ctx.globalAlpha = show;
+      const base = cache.lit(f.img, f.bake, was ?? now, tone);
+      pose(base.img, base.k);
+      if (was) { ctx.globalAlpha = show * mix; const over = cache.lit(f.img, f.bake, now, tone); pose(over.img, over.k); }
+      ctx.restore();
+    }
     if (a.moving && a.kind !== 'npc') {
       const beat = Math.floor(a.phase / Math.PI);
       if (beat !== a.beat) {
@@ -334,7 +422,27 @@ export function createWorld(root, handlers) {
         if (a === hero) audio.sfx('step', { volume: 0.32, rate: 0.9 + Math.random() * 0.25 });
       }
     }
-    return { sx, sy, top: sy - bodyH };
+    const H = tall(a) * view.zoom * depthScale(a.y);
+    return { sx, sy, H, top: sy - H };
+  }
+
+  // 前景层：坐标系按地图单位摆好再画，与底图同一套采样。树竹随风斜切一点点
+  function mapSpace(fn) {
+    const k = view.dpr * view.zoom, [x0, y0] = toMap(0, 0);
+    ctx.save(); ctx.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); fn(); ctx.restore();
+  }
+  const sees = (x0, y0, x1, y1) => { const [ax, ay] = toMap(0, 0), [bx, by] = toMap(view.w, view.h); return x1 > ax && x0 < bx && y1 > ay && y0 < by; };
+  function drawLayer(l, dt) {
+    const [x, y, w, h] = l.u;
+    if (!sees(x, y, x + w, y + h)) return;
+    // 悟空或搭得上话的人被整个挡住时，这块前景透出人影
+    const near = [hero, ...actors].some((a) => a.y < l.base && a.x > x - 20 && a.x < x + w + 20 && a.y > y && hiddenShare([l], a.x, a.y, tall(a)) > 0.45);
+    l.seen += ((near ? 0.52 : 1) - l.seen) * Math.min(1, dt * 7);
+    mapSpace(() => {
+      ctx.globalAlpha = l.seen;
+      if (l.sway && !calm.matches) { const s = l.sway * (Math.sin(clock * 1.1 + l.seed) * 0.6 + Math.sin(clock * 2.3 + l.seed * 2.1) * 0.4); ctx.transform(1, 0, -s, 1, s * l.base, 0); }
+      ctx.drawImage(l.img, x, y, w, h);
+    });
   }
 
   function label(text, x, y, color, size, weight = 600) {
@@ -348,23 +456,39 @@ export function createWorld(root, handlers) {
     ctx.fillText(text, x, y);
   }
 
-  function drawNames(a, pos) {
-    const size = Math.max(13, 15 * Math.min(1.1, view.zoom + 0.1));
-    const color = NAME_COLOR[a.kind] ?? NAME_COLOR.npc;
-    if (a.title) label(a.title, pos.sx, pos.sy + size * 1.05, 'rgba(216,236,255,.92)', size * 0.78, 500);
-    label(a.name, pos.sx, pos.sy + size * (a.title ? 2.15 : 1.2), color, size);
+  const beat = () => (calm.matches ? 0.65 : clock); // 减弱动效时光圈与记号停在一个亮的时刻
+  const widths = new Map();
+  function textW(text, size, weight = 600) {
+    const key = `${size}|${weight}|${text}`;
+    if (!widths.has(key)) { ctx.font = `${weight} ${size}px ${FONT}`; widths.set(key, ctx.measureText(text).width); }
+    return widths.get(key);
+  }
+  const nameSize = () => Math.max(13, 15 * Math.min(1.05, view.zoom + 0.05));
+  // 平时只写悟空与搭得上话的人；徒弟们被指到或正在说话时才报名字
+  const named = (a) => a.kind !== 'party' || hover === a || bubbles.some((b) => b.id === a.id);
+  // 名字先放脚下；会压到旁人的脸、别的名字或界面卡片时，换到身侧或头顶
+  function seatName(a, pos, blocked) {
+    const size = nameSize(), title = a.kind === 'hero' && hover !== a ? null : a.title;
+    const w = Math.max(textW(a.name, size), title ? textW(title, size * 0.78, 500) : 0) + 8, h = size * (title ? 2.3 : 1.35);
+    const under = pos.sy + size * 0.2, over = pos.top - (a.mark ? 44 : 6) - h, side = pos.H * 0.3 + w / 2;
+    const seat = placeBox([[pos.sx, under], [pos.sx + w * 0.42, under], [pos.sx - w * 0.42, under], [pos.sx, over], [pos.sx + side, pos.sy - h * 0.8], [pos.sx - side, pos.sy - h * 0.8]], w, h, blocked, view, a.seat);
+    a.seat = seat.index; a.plate = seat.box;
+    return { size, title, box: seat.box };
+  }
+  function drawNames(a, pos, blocked) {
+    if (pos.sx < -pos.H * 0.4 || pos.sx > view.w + pos.H * 0.4 || pos.sy < 0 || pos.top > view.h) { a.plate = null; return; }
+    if (!named(a)) { a.plate = null; } else {
+      const { size, title, box } = seatName(a, pos, blocked), cx = (box[0] + box[2]) / 2;
+      if (title) label(title, cx, box[1] + size * 0.85, 'rgba(216,236,255,.92)', size * 0.78, 500);
+      label(a.name, cx, box[3] - size * 0.28, NAME_COLOR[a.kind] ?? NAME_COLOR.npc, size);
+      blocked.push(box);
+    }
     if (a.mark) {
-      const by = pos.top - 20 - Math.sin(clock * 3.2) * 4;
+      const by = pos.top - 20 - Math.sin(beat() * 3.2) * 4;
       const main = a.mark === '!';
       ctx.save();
       ctx.translate(pos.sx, by);
-      const r = main ? 17 : 14;
-      const g = ctx.createRadialGradient(0, -3, 2, 0, 0, r);
-      g.addColorStop(0, main ? '#fff3b0' : '#d6fff5'); g.addColorStop(1, main ? '#e2a019' : '#2f9a8c');
-      ctx.fillStyle = g; ctx.strokeStyle = main ? '#7a4a05' : '#124f48'; ctx.lineWidth = 2;
-      ctx.shadowColor = main ? 'rgba(255,208,80,.9)' : 'rgba(120,240,220,.8)'; ctx.shadowBlur = 14;
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.drawImage(markDisc(main), -36, -36, 72, 72);
       ctx.fillStyle = main ? '#5a2c00' : '#083a35';
       if (main) {
         // 惊叹号直接画：一竖一点，量过的几何中心就是圆心，不受字体留白影响
@@ -386,7 +510,7 @@ export function createWorld(root, handlers) {
   function drawPortal(p) {
     const [sx, sy] = toScreen(p.x, p.y);
     const z = view.zoom;
-    const pulse = 0.5 + 0.5 * Math.sin(clock * 2.4);
+    const pulse = 0.5 + 0.5 * Math.sin(beat() * 2.4);
     ctx.save();
     ctx.translate(sx, sy);
     ctx.scale(1, 0.42);
@@ -402,34 +526,53 @@ export function createWorld(root, handlers) {
     ctx.restore();
     if (!p.locked) {
       for (let i = 0; i < 5; i += 1) {
-        const t = (clock * 0.6 + i / 5) % 1;
+        const t = (beat() * 0.6 + i / 5) % 1;
         ctx.fillStyle = `rgba(190,250,255,${0.8 * (1 - t)})`;
-        ctx.beginPath(); ctx.arc(sx + Math.sin(i * 2.4 + clock) * 30 * z, sy - t * 70 * z, 2.2 * z, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx + Math.sin(i * 2.4 + beat()) * 30 * z, sy - t * 70 * z, 2.2 * z, 0, 6.283); ctx.fill();
       }
     }
-    const size = Math.max(13, 15 * Math.min(1.1, z + 0.1));
-    label(p.locked ? `${p.label}（未通）` : `前往 ${p.label}`, sx, sy - 44 * z, p.locked ? '#c9c9c9' : NAME_COLOR.portal, size);
+  }
+  // 地名压在人身上头：师徒站进圈里也不遮字
+  function drawPlaceNames(blocked) {
+    const z = view.zoom, size = nameSize();
+    // 默认在圈的上方；有人站在圈里就让到头顶，被卡片盖住就让到圈下或两旁
+    const seat = (o, text, x, y, up, tallUp, near, s) => {
+      const w = textW(text, s) + 8, h = s * 1.35, on = near ? tallUp : up;
+      const got = placeBox([[x, y - on * z - h], [x, y + 34 * z], [x - w / 2 - 66 * z, y - h / 2], [x + w / 2 + 66 * z, y - h / 2], [x, y - tallUp * z - h]], w, h, blocked, view, o.seat);
+      o.seat = got.index; o.plate = got.box; blocked.push(got.box);
+      return [(got.box[0] + got.box[2]) / 2, got.box[3] - s * 0.28];
+    };
+    for (const p of portals) {
+      const [sx, sy] = toScreen(p.x, p.y);
+      const text = p.locked ? `${p.label}（未通）` : `前往 ${p.label}`;
+      if (sx < -160 || sx > view.w + 160 || sy < -120 || sy > view.h + 160) { p.plate = null; continue; }
+      label(text, ...seat(p, text, sx, sy, 36, 116, Math.hypot(hero.x - p.x, hero.y - p.y) < 90, size), p.locked ? '#c9c9c9' : NAME_COLOR.portal, size);
+    }
+    for (const s of spots) {
+      const [sx, sy] = toScreen(s.x, s.y);
+      const d = Math.hypot(hero.x - s.x, hero.y - s.y);
+      s.plate = null;
+      if (d < 260 || hover === s) label(s.name, ...seat(s, s.name, sx, sy, 34, 116, d < 90, Math.max(13, 14 * z)), s.done ? NAME_COLOR.spot : '#fff0b0', Math.max(13, 14 * z));
+    }
   }
 
   function drawSpot(s) {
     const [sx, sy] = toScreen(s.x, s.y);
     const z = view.zoom;
-    const near = Math.hypot(hero.x - s.x, hero.y - s.y) < 260;
     ctx.save();
     ctx.translate(sx, sy); ctx.scale(1, 0.45);
-    ctx.strokeStyle = s.done ? 'rgba(150,220,200,.5)' : `rgba(255,236,160,${0.55 + 0.35 * Math.sin(clock * 3)})`;
-    ctx.lineWidth = 3 * z; ctx.setLineDash([10 * z, 8 * z]); ctx.lineDashOffset = -clock * 22;
+    ctx.strokeStyle = s.done ? 'rgba(150,220,200,.5)' : `rgba(255,236,160,${0.55 + 0.35 * Math.sin(beat() * 3)})`;
+    ctx.lineWidth = 3 * z; ctx.setLineDash([10 * z, 8 * z]); ctx.lineDashOffset = -beat() * 22;
     ctx.beginPath(); ctx.arc(0, 0, 40 * z, 0, 6.283); ctx.stroke();
     ctx.restore();
     if (!s.done) {
       for (let i = 0; i < 3; i += 1) {
-        const t = (clock * 0.8 + i / 3) % 1;
-        const px = sx + Math.cos(i * 2.1 + clock * 0.7) * 20 * z, py = sy - 10 * z - t * 46 * z;
+        const t = (beat() * 0.8 + i / 3) % 1;
+        const px = sx + Math.cos(i * 2.1 + beat() * 0.7) * 20 * z, py = sy - 10 * z - t * 46 * z;
         ctx.fillStyle = `rgba(255,244,190,${1 - t})`;
         ctx.save(); ctx.translate(px, py); ctx.rotate(0.785); ctx.fillRect(-2.2 * z, -2.2 * z, 4.4 * z, 4.4 * z); ctx.restore();
       }
     }
-    if (near || hover === s) label(s.name, sx, sy - 52 * z, s.done ? NAME_COLOR.spot : '#fff0b0', Math.max(13, 14 * z));
   }
 
   function drawGuide() {
@@ -438,11 +581,10 @@ export function createWorld(root, handlers) {
     ctx.save();
     ctx.setLineDash([3, 14]); ctx.lineCap = 'round';
     ctx.lineDashOffset = -clock * 40;
-    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,228,150,.85)';
-    ctx.shadowColor = 'rgba(255,200,80,.8)'; ctx.shadowBlur = 8;
     ctx.beginPath();
     pts.forEach((p, i) => { const [x, y] = toScreen(p[0], p[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-    ctx.stroke();
+    ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(255,200,80,.28)'; ctx.stroke();
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,228,150,.85)'; ctx.stroke();
     ctx.restore();
     const end = pts[pts.length - 1];
     const [ex, ey] = toScreen(end[0], end[1]);
@@ -452,24 +594,38 @@ export function createWorld(root, handlers) {
     ctx.restore();
   }
 
-  function drawBubble(b) {
-    const who = b.id === 'hero' ? hero : followers.find((f) => f.id === b.id) ?? actors.find((a) => a.id === b.id);
-    if (!who) return;
+  const person = (id) => (id === 'hero' ? hero : followers.find((f) => f.id === id) ?? actors.find((a) => a.id === id));
+  function onScreen(id) {
+    const who = person(id);
+    if (!who) return false;
     const [sx, sy] = toScreen(who.x, who.y);
-    const top = sy - who.h * view.zoom * depthScale(who.y) - 34;
+    return sx > 0 && sx < view.w && sy > 40 && sy - tall(who) * view.zoom * 0.6 < view.h;
+  }
+  function drawBubble(b) {
+    const who = person(b.id);
+    b.box = null;
+    if (!who || !onScreen(b.id)) return; // 人不在画面里，气泡贴边会像是旁人说的
+    const [sx, sy] = toScreen(who.x, who.y);
+    const H = tall(who) * view.zoom * depthScale(who.y), top = sy - H - (who.mark ? 44 : 14);
     const size = 14;
     ctx.font = `500 ${size}px ${FONT}`;
-    const maxW = Math.min(240, view.w * 0.6);
+    const maxW = Math.min(240, view.w * 0.6), full = ctx.measureText(b.text).width, cap = full > maxW ? full / Math.ceil(full / maxW) + size : maxW; // 折行时各行匀着分，不剩一两个字吊在下面
     const lines = []; let line = '';
-    for (const ch of b.text) { if (ctx.measureText(line + ch).width > maxW) { lines.push(line); line = ch; } else line += ch; }
+    for (const ch of b.text) { if (ctx.measureText(line + ch).width > cap && !'，。！？；：、……”）'.includes(ch)) { lines.push(line); line = ch; } else line += ch; }
     lines.push(line);
     const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 22, hgt = lines.length * (size + 5) + 14;
-    const x = Math.max(8, Math.min(view.w - w - 8, sx - w / 2)), y = Math.max(8, top - hgt);
+    // 头顶放不下（出画或被小地图、任务卡挡住）就挪到身侧，再不行挪到脚下
+    const seats = [[sx, top - hgt], [sx - w * 0.42, top - hgt], [sx + w * 0.42, top - hgt], [sx - w / 2 - H * 0.42, sy - H * 0.8], [sx + w / 2 + H * 0.42, sy - H * 0.8], [sx, sy + 34]];
+    const got = placeBox(seats, w, hgt, [...hudPanels(), [sx - H * 0.2, sy - H, sx + H * 0.2, sy - H * 0.55]], view, b.seat), [x, y] = got.box;
+    b.seat = got.index; b.box = got.box;
     const alpha = Math.min(1, b.t * 4, (b.life - b.t) * 3);
     ctx.save(); ctx.globalAlpha = Math.max(0, alpha);
     ctx.fillStyle = 'rgba(255,250,236,.96)'; ctx.strokeStyle = 'rgba(138,96,40,.9)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.roundRect(x, y, w, hgt, 10); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(sx - 7, y + hgt - 1); ctx.lineTo(sx, y + hgt + 9); ctx.lineTo(sx + 7, y + hgt - 1); ctx.closePath(); ctx.fill();
+    // 小尖角总指着说话的人
+    ctx.beginPath();
+    if (got.index < 3) { const t = Math.max(x + 16, Math.min(x + w - 16, sx)); ctx.moveTo(t - 7, y + hgt - 1); ctx.lineTo(Math.max(t - 12, Math.min(t + 12, sx)), y + hgt + 9); ctx.lineTo(t + 7, y + hgt - 1); } else if (got.index === 5) { ctx.moveTo(sx - 7, y + 1); ctx.lineTo(sx, y - 9); ctx.lineTo(sx + 7, y + 1); } else { const e = got.index === 3 ? x + w - 1 : x + 1, d = got.index === 3 ? 9 : -9; ctx.moveTo(e, y + 12); ctx.lineTo(e + d, y + 19); ctx.lineTo(e, y + 26); }
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#2b2118'; ctx.textAlign = 'left';
     lines.forEach((l, i) => ctx.fillText(l, x + 11, y + 12 + size * 0.85 + i * (size + 5)));
     ctx.restore();
@@ -478,7 +634,7 @@ export function createWorld(root, handlers) {
   function drawAmbient(dt) {
     const amb = AMBIENT[scene.id];
     const [r, g, b] = amb.color;
-    for (const m of motes) {
+    for (const m of calm.matches ? [] : motes) {
       m.p += dt;
       if (amb.kind === 'leaf') { m.y += dt * 0.035 * m.s; m.x += dt * 0.02 + Math.sin(m.p) * 0.0008; } else { m.y -= dt * (amb.kind === 'spark' ? 0.07 : 0.03) * m.s; m.x += Math.sin(m.p * 1.3) * 0.0009 + dt * 0.012; }
       if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); } if (m.y > 1.05) { m.y = -0.05; m.x = Math.random(); }
@@ -498,6 +654,16 @@ export function createWorld(root, handlers) {
     }
   }
 
+  // 界面卡片占住的地方（画布坐标），隔一阵量一次
+  function hudPanels() {
+    if (panelsAt < 0 || clock - panelsAt > 0.5) {
+      panelsAt = clock;
+      const o = canvas.getBoundingClientRect();
+      panels = [...root.querySelectorAll('.hud > *')].map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height).map((r) => [r.left - o.left - 4, r.top - o.top - 4, r.right - o.left + 4, r.bottom - o.top + 4]);
+    }
+    return panels;
+  }
+
   function render(dt) {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.fillStyle = '#2a2018'; ctx.fillRect(0, 0, view.w, view.h);
@@ -505,14 +671,17 @@ export function createWorld(root, handlers) {
     // 镜头缓跟
     const k = 1 - Math.exp(-dt * 6);
     // 宽屏右侧有人物卡与任务卡占着：镜头往右多看一截，让悟空偏左、前方的人不躲在卡片底下
-    view.cx += (hero.x + lead() - view.cx) * k; view.cy += (hero.y - 40 - view.cy) * k;
+    const tx = hero.x + lead(), ty = hero.y - 40, [nx, ny] = nudge(tx, ty), slow = 1 - Math.exp(-dt * 2.4);
+    shift[0] += (nx - shift[0]) * slow; shift[1] += (ny - shift[1]) * slow;
+    view.cx += (tx - shift[0] / view.zoom - view.cx) * k; view.cy += (ty - shift[1] / view.zoom - view.cy) * k;
     clampCamera();
     if (map) {
       const [x0, y0] = toMap(0, 0);
       const sw = view.w / view.zoom, sh = view.h / view.zoom;
-      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(map.canvas, x0 * PX_PER_UNIT, y0 * PX_PER_UNIT, sw * PX_PER_UNIT, sh * PX_PER_UNIT, 0, 0, view.w, view.h);
     }
+    const alive = map && !calm.matches;
+    if (alive) mapSpace(() => map.motion.draw(ctx, clock, sees));
     for (const p of portals) drawPortal(p);
     for (const s of spots) drawSpot(s);
     drawGuide();
@@ -523,40 +692,57 @@ export function createWorld(root, handlers) {
       ctx.fillStyle = `rgba(226,200,160,${0.4 * (1 - t)})`;
       ctx.beginPath(); ctx.ellipse(sx, sy - t * 6, (6 + t * 12) * view.zoom, (3 + t * 5) * view.zoom, 0, 0, 6.283); ctx.fill();
     }
-    const all = [hero, ...followers, ...actors].sort((a, b) => a.y - b.y);
-    const placed = [];
-    for (const a of all) placed.push([a, drawFigure(a, { dt, glow: hover === a ? 'rgba(255,236,150,.95)' : a.mark === '!' ? 'rgba(255,214,90,.55)' : null })]);
-    for (const [a, pos] of placed) drawNames(a, pos);
+    // 人与前景物按脚点、接地线排在一起：影子先铺在地上，再由远到近画
+    const all = [hero, ...followers, ...actors], placed = [];
+    for (const a of all) a.phase += dt * (a.moving ? (WALK_SHEETS[a.art] ? 9.5 : 11) : 1.8);
+    const frames = new Map(all.map((a) => [a, frameOf(a)]));
+    for (const a of all) drawShadow(a, frames.get(a));
+    for (const o of [...all, ...(map?.layers ?? [])].sort((a, b) => (a.base ?? a.y) - (b.base ?? b.y))) {
+      if (o.base != null) drawLayer(o, dt);
+      else placed.push([o, drawFigure(o, frames.get(o), { dt, glow: hover === o ? 'rgba(255,236,150,.95)' : o.mark === '!' ? 'rgba(255,214,90,.55)' : null })]);
+    }
+    if (alive) mapSpace(() => map.motion.drawSmoke(ctx, clock, sees));
+    // 脸、头顶的记号与界面卡片都不许被名字压住
+    const blocked = [...hudPanels()];
+    for (const [a, p] of placed) { blocked.push([p.sx - p.H * 0.17, p.top, p.sx + p.H * 0.17, p.top + p.H * 0.34]); if (a.mark) blocked.push([p.sx - 20, p.top - 42, p.sx + 20, p.top]); }
+    for (const [a, p] of placed.sort(([a], [b]) => (b === hero) - (a === hero))) drawNames(a, p, blocked);
+    // 地名连身子也让开
+    drawPlaceNames([...blocked, ...placed.map(([, p]) => [p.sx - p.H * 0.2, p.top, p.sx + p.H * 0.2, p.sy])]);
     drawAmbient(dt);
     bubbles = bubbles.filter((b) => (b.t += dt) < b.life);
     for (const b of bubbles) drawBubble(b);
   }
 
+  // 有人走动或镜头在跟时 60 帧，全场站定时 30 帧就够；高刷屏也不多画
+  const lively = () => route.length > 0 || keys.size > 0 || puffs.length > 0 || followers.some((f) => f.moving) || actors.some((a) => a.moving || a.appear < 1) || Math.hypot(view.cx - drawnAt[0], view.cy - drawnAt[1]) > 0.2;
+  let drawnAt = [0, 0];
   function tick(now) {
     if (!running) return;
+    if (scene && hero && now - last < (lively() ? 14 : 30)) { raf = requestAnimationFrame(tick); return; }
+    drawnAt = [view.cx, view.cy];
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now; clock += dt;
-    if (scene && hero) { stepHero(dt); stepActors(dt); render(dt); handlers.onFrame?.(); }
+    if (scene && hero) { stepHero(dt); stepActors(dt); render(dt); handlers.onFrame?.(dt); }
     raf = requestAnimationFrame(tick);
   }
 
   // ---------- 输入 ----------
   function pickAt(sx, sy) {
     // 人身连同脚下的头衔与名牌都算点中；游走的火妖再放宽一圈，免得点下去时它刚好挪开
-    const nameH = Math.max(13, 15 * Math.min(1.1, view.zoom + 0.1)) * 3;
+    const nameH = nameSize() * 2.6, onPlate = (o) => o.plate && sx > o.plate[0] - 6 && sx < o.plate[2] + 6 && sy > o.plate[1] - 6 && sy < o.plate[3] + 6;
     const hit = (a, loose = 1) => {
       const [ax, ay] = toScreen(a.x, a.y);
-      const hgt = a.h * view.zoom * depthScale(a.y);
-      return sx > ax - hgt * 0.34 * loose && sx < ax + hgt * 0.34 * loose && sy > ay - hgt - 26 && sy < ay + nameH + (loose - 1) * 30;
+      const hgt = tall(a) * view.zoom * depthScale(a.y), half = Math.max(26, hgt * 0.36) * loose;
+      return onPlate(a) || sx > ax - half && sx < ax + half && sy > ay - hgt - 26 && sy < ay + nameH + (loose - 1) * 30;
     };
     const figures = [...actors].sort((a, b) => b.y - a.y);
     for (const a of figures) if (hit(a)) return { type: 'actor', ref: a };
     for (const a of figures) if (a.wander && hit(a, 1.7)) return { type: 'actor', ref: a };
     // 点在游走火妖身边的空地上（约一身位内），也当是点它
     const [mx, my] = toMap(sx, sy);
-    for (const a of figures) if (a.wander && Math.hypot(mx - a.x, (my - (a.y - a.h * 0.4)) * 0.8) < 120) return { type: 'actor', ref: a };
-    for (const p of portals) { const [px, py] = toScreen(p.x, p.y); if (Math.hypot(sx - px, (sy - py) * 2) < 70 * view.zoom || (Math.abs(sx - px) < 90 && sy < py - 30 * view.zoom && sy > py - 66 * view.zoom)) return { type: 'portal', ref: p }; }
-    for (const s of spots) { const [px, py] = toScreen(s.x, s.y); if (Math.hypot(sx - px, (sy - py) * 1.6) < 52 * view.zoom) return { type: 'spot', ref: s }; }
+    for (const a of figures) if (a.wander && Math.hypot(mx - a.x, (my - (a.y - tall(a) * 0.4)) * 0.8) < 120) return { type: 'actor', ref: a };
+    for (const p of portals) { const [px, py] = toScreen(p.x, p.y); if (onPlate(p) || Math.hypot(sx - px, (sy - py) * 2) < 70 * view.zoom) return { type: 'portal', ref: p }; }
+    for (const s of spots) { const [px, py] = toScreen(s.x, s.y); if (Math.hypot(sx - px, (sy - py) * 1.6) < 52 * view.zoom || onPlate(s)) return { type: 'spot', ref: s }; }
     return null;
   }
 
@@ -577,7 +763,9 @@ export function createWorld(root, handlers) {
     if (!scene) return;
     const rect = canvas.getBoundingClientRect();
     const hit = inputLocked ? null : pickAt(e.clientX - rect.left, e.clientY - rect.top);
-    hover = hit?.ref ?? null;
+    // 徒弟不能点，指到了只报个名字
+    const pal = hit || inputLocked ? null : [...followers].sort((a, b) => b.y - a.y).find((f) => { const [fx, fy] = toScreen(f.x, f.y), H = tall(f) * view.zoom * depthScale(f.y), px = e.clientX - rect.left, py = e.clientY - rect.top; return Math.abs(px - fx) < H * 0.32 && py > fy - H && py < fy + 6; });
+    hover = hit?.ref ?? pal ?? null;
     canvas.style.cursor = hit ? 'pointer' : 'default';
   }
   const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
@@ -595,7 +783,8 @@ export function createWorld(root, handlers) {
   resize();
 
   return {
-    enter, setActors, setPortals, setSpots, walkTo, approach, chase, stop,
+    enter, setActors, setPortals, setSpots, walkTo, goTo, approach, chase, stop, onScreen,
+    send(id, x, y) { const a = person(id); if (a) a.path = nav.path([a.x, a.y], [x, y]); },
     get sceneId() { return scene?.id ?? null; },
     get moving() { return route.length > 0; },
     position: () => [Math.round(hero.x), Math.round(hero.y)],
@@ -629,7 +818,10 @@ export function createWorld(root, handlers) {
     probe: () => ({
       scene: scene?.id ?? null, x: hero ? Math.round(hero.x) : null, y: hero ? Math.round(hero.y) : null, moving: route.length > 0, mapReady: !!map,
       // 场上各人此刻在画面里的位置（身体中段），供「点场上的人」定位
-      actors: scene ? actors.map((a) => { const [sx, sy] = toScreen(a.x, a.y); return { id: a.id, mark: a.mark ?? null, sx: Math.round(sx), sy: Math.round(sy - a.h * view.zoom * 0.45) }; }) : [],
+      actors: scene ? actors.map((a) => { const [sx, sy] = toScreen(a.x, a.y); return { id: a.id, mark: a.mark ?? null, sx: Math.round(sx), sy: Math.round(sy - tall(a) * view.zoom * 0.45), plate: a.plate?.map(Math.round) ?? null }; }) : [],
+      portals: scene ? portals.map((p) => { const [sx, sy] = toScreen(p.x, p.y); return { to: p.to, sx: Math.round(sx), sy: Math.round(sy), plate: p.plate?.map(Math.round) ?? null }; }) : [],
+      bubbles: bubbles.map((b) => ({ id: b.id, box: b.box?.map(Math.round) ?? null })),
+      spots: scene ? spots.map((s) => { const [sx, sy] = toScreen(s.x, s.y); return { id: s.id, name: s.name, done: s.done, sx: Math.round(sx), sy: Math.round(sy) }; }) : [],
     }),
     screenOf: (x, y) => toScreen(x, y),
   };
