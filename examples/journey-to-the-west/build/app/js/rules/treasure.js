@@ -5,9 +5,9 @@ import { createRNG } from '../core/rng.js';
 import { ITEMS } from '../data/combat.js';
 
 export const GUIDES = {
-  wukong: { key: 'wukong', name: '悟空探路', perk: '火眼金睛', desc: '深层标出两处妖穴' },
-  bajie: { key: 'bajie', name: '八戒探路', perk: '九齿钉耙', desc: '每层首掘连开邻格' },
-  sha: { key: 'sha', name: '沙僧探路', perk: '稳守行囊', desc: '挡下首次妖气反扑' },
+  wukong: { key: 'wukong', name: '悟空探路', perk: '火眼金睛', desc: '深处能认出两处妖穴' },
+  bajie: { key: 'bajie', name: '八戒探路', perk: '九齿钉耙', desc: '每层头一块，连带翻开旁边' },
+  sha: { key: 'sha', name: '沙僧探路', perk: '稳守行囊', desc: '头一回惊出妖气，他挡下' },
 };
 
 export const HUNT = { outerDigs: 3, deepDigs: 2, maxThreat: 4, deepEntryThreat: 1, safeItem: 'bihuofu', deepItem: 'dahuandan' };
@@ -21,12 +21,12 @@ const OUTER = [
   { kind: 'vein', element: '木', name: '盘根连脉' },
   { kind: 'vein', element: '木', name: '藤纹连脉' },
   { kind: 'trap', element: '火', threat: 2, name: '余火妖穴' },
-  { kind: 'empty', element: '土', name: '旧炉空腔' },
+  { kind: 'empty', element: '土', name: '旧砖空腔' },
 ];
 const DEEP = [
   { kind: 'supply', element: '火', reward: { falidan: 1 }, name: '火候丹匣' },
   { kind: 'supply', element: '土', reward: { wubaodan: 1 }, name: '五宝丹匣' },
-  { kind: 'relic', element: '金', relics: 2, name: '炉砖铭简' },
+  { kind: 'relic', element: '金', relics: 2, name: '巨砖铭简' },
   { kind: 'vein', element: '木', name: '地根暗脉' },
   { kind: 'trap', element: '火', threat: 2, name: '伏火妖窟' },
   { kind: 'trap', element: '金', threat: 2, name: '赤金妖窟' },

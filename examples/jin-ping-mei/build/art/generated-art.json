@@ -1,8 +1,8 @@
 {
  "schemaVersion": 3,
- "generatedAt": "2026-11-14",
+ "generatedAt": "2026-12-22",
  "toolVersion": "Codex built-in image_gen",
- "usage": "《金瓶梅·风月总账》90 张运行图：2026-08 二维新国风重塑（含人物标准像）留用 38 张，2026-10-02 galgame 改造新增 40 张，2026-11-14 界面重建新增 12 张（五扇院门、帘幕、章节卡底图各由图像生成，五张人物小像由已有立绘裁出）；2026-11-14 盲玩修复第 2 轮再新增 4 张（正堂夜景、灶房夜景、暮色晚饭 CG、月娘对镜卸簪 CG）；2026-11-14 盲玩修复第 5 轮重画 4 张（月娘、瓶儿良缘夜成人 CG 各 2 张，与正文统一发式与门窗）",
+ "usage": "《金瓶梅·风月总账》90 张运行图：2026-08 二维新国风重塑（含人物标准像）留用 38 张，2026-10-02 galgame 改造新增 40 张，2026-11-14 界面重建新增 12 张（五扇院门、帘幕、章节卡底图各由图像生成，五张人物小像由已有立绘裁出）；2026-11-14 盲玩修复第 2 轮再新增 4 张（正堂夜景、灶房夜景、暮色晚饭 CG、月娘对镜卸簪 CG）；2026-11-14 盲玩修复第 5 轮重画 4 张（月娘、瓶儿良缘夜成人 CG 各 2 张，与正文统一发式与门窗）；2026-12-22 画面表现改造新增 7 张生成图（裁成夜院四幅、雨廊、灯笼三件、册页绫与纸共 10 件），撤下五张院门竖幅；2026-12-22 图文对位再新增 8 张背景（其中 hall_rain 是 hall_night 本地去掉月亮）、10 张场景 CG，重画 4 张 CG，另在催账那张上补了契上的字与手里的绳圈；2026-12-22 收尾再新增 2 张背景（白天的卧房由 chamber 重画、灶房后的存米小屋）、4 张场景 CG，重画 hall_rain，催账那张去掉左侧小厮腕上的绳，kitchen_night 本地去掉灯上的玻璃罩；2026-12-22 盲玩返工新增 4 张场景 CG，重画头彩金簪那张群像，瓶儿与雪娥各多一套手势的立绘（6 张差分由已有立绘贴手得到）",
  "reason": "旧棕黑 CG 偏暗，古画册页偏陈旧，真人古装偏写实，现代时装样张又太脱离古意；最终选定完整晚明陈设下的成熟唯美二维叙事游戏插画。",
  "externalStyleResearch": {
   "source": "https://github.com/freestylefly/awesome-gpt-image-2",
@@ -76,7 +76,7 @@
    "promptSummary": "春日高机位宅院和明亮门槛催账；压力由契纸、人物姿态和受阻门槛表达。",
    "assets": [
     [
-     "app/assets/scene/gate_collector.webp",
+     "app/assets/scene/gate_collector-v2.webp",
      "codex-imagegen:exec-a7b0d1b1-e316-41b6-ad57-86d009bfbada.png"
     ]
    ]
@@ -136,11 +136,11 @@
      "codex-imagegen:exec-32d97fcc-b83b-41f4-8bae-d8e5bf286910.png"
     ],
     [
-     "app/assets/cg/group/public_day10.webp",
+     "app/assets/cg/group/public_day10-v2.webp",
      "codex-imagegen:exec-60f375a8-ae0f-426d-9de2-fdbda4649142.png"
     ],
     [
-     "app/assets/cg/group/inner_court_alliance.webp",
+     "app/assets/cg/group/inner_court_alliance-v2.webp",
      "codex-imagegen:exec-7651ef0d-f27b-4ed1-86f7-7aaa5d049f99.png"
     ],
     [
@@ -166,7 +166,7 @@
      "codex-imagegen:exec-a0bb4acc-0a64-444d-9c5a-30b2d0fad595.png"
     ],
     [
-     "app/assets/cg/joint/yue_meng.webp",
+     "app/assets/cg/joint/yue_meng-v2.webp",
      "codex-imagegen:exec-02c5f590-a171-4fa0-8a79-b0324079a512.png"
     ],
     [
@@ -215,7 +215,7 @@
      "codex-imagegen:exec-a84bb537-8fc2-4844-9d40-f6552b28fb4c.png"
     ],
     [
-     "app/assets/cg/milestone/pan.webp",
+     "app/assets/cg/milestone/pan-v2.webp",
      "codex-imagegen:exec-debb4c41-2c4e-41b8-8eff-3e1a272184ec.png"
     ],
     [
@@ -223,7 +223,7 @@
      "codex-imagegen:exec-43cace36-0bee-41d1-aa84-798882ad6d49.png"
     ],
     [
-     "app/assets/cg/milestone/meng.webp",
+     "app/assets/cg/milestone/meng-v2.webp",
      "codex-imagegen:exec-3adba92b-e8cf-4103-adf7-ac81026dbf41.png"
     ],
     [
@@ -250,24 +250,24 @@
     "app/assets/sprite/pan/sad.webp",
     "app/assets/sprite/pan/blush.webp",
     "app/assets/sprite/pan/surprised.webp",
-    "app/assets/sprite/pinger/neutral.webp",
-    "app/assets/sprite/pinger/smile.webp",
-    "app/assets/sprite/pinger/angry.webp",
-    "app/assets/sprite/pinger/sad.webp",
-    "app/assets/sprite/pinger/blush.webp",
-    "app/assets/sprite/pinger/surprised.webp",
+    "app/assets/sprite/pinger-v2/neutral.webp",
+    "app/assets/sprite/pinger-v2/smile.webp",
+    "app/assets/sprite/pinger-v2/angry.webp",
+    "app/assets/sprite/pinger-v2/sad.webp",
+    "app/assets/sprite/pinger-v2/blush.webp",
+    "app/assets/sprite/pinger-v2/surprised.webp",
     "app/assets/sprite/meng/neutral.webp",
     "app/assets/sprite/meng/smile.webp",
     "app/assets/sprite/meng/angry.webp",
     "app/assets/sprite/meng/sad.webp",
     "app/assets/sprite/meng/blush.webp",
     "app/assets/sprite/meng/surprised.webp",
-    "app/assets/sprite/xuee/neutral.webp",
-    "app/assets/sprite/xuee/smile.webp",
-    "app/assets/sprite/xuee/angry.webp",
-    "app/assets/sprite/xuee/sad.webp",
-    "app/assets/sprite/xuee/blush.webp",
-    "app/assets/sprite/xuee/surprised.webp",
+    "app/assets/sprite/xuee-v2/neutral.webp",
+    "app/assets/sprite/xuee-v2/smile.webp",
+    "app/assets/sprite/xuee-v2/angry.webp",
+    "app/assets/sprite/xuee-v2/sad.webp",
+    "app/assets/sprite/xuee-v2/blush.webp",
+    "app/assets/sprite/xuee-v2/surprised.webp",
     "app/assets/bg/hall.webp",
     "app/assets/bg/garden.webp",
     "app/assets/bg/chamber.webp",
@@ -297,11 +297,6 @@
     "common": "同一画风与用色：二维新国风动画插画，晚明江南宅院，月夜蓝紫天光配门窗内暖黄灯光；不出现人物、文字、匾额题字、印章或水印。"
    },
    "assets": [
-    "app/assets/ui/door_yue.webp",
-    "app/assets/ui/door_pan.webp",
-    "app/assets/ui/door_pinger.webp",
-    "app/assets/ui/door_meng.webp",
-    "app/assets/ui/door_xuee.webp",
     "app/assets/ui/curtain.webp",
     "app/assets/ui/chapter.webp"
    ],
@@ -316,7 +311,8 @@
      "app/assets/ui/face_xuee.webp"
     ]
    },
-   "postProcessing": "院门 cwebp -q 80 缩到 640×960；帘幕与章节卡 cwebp -q 82/84 保持 1672×941；小像 cwebp -q 84。"
+   "postProcessing": "院门 cwebp -q 80 缩到 640×960；帘幕与章节卡 cwebp -q 82/84 保持 1672×941；小像 cwebp -q 84。",
+   "retiredNote": "五扇院门的竖幅图已在 2026-12-22 由一座夜院取代并移出仓库；提示词留着，gate.webp 当时以它为画风参考。"
   },
   {
    "date": "2026-11-14",
@@ -343,8 +339,8 @@
    },
    "assets": [
     "app/assets/bg/garden_night.webp",
-    "app/assets/cut/k_fair.mp4",
-    "app/assets/cut/k_xuee.mp4"
+    "app/assets/cut/k_fair-v2.mp4",
+    "app/assets/cut/k_xuee-v2.mp4"
    ],
    "postProcessing": "garden_night：cwebp -q 84，保持 1672×941（舞台按铺满裁切显示，与 garden 的 3:2 原图同样处理）。两张关键帧缩放裁切到 1280×720，替换对应镜头的画面，原音轨原样复制，片长与字幕时间点不变（ffmpeg + libx264 CRF 30）。"
   },
@@ -360,7 +356,7 @@
    },
    "assets": [
     "app/assets/bg/hall_night.webp",
-    "app/assets/bg/kitchen_night.webp",
+    "app/assets/bg/kitchen_night-v2.webp",
     "app/assets/cg/group/dinner_dusk.webp",
     "app/assets/cg/yue/unpin.webp"
    ],
@@ -383,12 +379,156 @@
     "app/assets/cg/pinger/explicit.webp"
    ],
    "postProcessing": "四张 cwebp -q 84 -m 6 -metadata none，保持 1672×941（与 unpin.webp 同尺寸）。覆盖原文件，路径不变；原 image_gen 输出 PNG 留在工具缓存，不入仓库。registry 里 yue_moon、yue_unpin、yue_h1、yue_h2 登记 undressed: true，yue_h1 改名「月娘 · 捻灯」。"
+  },
+  {
+   "date": "2026-12-22",
+   "tool": "codex exec 内置 image_gen（掌灯那两张以熄灯那两张为参考，逐处对齐）",
+   "purpose": "画面表现第二轮：分岔夜由五张门卡改成一座夜院（横竖各一幅，熄灯、掌灯各一张），护灯由线描灯笼改成画出来的雨廊与手里的灯，菜单册页有了绫面与磁青纸。全部是无人的场景与器物。共生成 7 张，裁成 10 件。",
+   "prompts": {
+    "court_wide": "晚明大宅的一座夜院，平视、左右对称地围着五扇门：左前是小角门配一树桃花，左后是紫藤下的厢房门，正中是石阶上的正房格扇门，右后是翠竹旁的厢房门，右前是码着柴与蒸笼的灶房门；每扇门旁挂一盏没点的灯笼，湿石板映着月色，五扇门都关着、都看得清轮廓；无人、无字。",
+    "court_wide_lit": "以 court_wide 为唯一参考，构图与每件东西的位置一丝不动：五盏灯笼都点着，格窗透出暖黄，五扇门向里敞开、看得见灯下的屋内，灯光落在门前的石板上；无人、无字。",
+    "court_tall": "同一座夜院的竖幅：一条石径自下而上折过五扇门，近大远小，左右交错；灯笼都没点，月在右上；每扇门对侧留出暗处给界面文字；无人、无字。",
+    "court_tall_lit": "以 court_tall 为唯一参考，构图一丝不动，五盏灯都点着、五扇门向里敞开；无人、无字。",
+    "corridor": "雨夜的朱漆回廊，第一人称向里望，左侧栏杆外是雨、桃花与远处屋脊，右侧是格窗，地板湿亮，廊子尽头一扇暗着的门；无人、无灯、无字。",
+    "lamp／lamp_pole／lamp_sleeve": "纯绿底上分开摆放的三件器物：一盏圆纸灯笼（竹骨、铜圈、湿痕），一根挑灯的竹竿，一幅深青织金缠枝纹的衣袖（只有布、没有手）；边缘干净，便于抠图。",
+    "album_silk／album_paper": "左右两块平铺的材质：左为靛蓝缠枝牡丹暗花绫，右为磁青纸，零星金箔，右下角一枝很淡的墨色折枝桃花；正面平光、无字。"
+   },
+   "assets": [
+    "app/assets/ui/court_wide.webp",
+    "app/assets/ui/court_wide_lit.webp",
+    "app/assets/ui/court_tall.webp",
+    "app/assets/ui/court_tall_lit.webp",
+    "app/assets/ui/corridor.webp",
+    "app/assets/ui/lamp.webp",
+    "app/assets/ui/lamp_pole.webp",
+    "app/assets/ui/lamp_sleeve.webp",
+    "app/assets/ui/album_silk.webp",
+    "app/assets/ui/album_paper.webp"
+   ],
+   "derived": {
+    "app/assets/ui/ink_edge.webp": "文本框上缘的墨边，由 make_surfaces.py 用分形噪声算出来，没有原图",
+    "app/assets/fg/": "同日第一轮：五张虚焦前景，由 make_foreground.py 从已有全年龄图里裁出，没有新生成"
+   },
+   "retired": [
+    "app/assets/ui/door_yue.webp",
+    "app/assets/ui/door_pan.webp",
+    "app/assets/ui/door_pinger.webp",
+    "app/assets/ui/door_meng.webp",
+    "app/assets/ui/door_xuee.webp"
+   ],
+   "postProcessing": "python3 make_surfaces.py <原图目录>：场景缩到 1672×941／941×1672 存 WebP；三件器物按绿底抠出、去绿边、裁紧；门缝、灯位与地界量在 js/story/plates.js。"
+  },
+  {
+   "date": "2026-12-22",
+   "tool": "codex exec 内置 image_gen（以已有立绘、CG 与背景为身份、场景与画风参考）；契上的字用 PIL 以楷体排印后透视贴合",
+   "purpose": "图文对位：雨夜各场借了有月亮的花园与卧房，金莲夜里交出旧诗稿配的是大白天、有旁人的画，玉楼西厢、金莲角门里的屋子、绸缎铺、银楼没有自己的背景，入夏仍是一院桃花，灶上口角与薛嫂上门对着空屋说话，荷亭宴席上没有酒菜，两人对契对的是名帖。人物一律明确成年、着装完整，全年龄。",
+   "prompts": {
+    "garden_rain／chamber_rain／court_summer": "分别以 garden_night、chamber、court_night 为参考，布局、机位与器物不变：前两张只改成雨夜，乌云、密雨、湿石板，没有月亮与流萤；第三张只改成入夏月夜，花谢叶满，盆荷与绿荫。无人、无字。",
+    "pan_room／west_room": "金莲花园角门里的小屋：简素、窗下妆台一面圆铜镜一盏油灯，墙上一把琵琶，槅扇外是月洞门。玉楼的西厢：左侧门上一根门闩，圆桌上酒壶两只杯，月琴靠在椅边，圆窗外有月。无人、无字。",
+    "silk_shop／jewel_shop": "白天的绸缎铺与银楼内景，与药铺街面同一座城：前者一柜绸缎、柜上摊开一匹藕荷色；后者一排簪钗匣、戥子、银壶。无人、无字。",
+    "pan_rain／pan_rain_in": "金莲站在角门檐下等雨停，发半湿，抱着臂，团扇垂着；进屋后灯下披一条布巾，湿发散着，窗纸外是雨。只有她一人。",
+    "pan_window／pan_pin／pan_unpin": "金莲夜里在窗下妆台卸妆，发间只留一支金簪；抬手扶着席上那支金簪笑；同 pan_window 一图、发间金簪没了，桌沿一支旧银簪。油灯是明式灯盏，无玻璃罩。",
+    "pan_mid（重画）": "金莲夜里坐在床沿，灯下递过来一张磨旧的诗稿，团扇挡在身侧，眼睛看着别处。只有她一人。",
+    "meng_lute／meng_wine／meng_broker": "玉楼在西厢灯下弹月琴；斟一杯七分满的酒，月琴靠在椅上；白天正堂里薛嫂举着名帖笑、应伯爵拍着桌子笑、玉楼坐在中间用茶盏挡着嘴。",
+    "meng_mid（重画）": "以原图为唯一参考，构图与每张名帖不变，只改成夜里。",
+    "kitchen_maid／shop_boy": "清早灶台前，二十岁上下的丫鬟春梅叉腰与雪娥争吵；药铺柜台前青年小厮玳安弯腰催请。",
+    "qingming（重画）": "清明荷亭的宴席：一桌酒菜、一只见了底的大盘，五位成年女子笑谈添菜，应伯爵红着脸举杯站在旁边，远处另有客席。",
+    "goods（重画）": "月娘与玉楼对坐，桌上摊着一张旧契，两人的手指一前一后点在同一行。",
+    "gate（局部改）": "以原图局部为参考：跟来的伙计背在身后的手松松攥着一盘麻绳，手腕不捆；契上的字右起竖写，契尾一行小而淡：胡椒一宗花子虚生前已折。"
+   },
+   "assets": [
+    "app/assets/bg/garden_rain.webp",
+    "app/assets/bg/chamber_rain.webp",
+    "app/assets/bg/court_summer.webp",
+    "app/assets/bg/hall_rain.webp",
+    "app/assets/bg/pan_room.webp",
+    "app/assets/bg/west_room.webp",
+    "app/assets/bg/silk_shop.webp",
+    "app/assets/bg/jewel_shop.webp",
+    "app/assets/cg/scene/shop_boy.webp",
+    "app/assets/cg/scene/kitchen_maid.webp",
+    "app/assets/cg/scene/pan_rain.webp",
+    "app/assets/cg/scene/pan_rain_in.webp",
+    "app/assets/cg/scene/pan_window.webp",
+    "app/assets/cg/scene/pan_pin.webp",
+    "app/assets/cg/scene/pan_unpin.webp",
+    "app/assets/cg/scene/meng_lute.webp",
+    "app/assets/cg/scene/meng_wine.webp",
+    "app/assets/cg/scene/meng_broker.webp",
+    "app/assets/cg/milestone/pan-v2.webp",
+    "app/assets/cg/milestone/meng-v2.webp",
+    "app/assets/cg/group/public_day10-v2.webp",
+    "app/assets/cg/joint/yue_meng-v2.webp",
+    "app/assets/scene/gate_collector-v2.webp"
+   ],
+   "postProcessing": "统一 1672×941，webp q84（gate q90）。pan_room、pan_window、pan_pin、pan_mid、meng_mid 首版的灯带玻璃罩，以首版为参考各改一次成明式灯盏。kitchen_maid、meng_broker、qingming 首版的春梅、薛嫂、应伯爵与过场里的长相不同，各以过场抽帧为身份参考再改一次。hall_rain：首版由 PIL 补掉 hall_night 门外的月亮，窗外还留着一团淡光，收尾时重画，见后一批。"
+  },
+  {
+   "date": "2026-12-22",
+   "tool": "codex exec 内置 image_gen（以已有背景、立绘与 CG 为场景、身份与画风参考），共 8 次；玻璃罩与残留烛焰用 PIL 与 numpy 本地去掉",
+   "purpose": "月娘、瓶儿、雪娥三条线逐句对位：月娘回头时头发还散着、手里攥着愿文；瓶儿的屋子白天也是夜里的烛光；搭葡萄架没有架子；缝香囊手里拿的是钥匙；雪娥端碗时画面没有碗、小屋借了灶房。人物一律明确成年、着装完整，全年龄。",
+   "prompts": {
+    "chamber_day": "以 chamber 为参考，布局、机位与器物不变，只改成白天：窗外日光，灯烛都熄。无人、无字。",
+    "storeroom": "灶房后头存米的小屋，夜里：米袋、陶瓮、竹匾，一张小桌一盏油灯，一把椅子，半开的门外是灶房。无人、无字。",
+    "yue_turn": "月下香案前，月娘散着长发回过头，手里攥着一张黄纸，脸微红。只有她一人。",
+    "pinger_trellis": "白天的花园墙边，瓶儿挽着袖子扶住竹竿笑，新搭的竹架有些歪，地上一盘绳、两棵葡萄苗。只有她一人。",
+    "pinger_sachet": "雨夜窗下，瓶儿捏着针，手里一只青缎香囊，绣了半枝桃花；窗外是雨和芭蕉。只有她一人。",
+    "xuee_bowl": "天没亮的灶房，雪娥坐在灶边捧着一碗热粥，灶台上另有一碗。只有她一人。",
+    "hall_rain（重画）": "以 hall_night 为参考，布局与器物不变，只改门窗外：密雨、乌云、湿石板，没有月亮也没有月光。",
+    "gate_collector（局部改）": "最左侧小厮两手垂在身前，腕上与手里都没有绳；其余不变。"
+   },
+   "assets": [
+    "app/assets/bg/chamber_day.webp",
+    "app/assets/bg/storeroom.webp",
+    "app/assets/cg/scene/yue_turn.webp",
+    "app/assets/cg/scene/pinger_trellis.webp",
+    "app/assets/cg/scene/pinger_sachet.webp",
+    "app/assets/cg/scene/xuee_bowl.webp",
+    "app/assets/bg/hall_rain.webp",
+    "app/assets/scene/gate_collector-v2.webp",
+    "app/assets/bg/kitchen_night-v2.webp"
+   ],
+   "postProcessing": "新图 webp q85。chamber_day 残留的烛焰、storeroom 与 xuee_bowl 及 kitchen_night 灯上的玻璃罩在本地补成墙面，火苗与光晕按原画保留。"
+  },
+  {
+   "date": "2026-12-22",
+   "tool": "codex exec 内置 image_gen（以已有立绘与 CG 为身份、场景与画风参考），共 6 次；其余为 PIL 与 numpy 本地合成",
+   "purpose": "盲玩后的图文返工：席上冷场时画面还在大笑，赏簪时没人看过来也没有簪子；瓶儿从头到尾捧着钥匙，雪娥整章叉着腰；放回钥匙、教架柴、早市还价三处只有文字没有画面。人物一律明确成年、着装完整，全年龄。",
+   "prompts": {
+    "qingming_hush": "荷亭宴席忽然静下来：应伯爵举杯凑到瓶儿跟前，瓶儿低头、手里的杯子歪了，其余四人停筷看着。五人与应伯爵各一次。",
+    "inner_court_alliance（重画）": "荷亭日头偏西，月娘双手托红漆盘，盘里一支金簪，五人都看向镜头。",
+    "pinger_key": "灯下近景，一只男人的手把瓶儿的手指合拢，她掌心里是一把小铜钥匙，她低着头。",
+    "xuee_fire": "夜里灶口前，雪娥蹲着架柴，回头笑，火光映脸。只有她一人。",
+    "xuee_market": "天没亮的早市，雪娥臂上挎着满篮菜，伸两根指头还价，豆腐摊的老板娘摊手叫苦。",
+    "姿态图": "瓶儿双手捏一块素帕、雪娥两臂自然垂下，各一个半身，纯色底，供抠手用。"
+   },
+   "assets": [
+    "app/assets/cg/scene/qingming_hush.webp",
+    "app/assets/cg/group/inner_court_alliance-v2.webp",
+    "app/assets/cg/scene/pinger_key.webp",
+    "app/assets/cg/scene/xuee_fire.webp",
+    "app/assets/cg/scene/xuee_market.webp",
+    "app/assets/sprite/pinger-v2/neutral.webp",
+    "app/assets/sprite/pinger-v2/smile.webp",
+    "app/assets/sprite/pinger-v2/angry.webp",
+    "app/assets/sprite/pinger-v2/sad.webp",
+    "app/assets/sprite/pinger-v2/blush.webp",
+    "app/assets/sprite/pinger-v2/surprised.webp",
+    "app/assets/sprite/xuee-v2/neutral.webp",
+    "app/assets/sprite/xuee-v2/smile.webp",
+    "app/assets/sprite/xuee-v2/angry.webp",
+    "app/assets/sprite/xuee-v2/sad.webp",
+    "app/assets/sprite/xuee-v2/blush.webp",
+    "app/assets/sprite/xuee-v2/surprised.webp"
+   ],
+   "moved": "原来的持钥、叉腰立绘逐字节移到 sprite/pinger-v2/key/ 与 sprite/xuee-v2/akimbo/；默认目录换成新手势，脸、发与衣身仍是原像素。",
+   "postProcessing": "CG 缩到 1672×941、webp q85；qingming_hush 衣襟上过深的酒渍在本地减淡。手与帕子由姿态图抠出后贴回原立绘，接缝羽化、去色边，六张差分用同一块补丁。"
   }
  ],
  "postProcessing": {
   "command": "cwebp -q 88 -m 6 -metadata none",
-  "assetCount": 90,
-  "totalBytes": 19663982,
+  "assetCount": 141,
+  "totalBytes": 32155146,
   "intermediatePolicy": "image_gen 原始 PNG 留在工具缓存，不复制进仓库；运行目录只保留本账目所列 WebP。",
   "reproducible": false
  },

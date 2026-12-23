@@ -12,7 +12,7 @@ const MAIN_ICONS = [
 const DRAWER_ICONS = [
   ['quest', '任务', 'quest'],
   ['formation', '阵型', 'formation'],
-  ['journal', '纪闻', 'quest'],
+  ['journal', '纪闻', 'journal'],
   ['settings', '设置', 'settings'],
 ];
 

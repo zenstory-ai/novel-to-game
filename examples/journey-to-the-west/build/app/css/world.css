@@ -66,34 +66,47 @@
 }
 
 /* ---------- 标题 ---------- */
-.title { background: #1a120c; }
-.title-art { position: absolute; inset: -2%; background: center / cover no-repeat; animation: title-drift 30s ease-in-out infinite alternate; }
-.title-veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 12, 6, 0.62), rgba(20, 12, 6, 0.1) 46%, rgba(20, 12, 6, 0) 70%), linear-gradient(0deg, rgba(20, 12, 6, 0.6), rgba(20, 12, 6, 0) 34%); }
-.title-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.title-main { position: absolute; left: clamp(20px, 7vw, 120px); top: 50%; transform: translateY(-54%); display: grid; gap: 14px; justify-items: start; max-width: min(520px, 88vw); }
-.title-main .from { font-size: clamp(14px, 1.5vw, 18px); letter-spacing: 0.5em; color: #f3d994; text-shadow: 0 1px 4px #000; padding-left: 4px; }
-.title-main h1 { margin: 0; font-family: var(--kai); font-weight: 900; font-size: clamp(54px, 8.6vw, 124px); line-height: 1.08; letter-spacing: 0.06em; color: #fff6e0; text-shadow: 0 3px 0 #7a2318, 0 6px 0 rgba(60, 14, 8, 0.6), 0 0 44px rgba(255, 140, 50, 0.65); }
-.title-main h1 em { font-style: normal; color: #ffd45c; }
-.title-main .title-sub { display: flex; align-items: center; gap: 12px; font-size: clamp(14px, 1.6vw, 19px); letter-spacing: 0.24em; color: #fbeed2; text-shadow: 0 1px 4px #000; }
-.title-main .title-sub::before, .title-main .title-sub::after { content: ""; width: 34px; height: 1px; background: #f3d994; }
-.title-menu { display: grid; gap: 12px; margin-top: 18px; width: min(300px, 78vw); }
-.title-menu .btn { min-height: 54px; font-size: 21px; letter-spacing: 0.26em; font-family: var(--kai); }
-.title-menu .btn.ghost { min-height: 46px; font-size: 17px; background: rgba(30, 20, 12, 0.7); color: #f6ead2; border-color: rgba(243, 217, 148, 0.7); box-shadow: none; backdrop-filter: blur(3px); }
-.title-menu .btn.ghost:hover { background: rgba(60, 38, 20, 0.85); }
-.title-foot { position: absolute; left: 0; right: 0; bottom: calc(12px + var(--safe-b)); text-align: center; font-size: 12.5px; letter-spacing: 0.12em; color: rgba(246, 234, 210, 0.75); text-shadow: 0 1px 3px #000; padding: 0 12px; }
+.title { background: #e9c79c; }
+.title-art, .title-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.title-art { background: center 36% / cover no-repeat; }
+.title-scene { display: block; opacity: 0; }
+.title.painted .title-scene { opacity: 1; }
+.title.painted .title-art { visibility: hidden; }
+/* 题字落在天上的留白处；白气衬在墨下，山色不蒙灰 */
+.title-main { position: absolute; left: clamp(18px, 4.4vw, 84px); top: clamp(12px, 3.6vh, 44px); width: min(34vw, 58vh, 600px); display: grid; justify-items: start; transition: opacity 0.45s; }
+.title-main::before { content: ""; position: absolute; inset: -22% -18% -8% -26%; background: radial-gradient(closest-side, rgba(255, 246, 226, 0.86), rgba(255, 243, 218, 0.5) 55%, rgba(255, 243, 218, 0)); pointer-events: none; }
+.title-main > * { position: relative; }
+.title-main h1 { margin: 0; display: grid; width: 100%; }
+.title-main h1 img { display: block; width: 100%; height: auto; }
+.title-main h1 .part { width: 78%; margin: 1.5% 0 0 1%; }
+.title-from { margin: 0.5em 0 0 0.3em; font-family: var(--kai); font-size: clamp(14px, 1.25vw, 19px); letter-spacing: 0.3em; color: #5a2c1e; }
+.title-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: clamp(8px, 1.8vh, 18px); width: min(100%, 350px); }
+.title-menu .btn { min-height: 46px; padding: 6px 10px; font-family: var(--kai); font-size: 18px; letter-spacing: 0.14em; white-space: nowrap; }
+.title-menu .btn.primary { grid-column: 1 / -1; min-height: 54px; font-size: 23px; letter-spacing: 0.24em; }
+.title-menu .btn:only-of-type, .title-menu .btn.primary + .btn:last-child { grid-column: 1 / -1; }
+.title-foot { position: absolute; right: 18px; bottom: calc(12px + var(--safe-b)); font-size: 14px; letter-spacing: 0.08em; color: #ffeccb; text-shadow: 0 1px 2px #3a0f08, 0 0 8px #3a0f08; transition: opacity 0.3s; pointer-events: none; }
+.title.leaving :is(.title-main, .title-foot) { opacity: 0; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 16px; background: #17110c; color: #f3d994; font-family: var(--kai); font-size: 22px; letter-spacing: 0.4em; z-index: 95; }
 .loading .bar { width: min(280px, 70vw); height: 8px; }
 .loading .bar i { background: linear-gradient(90deg, #c5503f, #f3d994); transition: width 0.2s; }
-@keyframes title-drift { to { transform: scale(1.05) translate(-1%, -0.8%); } }
-@media (max-width: 700px) {
+/* 竖屏另行构图：题字在上，火山居中，悟空踏石，按钮落在石脚下 */
+@media (max-aspect-ratio: 9 / 10) {
   .title-art { background-position: 74% center; }
-  .title-veil { background: linear-gradient(180deg, rgba(16, 10, 5, 0.72), rgba(16, 10, 5, 0.08) 34%, rgba(16, 10, 5, 0.12) 60%, rgba(16, 10, 5, 0.84) 84%); }
-  .title-main { left: 0; right: 0; top: 4.5%; bottom: calc(44px + var(--safe-b)); transform: none; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; max-width: none; padding: 0 16px; }
-  .title-main h1 { font-size: clamp(44px, 13.5vw, 64px); line-height: 1.04; }
-  .title-main .title-sub { padding: 3px 12px; border-radius: 14px; background: rgba(20, 12, 6, 0.58); font-size: 13px; letter-spacing: 0.14em; }
-  .title-main .title-sub::before, .title-main .title-sub::after { width: 14px; }
-  .title-menu { margin-top: auto; width: min(300px, 84vw); }
+  .title::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 32%; background: linear-gradient(0deg, #2a100c 34%, rgba(58, 20, 14, 0.82) 62%, rgba(74, 26, 18, 0)); pointer-events: none; }
+  .title-main { left: 0; right: 0; top: 0; bottom: 0; width: auto; justify-items: center; align-content: start; padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 0; z-index: 1; }
+  .title-main::before { inset: -6% -20% auto; height: 40%; }
+  .title-main h1 { width: min(84vw, 47vh); justify-items: center; }
+  .title-main h1 .part { width: 74%; margin: 2% 0 0; }
+  .title-from { margin-top: 0.4em; font-size: 14px; }
+  .title-menu { position: absolute; left: 50%; translate: -50% 0; bottom: calc(42px + var(--safe-b)); width: min(330px, 84vw); }
+  .title-foot { right: 0; left: 0; text-align: center; z-index: 1; }
 }
+@media (max-height: 440px) { .title-foot { display: none; } .title-menu { gap: 7px; } .title-menu .btn.primary { min-height: 46px; font-size: 20px; } .title-menu .btn { min-height: 44px; font-size: 16px; } .title-from { display: none; } }
+
+/* ---------- 开局一镜 ---------- */
+.opening { position: absolute; inset: 0; z-index: 70; background: #3a120a 62% center / cover no-repeat; cursor: pointer; opacity: 0; }
+.opening.shown { opacity: 1; }
+.opening canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ---------- 剧情底景 ---------- */
 .backdrop { background: #1a120c center / cover no-repeat; }
@@ -102,81 +115,220 @@
 .backdrop .prop { position: absolute; bottom: 12%; height: 46%; aspect-ratio: 2 / 3; background: bottom center / contain no-repeat; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.5)); transition: left 0.9s ease-in-out, opacity 0.5s, transform 0.6s; z-index: 1; }
 
 /* ---------- 火脉残图 ---------- */
-.hunt { background: #241812 center / cover no-repeat; display: grid; place-items: center; padding: 12px; overflow: auto; }
+.hunt { background: #241812 center / cover no-repeat; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 12px; overflow: hidden; }
 .hunt::before { content: ""; position: absolute; inset: 0; background: rgba(24, 12, 6, 0.6); }
-.hunt-card { position: relative; width: min(880px, 100%); padding: 18px 22px 18px; display: grid; gap: 12px; }
+.hunt-card { position: relative; width: min(880px, 100%); padding: 18px 22px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .hunt-card h2 { margin: 0; font-family: var(--kai); font-size: 28px; letter-spacing: 0.16em; text-align: center; color: var(--zhu-deep); }
 .hunt-card h2 small { display: block; font-family: var(--serif); font-size: 14px; letter-spacing: 0.08em; color: var(--ink-2); font-weight: 500; margin-top: 4px; }
 .hunt-top { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-.hunt-stat { padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(189, 139, 67, 0.5); font-size: 14px; display: grid; gap: 4px; }
+.hunt-stat { padding: 8px 12px; border-radius: 10px; background: var(--well); border: 1px solid var(--lq-hair); font-size: 14px; display: grid; gap: 4px; }
 .hunt-stat b { display: flex; align-items: center; gap: 6px; color: var(--zhu-deep); font-size: 15px; }
 .hunt-tag { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 8px; background: #d2492c; color: #fff; font-weight: 700; }
-.hunt-tag.mild { background: rgba(184, 69, 61, 0.14); color: var(--zhu-deep); border: 1px solid rgba(184, 69, 61, 0.35); }
-.tile[data-el="金"]:not(.open) { background: linear-gradient(145deg, #6e5726, #3d2e12); border-color: #d9b254; }
-.tile[data-el="木"]:not(.open) { background: linear-gradient(145deg, #2d5a34, #19351e); border-color: #6ab568; }
-.tile[data-el="水"]:not(.open) { background: linear-gradient(145deg, #244f6e, #142f45); border-color: #5eaee0; }
-.tile[data-el="火"]:not(.open) { background: linear-gradient(145deg, #742f22, #441810); border-color: #e26b4a; }
-.tile[data-el="土"]:not(.open) { background: linear-gradient(145deg, #644d34, #3a2a1a); border-color: #b88f5c; }
 .threat { display: flex; gap: 4px; }
-.threat i { flex: 1; height: 12px; border-radius: 4px; background: rgba(60, 40, 20, 0.18); border: 1px solid rgba(120, 60, 30, 0.4); }
+.threat i { flex: 1; height: 12px; border-radius: 4px; background: rgba(12, 6, 4, 0.55); border: 1px solid rgba(222, 178, 104, 0.35); }
 .threat i.on { background: linear-gradient(#ff8a5c, #c2301c); box-shadow: 0 0 8px rgba(255, 90, 40, 0.8); }
-.hunt-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.hunt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.tile { position: relative; aspect-ratio: 1.15; border-radius: 12px; display: grid; place-items: center; align-content: center; gap: 4px; padding: 6px; font-weight: 800; text-align: center; color: #fff6e0; background: linear-gradient(145deg, #7b5a3c, #4a321f); border: 2px solid #c59a4a; box-shadow: inset 0 2px 0 rgba(255, 230, 170, 0.3), 0 3px 0 #2c1b0f; transition: transform 0.1s, filter 0.15s; overflow: hidden; }
-.tile:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.15); }
-.tile img { width: 44%; }
-.tile .tname { font-size: 13.5px; line-height: 1.3; }
-.tile .tsub { font-size: 12px; font-weight: 600; opacity: 0.9; }
-.tile.open { background: linear-gradient(145deg, #f8ecd0, #e6d0a0); color: var(--ink); border-color: #bd8b43; box-shadow: inset 0 2px 6px rgba(120, 82, 30, 0.35); animation: pop-in 0.3s; }
-.tile.open.trap { background: linear-gradient(145deg, #ffcdb8, #e58a6a); border-color: #a0241a; }
-.tile.open.relic, .tile.open.supply { background: linear-gradient(145deg, #fff6c8, #f0d47c); }
-.tile.open.vein { background: linear-gradient(145deg, #dcf5cf, #a8d695); }
-.tile.marked { border-color: #e5533f; box-shadow: 0 0 0 3px rgba(229, 83, 63, 0.5), 0 3px 0 #2c1b0f; }
-.tile.marked::after { content: "妖穴"; position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: 6px; font-size: 11px; background: #c2301c; color: #fff; }
-.tile:disabled:not(.open) { filter: grayscale(0.4) brightness(0.8); }
-.hunt-side { display: grid; gap: 10px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
-.hunt-side .say { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.6); border-left: 4px solid var(--qing); min-height: 68px; color: var(--ink); }
+.hunt-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+/* 九块刻砖是画的（hunt-bricks.webp，三乘三）；掀开的那块沉下去，露出焦土和底下的东西 */
+.hunt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 9px; border-radius: 6px; background: radial-gradient(circle at 50% 60%, #4a2013, #1c100c 78%); box-shadow: inset 0 3px 14px rgba(0, 0, 0, 0.7); }
+.tile { position: relative; aspect-ratio: 1.15; border: 0; border-radius: 9px; display: grid; place-items: center; align-content: center; gap: 2px; padding: 8px 6px; font-weight: 700; text-align: center; color: #ffeccb; text-shadow: 0 1px 2px #1b0b06, 0 0 6px rgba(20, 8, 4, 0.9); background: url(../assets/ui/hunt-bricks.webp) var(--bx) var(--by) / 300% 300% no-repeat; box-shadow: 0 4px 0 #170b07, 0 7px 12px rgba(0, 0, 0, 0.5); transition: transform 0.12s, filter 0.15s; }
+.tile:not(:disabled):hover, .tile:not(:disabled):focus-visible { transform: translateY(-3px); filter: brightness(1.2); }
+.tile img { width: 42%; opacity: 0.94; filter: saturate(0.8) drop-shadow(0 1px 0 rgba(255, 214, 160, 0.35)) drop-shadow(0 -1px 1px rgba(20, 6, 2, 0.8)); }
+.tile .tname { font-family: var(--kai); font-size: 15.5px; line-height: 1.3; }
+.tile .tsub { font-size: 12.5px; }
+.tile.open { color: #f3e2c0; background: radial-gradient(ellipse at 50% 42%, rgba(12, 6, 4, 0.3), rgba(12, 6, 4, 0.86) 74%), url(../assets/ui/hunt-bricks.webp) var(--bx) var(--by) / 300% 300% no-repeat; box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(0, 0, 0, 0.6); animation: pop-in 0.3s; }
+.tile.open.relic, .tile.open.supply { background: radial-gradient(ellipse at 50% 48%, rgba(255, 206, 104, 0.5), rgba(20, 9, 5, 0.82) 72%), url(../assets/ui/hunt-bricks.webp) var(--bx) var(--by) / 300% 300% no-repeat; }
+.tile.open.vein { background: radial-gradient(ellipse at 50% 48%, rgba(120, 164, 84, 0.42), rgba(16, 9, 5, 0.84) 72%), url(../assets/ui/hunt-bricks.webp) var(--bx) var(--by) / 300% 300% no-repeat; }
+.tile.open.trap { background: radial-gradient(ellipse at 50% 60%, rgba(255, 92, 30, 0.86), rgba(74, 14, 6, 0.86) 70%), url(../assets/ui/hunt-bricks.webp) var(--bx) var(--by) / 300% 300% no-repeat; }
+.tile.marked { box-shadow: 0 4px 0 #170b07, inset 0 0 22px 4px rgba(255, 70, 24, 0.85); }
+.tile.marked::after { content: "妖穴"; position: absolute; top: 7px; right: 7px; padding: 1px 6px; border-radius: 3px; font-size: 11.5px; background: #a5261a; color: #fff; }
+.tile:disabled:not(.open) { filter: brightness(0.6) saturate(0.7); }
+.hunt-side { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 1.65; color: var(--ink-2); }
+.hunt-side .say { padding: 10px 12px; border-radius: 10px; background: var(--well); border-left: 4px solid var(--qing); min-height: 68px; color: var(--ink); }
 .hunt-side .acts { display: grid; gap: 8px; }
+/* 拿主意的那位站在旁边看着 */
+.hunt-guide { min-height: 0; margin-bottom: -18px; background: bottom center / contain no-repeat; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
 .hunt-side .acts .btn { width: 100%; white-space: normal; text-align: left; justify-content: flex-start; line-height: 1.45; font-size: 15px; letter-spacing: 0.02em; padding: 10px 14px; }
 .hunt-side .acts .btn small { display: block; font-weight: 500; font-size: 12.5px; opacity: 0.92; }
 .guides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.guide { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 12px; border-radius: 12px; background: linear-gradient(#fffdf6, #f6ead0); border: 1px solid rgba(189, 139, 67, 0.85); transition: transform 0.1s, box-shadow 0.15s, border-color 0.15s; }
-.guide:hover { border-color: var(--zhu); box-shadow: 0 0 0 3px rgba(184, 69, 61, 0.22); transform: translateY(-2px); }
+.guide { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 14px 12px; border-radius: 12px; background: var(--well); border: 1px solid var(--lq-line); transition: transform 0.1s, box-shadow 0.15s, border-color 0.15s; }
+.guide:hover { border-color: #ffdf9f; box-shadow: 0 0 0 3px rgba(222, 100, 78, 0.4); transform: translateY(-2px); }
 .guide .face { width: 84px; height: 84px; }
-.guide b { font-size: 19px; color: var(--zhu-deep); }
+.guide b { font-family: var(--kai); font-size: 21px; color: var(--zhu-deep); }
 .guide em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--qing-deep); }
 .guide span { font-size: 13.5px; color: var(--ink-2); line-height: 1.6; }
 @media (max-width: 700px) {
   .hunt-card { padding: 14px 12px; gap: 8px; }
   .hunt-card h2 { font-size: 22px; }
-  .hunt-top { grid-template-columns: 1fr 1fr; }
+  .hunt-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hunt-top .hunt-stat:first-child { grid-column: 1 / -1; }
-  .hunt-body { grid-template-columns: 1fr; }
-  .tile .tname { font-size: 12px; }
+  .hunt-body { grid-template-columns: minmax(0, 1fr); }
+  .hunt-guide { display: none; }
+  .tile .tname { font-size: 13.5px; }
   .guides { grid-template-columns: 1fr; }
   .guide { grid-template-columns: 60px 1fr; justify-items: start; text-align: left; padding: 10px; gap: 2px 10px; }
   .guide .face { width: 60px; height: 60px; grid-row: span 3; }
 }
 
+@media (max-height: 440px) {
+  .hunt { padding: 8px; }
+  .hunt-card { width: min(800px, 100%); padding: 8px 16px 10px; gap: 7px; }
+  .hunt-card h2 { font-size: 20px; }
+  .hunt-card h2 small { font-size: 12.5px; margin-top: 1px; }
+  .hunt-stat { padding: 4px 10px; gap: 1px; font-size: 12.5px; line-height: 1.35; align-content: center; }
+  .hunt-stat b { font-size: 13.5px; }
+  .hunt-grid { gap: 6px; }
+  .tile { aspect-ratio: auto; height: 74px; padding: 3px; gap: 1px; }
+  .tile img { width: auto; height: 40px; }
+  .hunt-side { gap: 7px; font-size: 13px; }
+  .hunt-side .say { min-height: 50px; padding: 6px 10px; line-height: 1.5; }
+  .hunt-side .acts { gap: 6px; }
+  .hunt-side .acts .btn { padding: 5px 12px; font-size: 14px; }
+  .guide { padding: 10px; gap: 4px; }
+  .guide .face { width: 62px; height: 62px; }
+}
+
 /* ---------- 结局 ---------- */
 .ending { background: #120b06; cursor: pointer; }
-.ending-bg { position: absolute; inset: -2%; background: center / cover no-repeat; transition: opacity 2.2s ease-in-out; animation: title-drift 40s ease-in-out infinite alternate; }
+.ending-bg { position: absolute; inset: -2%; background: center / cover no-repeat; transition: opacity 2.2s ease-in-out; }
+.ending-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ending-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ending-haze { position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 45%, rgba(150, 140, 128, 0.62), rgba(96, 88, 80, 0.5) 70%); transition: opacity 2.4s ease-in-out; pointer-events: none; }
-.ending-veil { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14, 8, 4, 0.82), rgba(14, 8, 4, 0.08) 52%); }
-.ending-text { position: absolute; left: 50%; bottom: calc(9% + var(--safe-b)); transform: translateX(-50%); width: min(900px, 92vw); text-align: center; font-family: var(--kai); font-size: clamp(19px, 2.5vw, 28px); line-height: 1.8; color: #fff3d8; text-shadow: 0 2px 8px #000, 0 0 2px #000; min-height: 3.6em; }
+.ending-veil { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14, 8, 4, 0.8), rgba(14, 8, 4, 0.5) 18%, rgba(14, 8, 4, 0) 44%); pointer-events: none; }
+.ending-text { position: absolute; left: 50%; bottom: calc(7% + var(--safe-b)); translate: -50% 0; width: min(900px, 92vw); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; text-align: center; font-family: var(--kai); font-size: clamp(19px, 2.5vw, 28px); line-height: 1.8; color: #fff3d8; text-shadow: 0 2px 8px #000, 0 0 2px #000; min-height: 3.6em; }
 .ending-text .who { display: block; font-size: 0.7em; letter-spacing: 0.3em; color: #f3d994; }
 .ending-text.swap { animation: rise 0.6s; }
-.ending-fan { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); font-family: var(--kai); font-size: clamp(36px, 6vw, 72px); letter-spacing: 0.3em; color: #fff6e0; text-shadow: 0 0 30px rgba(140, 230, 220, 0.9), 0 3px 0 #1d524d; animation: banner 2.6s forwards; pointer-events: none; white-space: nowrap; }
+.ending-fan { position: absolute; left: 0; right: 0; top: 9%; text-align: center; padding-left: 0.3em; font-family: var(--kai); font-size: clamp(36px, 6vw, 76px); letter-spacing: 0.3em; color: #fff6e0; text-shadow: 0 3px 0 rgba(18, 52, 50, 0.95), 0 0 14px rgba(12, 40, 42, 0.9), 0 0 46px rgba(12, 40, 42, 0.8); animation: banner 2.6s forwards; pointer-events: none; white-space: nowrap; }
 .ending-end { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 18px; padding: 20px; background: rgba(14, 8, 4, 0.6); animation: fade-in 1.2s; cursor: default; overflow: hidden; }
 .ending-end h1 { margin: 0; font-family: var(--kai); font-size: clamp(34px, 5.6vw, 64px); letter-spacing: 0.22em; color: #ffeebe; text-shadow: 0 0 26px rgba(255, 190, 80, 0.5); text-align: center; }
 .ending-end h1 span { display: inline-block; }
 .ending-end h1 i { font-style: normal; }
 @media (max-width: 700px) { .ending-end h1 i { display: none; } .ending-end h1 span { display: block; } }
-.ending-end .echo { width: min(640px, 100%); display: grid; gap: 8px; padding: 16px 20px; }
-.ending-end .echo h3 { margin: 0 0 2px; font-size: 14px; letter-spacing: 0.3em; color: #f3d994; text-align: center; font-weight: 600; }
-.ending-end .echo p { margin: 0; font-size: 15.5px; line-height: 1.7; color: #f6ead2; padding-left: 14px; position: relative; }
-.ending-end .echo p::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 6px; height: 6px; background: #f3d994; transform: rotate(45deg); }
+.ledgers { display: flex; justify-content: center; align-items: stretch; gap: clamp(8px, 3vw, 34px); width: min(760px, 100%); }
+/* 两本竖排簿子：天上那本绢面朱栏，庄上这本粗纸 */
+.ledger { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: row-reverse; gap: clamp(6px, 1.6vw, 18px); padding: 16px clamp(8px, 1.8vw, 20px); height: min(430px, 54vh); border-radius: 3px; color: var(--ink); font-family: var(--kai); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55); }
+.ledger h3, .ledger .lines { writing-mode: vertical-rl; margin: 0; }
+.ledger h3 { flex: none; align-self: flex-start; padding: 12px 5px; font-size: clamp(15px, 1.7vw, 20px); line-height: 1.2; letter-spacing: 0.2em; font-weight: 700; border: 1px solid currentColor; }
+.ledger .lines { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; }
+.ledger p { flex: 0 0 auto; margin: 0; padding: 0 clamp(3px, 0.7vw, 9px); font-size: clamp(14.5px, 1.6vw, 19px); line-height: 1.45; letter-spacing: 0.06em; border-left: 1px solid var(--rule); }
+.ledger.heaven { --rule: rgba(168, 42, 32, 0.45); background: linear-gradient(100deg, #fdf3cf, #f3dfa2); border: 1px solid #d9a93f; }
+.ledger.heaven h3 { color: #8a2c27; background: #fff8df; }
+.ledger.village { --rule: rgba(80, 60, 40, 0.28); background: repeating-linear-gradient(2deg, rgba(110, 82, 48, 0.07) 0 1px, transparent 1px 5px), linear-gradient(95deg, #e2d2ae, #cdb88c); border: 1px solid #8d744c; }
+.ledger.village h3 { background: #efe3c6; }
+.ledger.burnt { clip-path: polygon(0 0, 100% 0, 100% 100%, 44px 100%, 37px calc(100% - 9px), 27px calc(100% - 12px), 23px calc(100% - 25px), 11px calc(100% - 29px), 8px calc(100% - 42px), 0 calc(100% - 50px)); }
+.ledger.burnt::after { content: ""; position: absolute; left: 0; bottom: 0; width: 132px; height: 132px; pointer-events: none; background: radial-gradient(circle 132px at 0 100%, #1c0f07 38%, rgba(72, 34, 12, 0.75) 58%, rgba(120, 70, 30, 0.22) 78%, rgba(120, 70, 30, 0) 97%); } /* 焦色在框内散尽，不留直边 */
 .ending-end .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .ending-hint { position: absolute; right: 16px; bottom: calc(12px + var(--safe-b)); font-size: 14px; color: rgba(246, 234, 210, 0.86); letter-spacing: 0.1em; animation: hint-breathe 2.4s ease-in-out infinite; }
 @keyframes hint-breathe { 50% { opacity: 0.55; } }
+
+/* 决战后的崖边：没被点名的人站在这里。放话让他们回洞才往外走 */
+.backdrop.cliff .prop { height: 40%; bottom: 20%; transform: scaleX(-1); transition: left 2.6s ease-in-out, opacity 2.2s 0.6s; }
+.backdrop.cliff .yumian { left: 37%; }
+.backdrop.cliff .yaojiang { left: 48%; height: 43%; }
+.backdrop.peopled .prop { filter: brightness(0.62) saturate(0.85); }
+.backdrop.cliff[data-roster="free"] .prop { transition: left 5s linear; }
+.backdrop.cliff[data-roster="free"] .yumian { left: 17%; animation: look-back 5s step-end forwards; } /* 走几步，回一次头 */
+.backdrop.cliff[data-roster="free"] .yaojiang { left: 28%; }
+@keyframes look-back { 0% { transform: scaleX(-1); } 26% { transform: none; } 44% { transform: scaleX(-1); } 74%, 100% { transform: none; } }
+/* 碧波潭：谁站哪儿跟着 data-beat 走 */
+.pond .prop { bottom: 26%; opacity: 0; }
+.pond .beast { left: 62%; height: 42%; }
+.pond .wukong { left: 32%; height: 46%; }
+.pond .crab { left: -20%; height: 27%; bottom: 30%; }
+.pond .patrol { left: 100%; height: 42%; aspect-ratio: 1000 / 619; }
+.pond .ride { left: 34%; height: 44%; aspect-ratio: 1000 / 618; transform: scale(0.82); transition: left 0.62s cubic-bezier(0.5, 0, 0.9, 0.5), opacity 0.2s, transform 0.5s cubic-bezier(0.2, 1.4, 0.5, 1); }
+.pond:not([data-beat="patrol"], [data-beat="ride"], [data-beat="away"]) .beast, .pond[data-beat="shore"] .wukong { opacity: 1; }
+.pond:not([data-beat="shore"], [data-beat="ride"], [data-beat="away"]) .crab { opacity: 1; left: 9%; }
+.pond[data-beat="patrol"] .crab { left: 1%; filter: brightness(0.5) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); transform: scale(0.82); }
+.pond[data-beat="patrol"] .patrol { opacity: 1; left: 30%; }
+.pond[data-beat="near"] .crab { left: 45%; }
+.pond[data-beat="ride"] .ride { opacity: 1; transform: none; animation: gallop 0.52s ease-in-out infinite alternate; }
+.pond[data-beat="away"] .ride { opacity: 1; left: 122%; transform: none; }
+.pond { transition: background-size 0s; }
+.pond[data-beat="ride"], .pond[data-beat="away"] { animation: pond-rush 7s cubic-bezier(0.1, 0.7, 0.3, 1) both; }
+.bubbles { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 0.4s; z-index: 2; pointer-events: none; }
+.bubbles i { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 0.95) 0 9%, rgba(214, 250, 255, 0.26) 26%, rgba(170, 236, 246, 0.12) 60%, rgba(224, 252, 255, 0.8) 96%, transparent); animation: stream 1.1s linear infinite; }
+.pond[data-beat="ride"] .bubbles, .pond[data-beat="away"] .bubbles { opacity: 1; }
+@keyframes gallop { from { translate: 0 6px; rotate: 1.2deg; } to { translate: 0 -12px; rotate: -2.2deg; } }
+@keyframes pond-rush { from { background-size: max(100vw, 150vh) auto; background-position: 40% 50%; } to { background-size: max(134vw, 201vh) auto; background-position: 66% 50%; } }
+@keyframes stream { from { transform: translate(22vw, 6vh); opacity: 0; } 25% { opacity: 1; } to { transform: translate(-30vw, -9vh); opacity: 0; } }
+/* 斗回积雷山：两人一扇，旁白说完各自让开 */
+.skirmish .actor { bottom: 24%; transition: left 0.26s cubic-bezier(0.4, 0, 0.9, 0.6), opacity 0.4s; }
+.duel-fan { position: absolute; z-index: 2; height: 24vh; filter: drop-shadow(0 0 12px rgba(255, 224, 140, 0.9)); transition: left 0.6s cubic-bezier(0.3, 0.6, 0.6, 1), top 0.6s cubic-bezier(0.2, -1.2, 0.7, 1), rotate 0.6s, opacity 0.4s; }
+.duel-fan[data-at="bull"] { left: 33%; top: 34%; rotate: -30deg; }
+.duel-fan[data-at="monkey"] { left: 70%; top: 22%; rotate: 748deg; }
+.parted .actor, .parted .duel-fan { opacity: 0; }
+
+/* 试扇一幕：画布在上，演完化进底景 */
+.trial { cursor: pointer; }
+.trial-stage, .trial-still { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.42s; }
+.trial-stage.off, .trial-still.off { opacity: 0; }
+.trial-still .glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 24% 78%, rgba(255, 170, 70, 0.7), rgba(255, 90, 20, 0.35) 45%, rgba(255, 90, 20, 0) 80%); opacity: 0; transition: opacity 0.4s; }
+.trial-still img { position: absolute; bottom: 0; left: 46%; height: 82%; }
+.trial-still .sweep { height: 55%; left: 24%; }
+.trial[data-beat="swing"] .glow { opacity: 0.3; }
+.trial[data-beat="surge"] .glow { opacity: 1; }
+.trial[data-beat="swing"] .raise, .trial:not([data-beat="swing"]) .sweep { visibility: hidden; }
+.trial[data-beat="surge"] .raise { left: 52%; }
+
+/* 连扇四十九扇：火与人都在 .ending-stage 画布里；.fire-root 只记着七处火根的位置与熄没熄 */
+.fire-roots { position: absolute; inset: 0; pointer-events: none; }
+.fire-root { position: absolute; width: 0; height: 0; }
+.ending.fanning { touch-action: none; }
+.fan-count { position: absolute; left: 50%; top: 7%; translate: -50% 0; padding-left: 0.12em; font-family: var(--kai); font-size: clamp(46px, 7.4vw, 92px); letter-spacing: 0.12em; color: #fff6e0; text-shadow: 0 0 26px rgba(20, 8, 4, 0.9), 0 3px 0 rgba(40, 16, 8, 0.7); pointer-events: none; white-space: nowrap; }
+/* 画布不可用时才有图：举扇、横扫两张立绘轮着换 */
+.fan-hand { position: absolute; inset: auto 0 6% 0; height: 74%; pointer-events: none; }
+.fan-hand img { position: absolute; bottom: 0; left: 46%; height: 100%; }
+.ending.painted .fan-hand img { display: none; }
+.fan-hand img.sweep { height: 66%; left: 18%; }
+.fan-hand[data-pose="raise"] .sweep, .fan-hand[data-pose="sweep"] .raise { visibility: hidden; }
+/* 指点挨着扇数，头几扇就在眼前；按住了便收起 */
+.ending.fanning .ending-hint { right: auto; bottom: auto; left: 50%; top: calc(7% + clamp(46px, 7.4vw, 92px) * 1.42); translate: -50% 0; padding: 5px 20px 6px; border-radius: 18px; font-family: var(--kai); font-size: clamp(20px, 2.1vw, 26px); color: #fff3d8; background: rgba(28, 10, 5, 0.58); white-space: nowrap; transition: opacity 0.35s; }
+.ending.fanning.held .ending-hint { opacity: 0; animation: none; }
+@media (max-aspect-ratio: 1/1) {
+  .fan-hand { height: 48%; bottom: 20%; }
+  .fan-hand img { left: 38%; }
+  .fan-hand img.sweep { left: -7%; }
+  .trial-still img { bottom: 20%; left: 38%; height: 46%; }
+  .trial-still .sweep { height: 30%; left: -7%; }
+  .trial[data-beat="surge"] .raise { left: 44%; }
+}
+.fan-skip { position: absolute; right: 16px; top: 16px; }
+@media (max-width: 700px) {
+  .backdrop.cliff .prop { height: 25%; bottom: 34%; }
+  .backdrop.cliff .yumian { left: 24%; }
+  .backdrop.cliff .yaojiang { left: 47%; height: 27%; }
+  .backdrop.cliff[data-roster="free"] .yumian { left: 1%; }
+  .backdrop.cliff[data-roster="free"] .yaojiang { left: 24%; }
+  /* 碧波潭：人与兽都落在抉择面板以上，金睛兽整只在框里 */
+  .pond .prop { bottom: 46%; }
+  .pond .beast { left: auto; right: 0; height: 32%; }
+  .pond .wukong { left: -5%; height: 33%; }
+  .pond .crab { bottom: 47%; height: 20%; }
+  .pond:not([data-beat="shore"], [data-beat="ride"], [data-beat="away"]) .crab { left: 3%; }
+  .pond[data-beat="near"] .crab { left: 24%; }
+  .pond .patrol { height: auto; width: 78%; }
+  .pond[data-beat="patrol"] .crab { left: -7%; transform: scale(0.7); }
+  .pond[data-beat="patrol"] .patrol { left: 23%; }
+  .pond .ride { left: 2%; height: auto; width: 96%; bottom: 44%; }
+  .skirmish .actor { --k: 0.62; bottom: 33%; }
+  .duel-fan { height: 15vh; }
+  .duel-fan[data-at="bull"] { left: 36%; top: 43%; }
+  .duel-fan[data-at="monkey"] { left: 56%; top: 34%; }
+  .ending-end { padding: 12px 10px; gap: 14px; }
+  .ledger { height: min(430px, 56vh); padding: 12px 7px; gap: 5px; }
+  .ledger p { padding: 0 1px; }
+}
+/* 竖屏只看得见还扇图的一段：先对准罗刹女与扇子，末句移到走远的师徒 */
+@media (max-aspect-ratio: 1 / 1) {
+  .ending-bg[data-layer="farewell"] { background-position: 88% center; } /* 两张脸与那把扇子都在框里 */
+  .ending-bg[data-layer="west"] { background-position: 17% center; } /* 送行的土地与走远的四人 */
+}
+@media (max-height: 420px) {
+  .ending-end { padding: 6px 12px; gap: 8px; }
+  .ending-end h1 { font-size: 26px; }
+  .ending-end h1 i { display: inline; }
+  .ending-end h1 span { display: inline-block; }
+  .ledger { height: min(250px, 62vh); padding: 8px 10px; }
+  .ledger p { font-size: 13.5px; line-height: 1.35; }
+  .ledger h3 { font-size: 14px; padding: 6px 4px; }
+}

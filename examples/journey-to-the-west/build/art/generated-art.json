@@ -11,6 +11,7 @@
     "reproducibilityNote": "图像模型不保证逐字节可复现。重跑同一提示词会得到风格一致但不同的图；替换资产时必须重新做视觉验收，不能假设等价。"
   },
   "reason": "灵吉菩萨授宝节点由「固定发定风丹」改为「定风丹 / 避火锦 二选一」后，出现了一个此前不存在的选择画面。两件法宝的差别是规则差别（免疫减速 vs 火伤减免），不是数值大小，因此必须一眼看出选的是两样不同的东西；纯文字按钮承担不了这个区分。",
+  "supersededNote": "下面的 sharedPromptContract 与 pairwiseExclusion 是 2026-08 第一版（木刻平涂）的条件与返工记录，那两张图已换掉；现行两张按全作彩绘画风重画，仍守「两张主色与母题错开」这一条。",
   "sharedPromptContract": {
     "constant": [
       "明代木刻套印（明代绣像版画质感）：刀刻线、墨骨描边、套色与描边轻微错位",
@@ -60,24 +61,28 @@
   },
   "assets": [
     {
-      "path": "app/assets/treasure/dingfengdan.jpg",
+      "path": "app/assets/treasure/dingfengdan-v2.jpg",
       "treasure": "定风丹",
       "rule": "速度 +6，免疫减速",
-      "subject": "青瓷浅碟里一粒朱红丹药，碟子置于暗木座上；风线自左上斜入，在碟前齐齐截断",
-      "bytes": 89828,
+      "generatedAt": "2026-12-22",
+      "reason": "第一版是平涂线稿，与全作彩绘不合；换画面同时换文件名，老玩家的浏览器不会再拿缓存里的旧图",
+      "subject": "青瓷碗里一粒朱红丹药，碗置于暗木座上；白色风卷自左侧吹来，到丹药前就散了",
+      "bytes": 112215,
       "size": [
-        512,
+        768,
         512
       ]
     },
     {
-      "path": "app/assets/treasure/bihuojin.jpg",
+      "path": "app/assets/treasure/bihuojin-v2.jpg",
       "treasure": "避火锦",
       "rule": "全队火系受伤 −25%",
-      "subject": "一方折叠的蓝金织锦，翻起一角露出回纹里子；朱红火舌自下缘逼近后向两侧偏开",
-      "bytes": 163882,
+      "generatedAt": "2026-12-22",
+      "reason": "同上",
+      "subject": "一幅蓝底金花织锦悬在半空，红里子翻起一角；火舌从四周逼近，都绕开它",
+      "bytes": 130492,
       "size": [
-        512,
+        768,
         512
       ]
     },
@@ -119,12 +124,215 @@
         1024
       ],
       "postProcessing": "原图 1536×1024 PNG 用 sips 转 JPEG quality 82；原始 PNG 不入库。第 3 句另叠一层灰雾（CSS），第 4 句灰雾散开，表现「风卷走灰烬」"
+    },
+    {
+      "path": "app/assets/units/pixie_ride.webp",
+      "use": "碧波潭夺兽冲出水门",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：夺兽脱身只有文字，画面是一头没人骑、不动的兽",
+      "reference": "悟空与辟水金睛兽的立绘",
+      "subject": "悟空伏鞍，辟水金睛兽四蹄腾起，朝右",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 165728,
+      "size": [
+        1000,
+        618
+      ],
+      "postProcessing": "品红底出图，按离底色的远近求透明度并退掉边上的品红，转 WebP；原始 PNG 不入库"
+    },
+    {
+      "path": "app/assets/units/patrol.webp",
+      "use": "碧波潭撞上巡守",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：巡守围上来只写在字里，画面上没有人",
+      "reference": "悟空变的螃蟹、妖将立绘与碧波潭底景",
+      "subject": "老鼋提灯喝问，两名虾兵持叉跟着，朝左",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 171278,
+      "size": [
+        1000,
+        619
+      ],
+      "postProcessing": "品红底出图，按离底色的远近求透明度并退掉边上的品红，转 WebP；原始 PNG 不入库"
+    },
+    {
+      "path": "app/assets/fx/troops.webp",
+      "use": "决战里哪吒助阵时从两侧压上来的天兵",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：旁白说天兵四面合围，场上只有哪吒一人",
+      "reference": "哪吒与妖将的立绘、积雷山底景",
+      "subject": "九名天兵持戟举旗立在云上",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 283998,
+      "size": [
+        1200,
+        782
+      ],
+      "postProcessing": "品红底出图，按离底色的远近求透明度并退掉边上的品红，转 WebP；原始 PNG 不入库"
+    },
+    {
+      "path": "app/assets/ui/tile-relic.webp",
+      "use": "火脉残图砖面图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：砖面图标与「残简、盘根、药囊、石匣」的短签对不上",
+      "reference": "现有彩绘面板图标的画风",
+      "subject": "竹简",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 13842,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/tile-vein.webp",
+      "use": "火脉残图砖面图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：砖面图标与「残简、盘根、药囊、石匣」的短签对不上",
+      "reference": "现有彩绘面板图标的画风",
+      "subject": "盘根",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 15660,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/tile-pouch.webp",
+      "use": "火脉残图砖面图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：砖面图标与「残简、盘根、药囊、石匣」的短签对不上",
+      "reference": "现有彩绘面板图标的画风",
+      "subject": "药囊",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 13468,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/tile-casket.webp",
+      "use": "火脉残图砖面图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：砖面图标与「残简、盘根、药囊、石匣」的短签对不上",
+      "reference": "现有彩绘面板图标的画风",
+      "subject": "石匣",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 12312,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/attack-rake.webp",
+      "use": "战斗里各人的普攻图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：人人的普攻都是悟空的棒",
+      "reference": "现有普攻等图标的画风，八戒、沙僧与火妖的立绘",
+      "subject": "钉耙",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 13278,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/attack-spade.webp",
+      "use": "战斗里各人的普攻图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：人人的普攻都是悟空的棒",
+      "reference": "现有普攻等图标的画风，八戒、沙僧与火妖的立绘",
+      "subject": "月牙铲",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 10042,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/attack-claw.webp",
+      "use": "战斗里各人的普攻图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：人人的普攻都是悟空的棒",
+      "reference": "现有普攻等图标的画风，八戒、沙僧与火妖的立绘",
+      "subject": "兽爪",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 11432,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/ui/attack-spear.webp",
+      "use": "战斗里各人的普攻图标",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：人人的普攻都是悟空的棒",
+      "reference": "现有普攻等图标的画风，八戒、沙僧与火妖的立绘",
+      "subject": "焰头短枪",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 9570,
+      "size": [
+        192,
+        192
+      ],
+      "postProcessing": "四枚一次出图后切开，抠去品红底，缩到 192×192"
+    },
+    {
+      "path": "app/assets/bg/ending-west-tall.jpg",
+      "use": "结局末句的竖屏底景",
+      "generatedAt": "2026-12-22",
+      "reason": "盲玩：手机上横幅西行图把唐僧裁在边上，八戒沙僧看不见",
+      "reference": "app/assets/bg/ending-west.jpg",
+      "subject": "雨后山路，师徒四人走远，土地拄杖送在左侧路边",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 465281,
+      "size": [
+        1024,
+        1536
+      ],
+      "postProcessing": "转 JPEG，原始 PNG 不入库"
     }
   ],
   "postProcessing": {
-    "method": "原始 PNG 1024×1024 经 sips 缩至 512×512 并转 JPEG quality 85；原始 PNG 不入库。",
-    "totalBytes": 253710,
-    "rationale": "物件图在选择界面以中等尺寸呈现，512 足够；两张合计 253710 bytes，与 assets/units/*.png（76–141KB/张）同阶，不显著抬高包体。",
-    "opaqueGround": "两张均为宣纸米不透明底，无需 alpha，故用 JPEG 而非 PNG。"
+    "method": "两张法宝图转成 768×512 的 JPEG；原始 PNG 不入库。",
+    "totalBytes": 242707,
+    "opaqueGround": "两张都是满幅画面，无需 alpha，故用 JPEG。"
   }
 }

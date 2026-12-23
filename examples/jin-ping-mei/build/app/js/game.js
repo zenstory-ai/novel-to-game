@@ -1,17 +1,18 @@
 // 导演：驱动运行时走拍点，把每个拍点交给舞台与界面，再把玩家的输入送回运行时。
 // 规则（心意、标记、去向）全在 engine/runtime.js；这里只管「怎么演」与「等谁」。
-import { compile } from './engine/script.js';
+import { compile, picturesAhead } from './engine/script.js';
 import { Runtime } from './engine/runtime.js';
-import { SCRIPT_SOURCES, CAST, SPEAKERS, HEROINES, ROUTE_MIN, CUT, SCENES, faceSrc } from './story/registry.js';
+import { SCRIPT_SOURCES, CAST, SPEAKERS, HEROINES, ROUTE_MIN, BG, CG, CUT, SCENES, faceSrc, spriteSrc } from './story/registry.js';
 import { stage, calm } from './stage.js';
 import { audio } from './audio.js';
 import { bus } from './bus.js';
 import { settings, record, unlock, saveRecord, writeSave, loadSaves, writeNode, loadNodes, onSettings, rememberScene, sceneFlags } from './store.js';
 import { icon } from './ui/icons.js';
 import { toast, hideToast, confirmOpen } from './ui/feedback.js';
-import { chapterCard, endingCard, fatePage, cardOpen, cardAdvance, closeCard } from './ui/cards.js';
-import { showChoices, choicesOpen, choicesExpired, pickByNumber, moveFocus, closeChoices } from './ui/choices.js';
-import { lookAround, lookOpen, closeLook } from './ui/look.js';
+import { duskCard, chapterCard, endingCard, fatePage, cardOpen, cardAdvance, closeCard } from './ui/cards.js';
+import { showChoices, choicesOpen, choicesExpired, choiceFocused, pickByNumber, moveFocus, closeChoices } from './ui/choices.js';
+import { courtSources } from './ui/doors.js';
+import { lookAround, lookOpen, lookBack, closeLook } from './ui/look.js';
 import { holdLamp, holdOpen, closeHold } from './ui/hold.js';
 import { stamps } from './ui/stamps.js';
 import { cutStep } from './engine/subs.js';
@@ -94,6 +95,9 @@ const dlg = {
     this.who.querySelector('.read-mark').hidden = !read || !name;
     this.root.classList.toggle('was-read', read);
     const body = quote ? `「${text}」` : text;
+    // 不挂名字、一行就说完的旁白：文本框矮一截（量的是整句，打字途中不变）
+    this.text.textContent = body;
+    this.root.classList.toggle('brief', !name && kind !== 'none' && this.oneLine());
     const perSec = settings.textSpeed;
     if (instant || kind === 'sub' || perSec >= 100 || fast()) {
       this.text.textContent = body;
@@ -131,6 +135,7 @@ const dlg = {
     }, 24);
     ui.typing = { finish };
   },
+  oneLine() { const r = document.createRange(); r.selectNodeContents(this.text); return r.getBoundingClientRect().height < parseFloat(getComputedStyle(this.text).lineHeight) * 1.5; },
   stop() { if (ui.typing) { const t = ui.typing; ui.typing = null; t.finish(); } },
   hide() { this.stop(); this.root.dataset.kind = 'none'; this.text.textContent = ''; this.who.hidden = true; this.who.querySelector('.who-name').textContent = ''; this.who.querySelector('.who-note').textContent = ''; },
   mark(on) { this.root.classList.toggle('waiting', on); },
@@ -218,10 +223,15 @@ function speakerMeta(beat) {
   return { name: beat.name, note: SPEAKERS[beat.name]?.note ?? '' };
 }
 
+// 旁白说的是谁：句子里头一个点到名的人。竖屏的多人画按这个对准他
+const NAMES = [...Object.entries(CAST).map(([who, c]) => [c.name, who]), ...Object.keys(SPEAKERS).map((n) => [n, n])];
+const named = (text) => NAMES.map(([name, who]) => [text.indexOf(name), who]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? '';
+
 function presentLine(beat) {
   const instant = ui.instant || fast();
   const wasCutLive = stage.cutLive();
-  stage.sync(vm.stage, { speaker: beat.who, instant });
+  const talk = Math.max(0.9, Math.min(6, beat.text.length / Math.min(settings.textSpeed, 24)));
+  stage.sync(vm.stage, { speaker: beat.who, voice: beat.name || named(beat.text), instant, talk });
   const read = record.read.has(beat.at);
   const firstEver = record.read.size === 0;
   // 快进默认只跳已读：走到没读过的句子就停下
@@ -262,7 +272,7 @@ function showLine(beat, { instant = false, force = false } = {}) {
     return;
   }
   // 玩家点了「先走一步」：画面跟着字幕跳到这一句所属的镜头，不让字幕跑在画面前面
-  if (force && stage.cutLive() && v.currentTime + 0.08 < cue) v.currentTime = cue;
+  if (force && stage.cutLive() && v.currentTime + 0.08 < cue) stage.seekCut(cue);
   ui.subMs = 0;
   ui.subAt = performance.now();
   stage.holdCut(false);
@@ -279,6 +289,7 @@ function cutTick() {
   const v = ui.active ? stage.cutVideo() : null;
   const bar = $('#filmbar');
   if (!v || !stage.cutLive()) { bar.classList.remove('on'); return; }
+  stage.followCut(v.currentTime);
   bar.classList.add('on');
   bar.firstElementChild.style.transform = `scaleX(${v.duration ? Math.min(1, v.currentTime / v.duration) : 0})`;
   const beat = ui.beat;
@@ -311,6 +322,7 @@ function recallLastLine() {
 
 function presentChoice(beat) {
   stage.sync(vm.stage, { instant: ui.instant || fast() });
+  stage.drift();
   recallLastLine();
   const timed = Boolean(beat.timed && settings.timed);
   // 限时抉择不替玩家读过去：快进与自动到这里一律停下；快进停了要说出来，按钮同时熄掉（第 4 轮盲玩：停了却像还在跑）
@@ -376,6 +388,12 @@ function presentHold(beat) {
   });
 }
 
+// 后面几句要用的背景、CG 与立绘先取来，网慢时换场才不会对着空处。成人画面从不提前取：同意之后走到那一句才请求
+function fetchAhead() {
+  const { bg, cg, sprite } = picturesAhead(program, vm.pc);
+  stage.preload([...[...bg].map((id) => BG[id]), ...[...cg].filter((id) => !CG[id].adult).map((id) => CG[id].src), ...[...sprite].map((s) => spriteSrc(...s.split('/')))]);
+}
+
 function present(beat) {
   $('#game').dataset.beat = beat.type;
   if (beat.type !== 'end') audio.bgm(vm.stage.bgm);
@@ -390,6 +408,7 @@ function present(beat) {
       dlg.hide();
       // 章节卡先盖上来，背后再换场
       setTimeout(() => { if (ui.token === token && ui.beat === beat) { stage.sync(vm.stage, { instant: true }); $('#chapter-tag').textContent = vm.stage.chapter; } }, quick ? 0 : 420);
+      if (beat.label === 'day6') stage.preload(courtSources()); // 分岔夜就在这一章末尾，院子的画先取来
       if (!ui.replay) { writeNode(beat.label, vm.snapshot()); autosave(); }
       chapterCard(beat, { fast: quick }).then((ok) => { if (ok && ui.token === token && ui.beat === beat) next(); });
       break;
@@ -417,6 +436,7 @@ function present(beat) {
     default: throw new Error(`未知拍点：${beat.type}`);
   }
   ui.instant = false;
+  fetchAhead();
   if (beat.type !== 'chapter') $('#chapter-tag').textContent = ui.active ? vm.stage.chapter : '';
   paintModes();
 }
@@ -428,6 +448,7 @@ function advance({ silent = false } = {}) {
   if (ui.hidden) { setHidden(false); return; }
   if (cardOpen()) { cardAdvance(); return; }
   const beat = ui.beat;
+  if (beat?.type === 'look') { lookBack(); return; }
   if (beat?.type !== 'line') return;
   $('#first-hint').hidden = true;
   if (ui.typing) { dlg.stop(); return; }
@@ -502,8 +523,10 @@ function onKey(e) {
       return;
     }
     if (key === 'ArrowDown' || key === 'ArrowRight') { e.preventDefault(); moveFocus(1); return; }
-    if (key === 'ArrowUp') { e.preventDefault(); moveFocus(-1); return; }
+    // ← 平时是「上一选项」；焦点已经在选项上时，它就是往左挪一项
+    if (key === 'ArrowUp' || (key === 'ArrowLeft' && choiceFocused())) { e.preventDefault(); moveFocus(-1); return; }
   }
+  if (key === 'Escape' && lookBack()) { e.preventDefault(); return; }
   if (key === ' ' || key === 'Enter' || key === 'ArrowDown') {
     if (onButton && key !== 'ArrowDown') return; // 让按钮自己响应
     e.preventDefault();
@@ -623,7 +646,8 @@ export const game = {
     ui.replay = null;
     ui.trail = [];
     vm.start('start');
-    next();
+    const token = ui.token;
+    duskCard().then((ok) => { if (ok && ui.token === token) next(); });
   },
 
   // from：'continue' 是标题上的「继续」——落在哪里要说一声（第 4 轮盲玩：刷新后继续回到了上一个选择，以为存档坏了）

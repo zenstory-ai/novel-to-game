@@ -1,8 +1,8 @@
 // 分页：把容器的直接子元素按可用高度分成几页，一页只摆排得下的那些——菜单里不出滚动条。
-// 容器须有确定的高度（.pg-view）。带 data-head 的小标题不会落在页尾。
+// 容器须有确定的高度（.pg-view）。带 data-head 的小标题不会落在页尾。fromEnd：从最后一项往前排，最后一页总是满的（回看用）。
 import { icon } from './icons.js';
 
-export function paginate(view, bar, { page = 0, onChange } = {}) {
+export function paginate(view, bar, { page = 0, fromEnd = false, onChange } = {}) {
   // 翻页条先占好自己的高度，再量内容区还剩多少
   bar.className = 'pg-bar';
   bar.hidden = false;
@@ -12,7 +12,15 @@ export function paginate(view, bar, { page = 0, onChange } = {}) {
   const avail = view.clientHeight;
   const pages = [[]];
   let start = null;
-  for (const k of kids) {
+  if (fromEnd) {
+    let foot = null;
+    for (const k of [...kids].reverse()) {
+      const end = k.offsetTop + k.offsetHeight;
+      foot ??= end;
+      if (foot - k.offsetTop > avail + 0.5 && pages[0].length) { pages.unshift([]); foot = end; }
+      pages[0].unshift(k);
+    }
+  } else for (const k of kids) {
     const top = k.offsetTop;
     if (start === null) start = top;
     if (top + k.offsetHeight - start > avail + 0.5 && pages.at(-1).length) { pages.push([]); start = top; }

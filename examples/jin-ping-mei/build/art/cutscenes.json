@@ -3,14 +3,14 @@
  "refFiles": {
   "cg_dinner": "app/assets/cg/group/public_day5.webp",
   "cg_garden_chest": "app/assets/cg/joint/pan_pinger.webp",
-  "cg_gate": "app/assets/scene/gate_collector.webp",
+  "cg_gate": "app/assets/scene/gate_collector-v2.webp",
   "cg_meng_end": "app/assets/cg/finale/meng.webp",
-  "cg_meng_mid": "app/assets/cg/milestone/meng.webp",
-  "cg_moon_five": "app/assets/cg/group/inner_court_alliance.webp",
+  "cg_meng_mid": "app/assets/cg/milestone/meng-v2.webp",
+  "cg_moon_five": "app/assets/cg/group/inner_court_alliance-v2.webp",
   "cg_pan_end": "app/assets/cg/finale/pan.webp",
   "cg_pan_yue": "app/assets/cg/joint/yue_pan.webp",
   "cg_pinger_end": "app/assets/cg/finale/pinger.webp",
-  "cg_qingming": "app/assets/cg/group/public_day10.webp",
+  "cg_qingming": "app/assets/cg/group/public_day10-v2.webp",
   "cg_xuee_end": "app/assets/cg/finale/xuee.webp",
   "cg_xuee_mid": "app/assets/cg/milestone/xuee.webp",
   "cg_yue_end": "app/assets/cg/finale/yue.webp",
@@ -23,8 +23,8 @@
   "kitchen": "app/assets/bg/kitchen.webp",
   "meng": "app/assets/sprite/meng/neutral.webp",
   "pan": "app/assets/sprite/pan/neutral.webp",
-  "pinger": "app/assets/sprite/pinger/neutral.webp",
-  "xuee": "app/assets/sprite/xuee/neutral.webp",
+  "pinger": "app/assets/sprite/pinger-v2/neutral.webp",
+  "xuee": "app/assets/sprite/xuee-v2/neutral.webp",
   "yue": "app/assets/sprite/yue/neutral.webp"
  },
  "usage": "《金瓶梅·风月总账》剧情过场台账：每段对应一个选项（或结局）的后果，多镜头、有声、只播一次；运行时键与 story/registry.js 的 CUT 一致，台词即字幕。",
@@ -506,8 +506,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/d_xuee.mp4",
-   "poster": "app/assets/cut/d_xuee.jpg",
+   "output": "app/assets/cut/d_xuee-v2.mp4",
+   "poster": "app/assets/cut/d_xuee-v2.jpg",
    "status": "done",
    "seconds": 10.0,
    "heard": "我再去热 / 好 好 / 官人心疼人 / 我们都看见了",
@@ -529,6 +529,14 @@
     "reason": "第 6 轮盲玩 P2：凉汤这顿晚饭在入夜掌灯之后，这段过场的格窗与门外却是白天的蓝天白云与日光院子。",
     "method": "不重新生成：逐帧调成入夜掌灯（整体压暗、亮部偏暖、阴影偏冷），0.9–5.79 秒的格窗与门洞里亮而不饱和或偏蓝的户外像素换成深蓝夜色，人物与汤碗不动；原音轨原样复制，片长、cues 与 ends 不变，末帧重抽为 poster。",
     "tool": "numpy 逐帧调色 + libx264 CRF 30，-c:a copy"
+   },
+   "rework": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现这一段入夜调色后门外是大块方格、人物边缘有锯齿，整段比前后暗。",
+    "method": "从最初的高码率成片重新调色：门洞里的白天院子按亮度改成月夜（檐、墙、地沿用原画，加两处窗灯），人与门框逐帧抠开；屋里压成灯下的暖色，亮度对齐正堂夜景，深色处加少量颗粒。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
    }
   },
   {
@@ -760,8 +768,8 @@
     0,
     3.5,
     3.5,
-    8.5,
-    8.5
+    7.75,
+    9.6
    ],
    "speech": [
     {
@@ -800,9 +808,10 @@
     3.4,
     7.7,
     7.7,
-    12.1,
+    9.6,
     12.1
-   ]
+   ],
+   "cueNote": "2026-12-22：成片里金莲背身走开的一镜是 7.7～9.6 秒，她的人声在 8.4～9.4 秒；末一句台词提前到 7.75 秒，跟着她的背影，不落到瓶儿攥钥匙的末镜上。"
   },
   {
    "id": "g_pan",
@@ -1051,8 +1060,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/k_fair.mp4",
-   "poster": "app/assets/cut/k_fair.jpg",
+   "output": "app/assets/cut/k_fair-v2.mp4",
+   "poster": "app/assets/cut/k_fair-v2.jpg",
    "status": "done",
    "seconds": 12.1,
    "heard": "是丫头嘴剑 我没管好 / 四姐 这是算我的",
@@ -1079,7 +1088,15 @@
     10.2,
     12.1,
     12.1
-   ]
+   ],
+   "rework2": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现春梅在这一段穿米黄衣裙，前后都是橙红短衫。",
+    "method": "0–4.83 秒定格里春梅的衣裙改回橙红，明暗褶皱沿用原画，加很慢的推镜。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
+   }
   },
   {
    "id": "k_pan",
@@ -1331,8 +1348,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/k_xuee.mp4",
-   "poster": "app/assets/cut/k_xuee.jpg",
+   "output": "app/assets/cut/k_xuee-v2.mp4",
+   "poster": "app/assets/cut/k_xuee-v2.jpg",
    "status": "done",
    "seconds": 10.1,
    "heard": "好 好的很 / 春梅 走 / 粥在鍋裡 我給你盛 / 多放了一把棗",
@@ -1353,7 +1370,15 @@
     4.0,
     5.7,
     10.1
-   ]
+   ],
+   "rework2": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现金莲手里是合拢的折扇（她一直用团扇），盛粥时一团白雾盖住整张脸。",
+    "method": "0–5.67 秒的定格换上她立绘里那把牡丹团扇，加很慢的推镜；7.4–9.8 秒按暗部减淡脸前的蒸汽，锅边的蒸汽不动（验收时发现背景极亮处除以零、约 10 帧出现黑块，分母设下限后从同一份原片重新导出）。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
+   }
   },
   {
    "id": "lonely_end",
@@ -2439,8 +2464,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/p_xuee.mp4",
-   "poster": "app/assets/cut/p_xuee.jpg",
+   "output": "app/assets/cut/p_xuee-v2.mp4",
+   "poster": "app/assets/cut/p_xuee-v2.jpg",
    "status": "done",
    "seconds": 10.0,
    "heard": "我 我明日給大家做荷花餅",
@@ -2453,7 +2478,15 @@
     2.7,
     6.5,
     10.0
-   ]
+   ],
+   "rework": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现前景有雪娥，背景虚化的五人里又坐着一个橙衣的雪娥；接簪的手指上有金色斑块。",
+    "method": "2.6–6.5 秒背景右侧的橙衣雪娥换成同一片池塘与廊柱，后半段改为擦手的动作来回放一遍，不再切到五人群像；6.5 秒以后手指上的金斑与白点改回肤色，金簪不动。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
+   }
   },
   {
    "id": "p_yue",
@@ -2793,7 +2826,8 @@
     10.0,
     10.0,
     12.1
-   ]
+   ],
+   "period": "night"
   },
   {
    "id": "pinger_good_end",
@@ -2952,7 +2986,8 @@
     3.0,
     7.3,
     12.1
-   ]
+   ],
+   "period": "night"
   },
   {
    "id": "q_defend",
@@ -3072,8 +3107,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/q_laugh.mp4",
-   "poster": "app/assets/cut/q_laugh.jpg",
+   "output": "app/assets/cut/q_laugh-v2.mp4",
+   "poster": "app/assets/cut/q_laugh-v2.jpg",
    "status": "done",
    "seconds": 8.1,
    "heard": "哈哈哈哈 / 哈哈哈哈",
@@ -3084,7 +3119,15 @@
    "ends": [
     3.0,
     8.1
-   ]
+   ],
+   "rework": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现斟出来的酒是深褐色，像酱油。",
+    "method": "4.58–6.9 秒酒线与杯里的酒改成清亮的淡黄色。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
+   }
   },
   {
    "id": "q_silent",
@@ -3202,8 +3245,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/r_lamp_miss.mp4",
-   "poster": "app/assets/cut/r_lamp_miss.jpg",
+   "output": "app/assets/cut/r_lamp_miss-v2.mp4",
+   "poster": "app/assets/cut/r_lamp_miss-v2.jpg",
    "status": "done",
    "seconds": 8.1,
    "heard": "字幕by索兰娅",
@@ -3215,7 +3258,23 @@
     4.0,
     8.1
    ],
-   "period": "night"
+   "period": "night",
+   "rework": {
+    "date": "2026-12-22",
+    "reason": "玩家手里护的是素纸灯笼，灭灯的过场是一盏橙色灯笼、还有一只手已经挡在前面，与「你的袖子没来得及挡」相反。",
+    "method": "改用护灯那一段自己的画（assets/ui 的雨廊、灯笼、竹竿、衣袖）与同一套光照着色，逐帧离线渲成一镜到底：火苗在风里一缩就灭，没有衣袖；手里的灯垂下去，廊柱从黑里慢慢浮出来，尽头一扇门透着光。时长与原音轨不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "headless Chromium 逐帧截图 + ffmpeg，libx264 CRF 29，音轨 -c:a copy"
+   },
+   "rework2": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现护灯失败时灯已经灭了，下一段过场里灯又亮着、再灭一次。",
+    "method": "从灯已熄灭处接起：原片 1.8 秒以后的画面放满全长，灯灭后的回廊略提亮，廊柱浮现与尽头的门照旧。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
+   }
   },
   {
    "id": "r_lamp_ok",
@@ -3258,40 +3317,23 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/r_lamp_ok.mp4",
-   "poster": "app/assets/cut/r_lamp_ok.jpg",
+   "output": "app/assets/cut/r_lamp_ok-v2.mp4",
+   "poster": "app/assets/cut/r_lamp_ok-v2.jpg",
    "status": "done",
    "seconds": 7.1,
    "heard": "謝謝觀賞 訂閱 打開小鈴鐺 打開小鈴鐺 打開小鈴鐺 打開小鈴鐺 打開小鈴鐺",
    "ends": [
     4.6
    ],
+   "period": "night",
    "rework": {
-    "date": "2026-11-14",
-    "reason": "第 3 轮盲玩：护灯成功的过场是带描边的扁平线稿灯笼，其余画面都是厚涂插画，画风跳了一下。",
-    "method": "按原分镜三个镜头，用 codex 内置图像工具以 bg/court_rain 为风格参考各生成一张厚涂关键帧（雨夜回廊、素纸灯笼；深青色衣袖挡风；灯笼稳住、暖光铺满廊地），无人物脸；ffmpeg 以慢摇镜 + 0.4/0.5 秒叠化剪成 7.1 秒，原音轨（雨声、风声、衣袖声）原样复制；末帧重抽为 poster。",
-    "shots": [
-     {
-      "from": 0,
-      "to": 2.2,
-      "key": "灯笼在风里一晃、火苗矮下去"
-     },
-     {
-      "from": 2.2,
-      "to": 4.6,
-      "key": "深青色衣袖挡住迎风一侧"
-     },
-     {
-      "from": 4.6,
-      "to": 7.1,
-      "key": "灯稳住、暖光照亮湿廊地"
-     }
-    ],
+    "date": "2026-12-22",
+    "reason": "玩家手里护的是素纸灯笼，护住的过场末镜换成了一盏圆挂灯。",
+    "method": "改用护灯那一段自己的画（assets/ui 的雨廊、灯笼、竹竿、衣袖）与同一套光照着色，逐帧离线渲成一镜到底：火苗被风压矮，衣袖抬起来挡住迎风一侧，火苗重新直起来，光铺满廊地。时长与原音轨不变，末帧重抽为 poster。",
     "durationUnchanged": true,
     "cuesUnchanged": true,
-    "tool": "codex exec 内置图像工具（3 张，1672×941）+ ffmpeg crop 摇镜 / xfade + libx264 CRF 30，音轨 -c:a copy"
-   },
-   "period": "night"
+    "tool": "headless Chromium 逐帧截图 + ffmpeg，libx264 CRF 29，音轨 -c:a copy"
+   }
   },
   {
    "id": "s_force",
@@ -3472,8 +3514,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/s_meng.mp4",
-   "poster": "app/assets/cut/s_meng.jpg",
+   "output": "app/assets/cut/s_meng-v2.mp4",
+   "poster": "app/assets/cut/s_meng-v2.jpg",
    "status": "done",
    "seconds": 12.1,
    "heard": "那我就去了 / 官人只管安坐 / 等我的信 / 三姐姐 / 这份情我怎么还",
@@ -3490,7 +3532,13 @@
     9.0,
     12.1,
     12.1
-   ]
+   ],
+   "rework2": {
+    "date": "2026-12-22",
+    "reason": "抬箱一镜（7.7～9.0 秒）封签上的字多数不是真字。",
+    "method": "逐帧跟住镜头的缩放与位移，把封签上的旧字补成纸色，用楷体写上「沉香一箱封」；其余画面、时长、音轨不变。",
+    "tool": "PIL + ffmpeg，libx264 CRF 25，音轨 -c:a copy"
+   }
   },
   {
    "id": "s_read",
@@ -3566,8 +3614,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/s_read.mp4",
-   "poster": "app/assets/cut/s_read.jpg",
+   "output": "app/assets/cut/s_read-v2.mp4",
+   "poster": "app/assets/cut/s_read-v2.jpg",
    "status": "done",
    "seconds": 12.1,
    "heard": "这下连请众人的茶钱都省了",
@@ -3584,7 +3632,15 @@
     8.6,
     8.6,
     12.1
-   ]
+   ],
+   "rework": {
+    "date": "2026-12-22",
+    "reason": "第一、二、四镜里虚焦的契纸近看是影像模型画的假字。",
+    "method": "逐帧用单应变换跟住契纸，把假字补成纸色，用楷体右起竖写「立契人花子虚名下／沉香一宗胡椒一宗逐件开列／胡椒一宗花子虚生前已折」，末行小而淡；虚焦程度按原镜头逐帧配。人物、手、朱印不动，末帧重抽为 poster。第三镜纸下沿一点约十像素的墨痕没有改。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy + ffmpeg，libx264 CRF 24，音轨 -c:a copy"
+   }
   },
   {
    "id": "s_yue",
@@ -3895,8 +3951,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/x2_trust.mp4",
-   "poster": "app/assets/cut/x2_trust.jpg",
+   "output": "app/assets/cut/x2_trust-v2.mp4",
+   "poster": "app/assets/cut/x2_trust-v2.jpg",
    "status": "done",
    "seconds": 12.1,
    "heard": "",
@@ -3919,7 +3975,15 @@
     3.8,
     6.5,
     12.1
-   ]
+   ],
+   "rework2": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现账页只有一行不成字的笔画、其余空白，米缸红签也是假字；写春梅脸白时画面是雪娥的脸。",
+    "method": "0–3.75 秒红签逐帧跟踪，换成一个「米」字；3.75–6.46 秒账页逐帧写满楷体竖排小账，手指点着的那一行是「初五领白糖一包春梅取去未记」；6.46–9.63 秒换成金莲执团扇、春梅低头脸色发白的定格，由 k_xuee 的定格重新构图。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
+   }
   },
   {
    "id": "xuee_bad_end",
@@ -4084,8 +4148,8 @@
    "aspectRatio": "16:9",
    "resolution": "720p",
    "sound": true,
-   "output": "app/assets/cut/xuee_good_end.mp4",
-   "poster": "app/assets/cut/xuee_good_end.jpg",
+   "output": "app/assets/cut/xuee_good_end-v2.mp4",
+   "poster": "app/assets/cut/xuee_good_end-v2.jpg",
    "status": "done",
    "seconds": 10.1,
    "heard": "官人明早还来吗?来的话我多放一把早。",
@@ -4100,7 +4164,15 @@
     5.7,
     7.8,
     10.1
-   ]
+   ],
+   "rework": {
+    "date": "2026-12-22",
+    "reason": "盲玩发现雪娥拿长勺从竹蒸笼里舀粥。",
+    "method": "1.71–5.6 秒盛粥的那只蒸笼改成铁锅，旁边叠着的蒸笼不动。其余画面、原音轨与字幕时间点不变，末帧重抽为 poster。",
+    "durationUnchanged": true,
+    "cuesUnchanged": true,
+    "tool": "PIL + numpy 逐帧处理，ffmpeg libx264 CRF 22–24，音轨 -c:a copy"
+   }
   },
   {
    "id": "xuee_normal_end",

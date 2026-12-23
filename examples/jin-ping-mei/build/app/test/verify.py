@@ -5,12 +5,16 @@
 吴月娘线 → 良缘结局「月下焚香」→ 原著命数 → 回标题 → 重开回到序章第一句。
 
 路上经过：一段从头看完的剧情过场（核对影像在播、有声、字幕按时间点换句）、限时抉择等到「不作声」、
+进门那一刻（逐帧核对选门到章节卡之间场景没有漏出来）、立绘静立时在动（隔 700 毫秒截图求差）、
 两场察言观色（看见物证才多出的选项要出现；那句话压在画面下沿时，每个细节框的中心与下半仍点得中）、按住空格护灯、快存快读、存进第 1 格后刷新页面读回（落在过场中间，应显示末帧定格）、
 关掉「成人画面」后在良缘夜选「留下」（应挂帘幕，全程零成人图片请求）。
 结局之后从剧情树回到「拜月」，打开「成人画面」再走一遍同意选择：点「留下」之前零请求，点了之后才请求（不截图）。
 序章里混用指针与键盘：鼠标点快捷栏「回看」→ Esc 或右上角关闭 → 空格、回车仍是往下读，不会把册页再打开。
 另开一个 390×844 的窄屏会话走到第一个限时抉择，核对选项与快捷栏都在屏内；回看超过一页时翻页条可点、能翻回上一页，
 刷新页面「继续」读档后回看仍带着读档前的句子。
+再开几个会话专查容易坏的几处（suites.resilience；从剧本标签直接读档进场，不算完整路径，成人画面关着）：手机上两场察言观色的细节全在屏内、
+从画面空处拖得动、凑近时转屏灯光仍跟着那件东西；开场、护灯、院门与转屏后的院门丢了显卡上下文，都换成静帧而不是一块白；
+院门竖屏转横屏后字不压门；屏幕只刷 30 帧时场景画布不退场；背景图头两次取不来、第三次迟到，选项底下铺着那间屋的底色而不是一片黑，图一到就换上。
 
 --write-evidence：整份重写 qa/verification.json、qa/evidence/ 与 screenshots/ 四张公开截图（都不含成人画面）。
 --out DIR：把同样的验证记录与截图写到 DIR 下（目录结构同上），不碰 qa/ 与 screenshots/；修复者自测用这个。
@@ -19,6 +23,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import json
 import re
@@ -94,6 +99,46 @@ SPOT_HIT_JS = """() => [...document.querySelectorAll('.spots .spot:not(:disabled
 })"""
 
 
+# 立绘静立时的动静：隔 700 毫秒截两张人物那一块，在页面里解码求每像素平均差（0–255）
+IDLE_DIFF_JS = """async (shots) => {
+  const px = await Promise.all(shots.map(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    return g.getImageData(0, 0, c.width, c.height).data;
+  }));
+  return px.slice(1).map((d, n) => { let s = 0; for (let i = 0; i < d.length; i += 4) s += Math.abs(d[i] - px[n][i]) + Math.abs(d[i + 1] - px[n][i + 1]) + Math.abs(d[i + 2] - px[n][i + 2]); return +(s / (d.length / 4) / 3).toFixed(2); });
+}"""
+IDLE_MIN = 1.5  # 换渲染层之前同一处只有 0.6–0.8；现在的呼吸、衣料与步摇在 4 以上
+
+# 从点下院门起逐帧记：院门层、走进门的那一层、章节卡三者合起来把场景盖住了多少
+COVER_JS = """() => {
+  window.__cover = [];
+  const o = (s) => { const e = document.querySelector(s); return e && !e.hidden ? Number(getComputedStyle(e).opacity) : 0; };
+  const t0 = performance.now();
+  (function tick() {
+    const seen = (1 - o('#choices.branch')) * (1 - o('.door-cover')) * (1 - o('#card'));
+    window.__cover.push([Math.round(performance.now() - t0), Math.round((1 - seen) * 1000) / 1000]);
+    if (!document.querySelector('#card').classList.contains('on') || o('#card') < 1) requestAnimationFrame(tick);
+  })();
+}"""
+
+
+def idle_motion(run: "Run") -> list[float]:
+    page = run.page
+    box = page.evaluate("""() => { const r = document.querySelector('#sprites .sprite').getBoundingClientRect(); const s = document.querySelector('#stage').getBoundingClientRect();
+      const x = Math.max(s.left, r.left + r.width * 0.2); return { x, y: s.top, width: Math.min(s.right, r.right - r.width * 0.2) - x, height: s.height * 0.6 }; }""")
+    shots = []
+    for _ in range(4):
+        shots.append(base64.b64encode(page.screenshot(clip=box)).decode())
+        page.wait_for_timeout(700)
+    return page.evaluate(IDLE_DIFF_JS, shots)
+
+
 def assert_spots_clickable(run: "Run", where: str) -> list[dict]:
     """看过一处之后，那句话压在画面下沿：每个还能看的细节框，中心与下半都要点得中（不被文本区盖住）。"""
     spots = run.page.evaluate(SPOT_HIT_JS)
@@ -101,6 +146,20 @@ def assert_spots_clickable(run: "Run", where: str) -> list[dict]:
     blocked = [(s["name"], p) for s in spots for p in s["probes"] if not p["ok"]]
     assert not blocked, f"{where}：细节框被别的层盖住，点不中：{blocked[:4]}"
     return [{"spot": s["name"], "probesHit": len(s["probes"])} for s in spots]
+
+
+def assert_look_clear(run: "Run", where: str) -> dict:
+    """停下来挑细节的时候：每个细节都在屏内、不压着快捷栏，金点看得见，横屏下面那片墨收着。"""
+    got = run.page.evaluate("""() => {
+      const bar = document.querySelector('#quick button').getBoundingClientRect().top;
+      const ink = Number(getComputedStyle(document.querySelector('#dialogue'), '::after').opacity);
+      return { portrait: document.documentElement.classList.contains('portrait'), ink, bar, w: innerWidth, spots: [...document.querySelectorAll('.spot:not(.seen)')].map((s) => { const r = s.getBoundingClientRect(); const dot = getComputedStyle(s, '::before'); return { name: s.getAttribute('aria-label'), box: [r.left, r.top, r.right, r.bottom].map(Math.round), dot: dot.content !== 'none' && dot.opacity === '1' }; }) };
+    }""")
+    out = [s for s in got["spots"] if s["box"][0] < 0 or s["box"][1] < 0 or s["box"][2] > got["w"] or s["box"][3] > got["bar"] + 2]
+    assert got["spots"] and not out, f"{where}：细节不在屏内或压着快捷栏：{out or got}"
+    assert all(s["dot"] for s in got["spots"]), f"{where}：没看过的细节没有常亮的金点：{got['spots']}"
+    assert got["portrait"] or got["ink"] < 0.05, f"{where}：文本框的墨还盖着画：{got['ink']}"
+    return {s["name"]: s["box"] for s in got["spots"]}
 
 
 def write_json(path: Path, value: dict) -> None:
@@ -165,7 +224,30 @@ class Run:
 
     def pass_card(self, kind: str) -> None:
         self.wait(lambda s: kind in s["card"], f"读到 {kind} 出现", 60, press="Space")
-        self.wait(lambda s: kind not in s["card"], f"{kind} 收起", 20, press="Space", every=0.25)
+        # 卡开始收的那一刻就不再按：多出来的一下会落到卡后面的第一句话上
+        self.wait(lambda s: " off" in s["card"] or kind not in s["card"], f"{kind} 开始收", 20, press="Space", every=0.25)
+        self.wait(lambda s: kind not in s["card"], f"{kind} 收起", 20)
+
+    def wait_back(self, note: str) -> None:
+        """察言观色凑近之后退回原来的远近：画框停稳，细节重新点得着。"""
+        self.page.wait_for_function("() => !document.querySelector('#game').classList.contains('peering')", timeout=4000)
+        self.page.wait_for_timeout(1000)
+        self.step(note)
+
+    def pull_back(self, note: str) -> None:
+        self.page.keyboard.press("Space")
+        self.wait_back(note)
+
+    def pass_opening(self) -> dict:
+        """开场：暮色里五处灯依次亮起。看到五处的名字都登记了，再按空格过去。"""
+        self.wait(lambda s: "card-dusk" in s["card"], "开场的五处灯", 10)
+        names = self.page.locator(".card-dusk .dusk-names span").all_inner_texts()
+        assert [n.strip() for n in names] == ["西厢", "正院", "东院", "灶上", "花园角门"], f"开场的五处灯对不上：{names}"
+        self.page.wait_for_timeout(700)
+        self.page.keyboard.press("Space")
+        self.step("开场看到一半，按空格跳过")
+        self.wait(lambda s: "card-dusk" not in s["card"], "开场收起", 5)
+        return {"sites": names}
 
     def choose(self, fragment: str) -> None:
         s = self.wait(lambda s: s["options"] is not None, f"选项「{fragment}」", 30)
@@ -207,6 +289,7 @@ def play(run: Run, base: str, obs: dict) -> dict:
     # ---------- 序章 ----------
     page.click('#title [data-act="new"]')
     run.step("点「开始游戏」")
+    obs["opening"] = run.pass_opening()
     run.pass_card("card-chapter")
     first = run.wait(lambda s: s["beat"] == "line" and s["text"] == FIRST_LINE and s["typed"], "序章第一句打完", 15)
     assert page.locator("#first-hint").is_visible(), "第一句下面没有操作提示"
@@ -250,6 +333,11 @@ def play(run: Run, base: str, obs: dict) -> dict:
         "state": {"chapter": s["chapter"], "speaker": s["who"], "sprites": s["sprites"], "text": s["text"], "dialogue": s["kind"]},
         "visual": run.shot("screenshots/adv.jpg"),
     }
+    # 人不能像贴纸：没人动手的时候，立绘自己在呼吸、衣料与步摇在晃
+    idle = idle_motion(run)
+    assert sorted(idle)[1] >= IDLE_MIN, f"立绘静立时几乎不动：每像素平均差 {idle}，至少要有两段到 {IDLE_MIN}"
+    obs["render"]["state"]["sceneRenderer"] = page.evaluate("document.querySelector('#stage').classList.contains('gl') ? 'webgl' : 'dom'")
+    obs["render"]["state"]["idleMotionPerPixel"] = idle
     s = run.read_on()
     assert s["timed"], "凉汤这一问应当限时"
     assert not any("不作声" in o for o in s["options"]), "限时开着的时候，不作声不该列成选项"
@@ -426,7 +514,11 @@ def play(run: Run, base: str, obs: dict) -> dict:
     page.locator(".spot[aria-label='瓶儿手里的钥匙']").click()
     run.step("察言观色：看「瓶儿手里的钥匙」")
     s = run.wait(lambda s: "钥匙" in s["text"], "看见的那句话", 8)
+    peer = run.page.evaluate("() => ({ peering: document.querySelector('#game').classList.contains('peering'), hush: Number(getComputedStyle(document.querySelector('.look-hush')).opacity) })")
+    assert peer["peering"] and peer["hush"] > 0.9, f"看细节时没有推近并压暗四周：{peer}"
+    run.pull_back("按空格退回来")
     garden_hits = assert_spots_clickable(run, "花园的察言观色")
+    assert_look_clear(run, "花园的察言观色")
     page.locator(".spot[aria-label='金莲的团扇']").hover()
     page.wait_for_timeout(1600)
     look_shot = run.shot("screenshots/film.jpg")
@@ -442,15 +534,21 @@ def play(run: Run, base: str, obs: dict) -> dict:
     # ---------- 第四章：门前旧契 ----------
     run.pass_card("card-chapter")
     run.wait(lambda s: s["look"], "门前的察言观色", 60, press="Space")
+    page.wait_for_timeout(1200)
+    assert_look_clear(run, "门前的察言观色")
     page.locator(".spot[aria-label='旧契']").click()
     run.step("察言观色：看「旧契」")
     run.wait(lambda s: "已折" in s["text"], "契尾小字", 8)
+    page.mouse.click(720, 200)
+    run.wait_back("再点一下画面，退回来")
     gate_hits = assert_spots_clickable(run, "门前的察言观色")
     # 用真实鼠标点「背在身后的手」金框的中心与下半（盲玩里这里被文本区盖住，点了没反应）
     box = page.locator(".spot[aria-label='另一个人背在身后的手']").bounding_box()
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] * 0.8)
     run.step("察言观色：用鼠标点「另一个人背在身后的手」金框下半")
     run.wait(lambda s: "麻绳" in s["text"], "点中背在身后的手", 8)
+    page.keyboard.press("Escape")
+    run.wait_back("按 Esc 退回来")
     page.click("#look-done")
     s = run.read_on()
     assert any("契尾" in o for o in s["options"]), f"看见契尾之后应多出一个选项：{s['options']}"
@@ -515,9 +613,15 @@ def play(run: Run, base: str, obs: dict) -> dict:
     tree_open = page.locator("#book .tree-node:not(.locked)").count()
     assert tree_open >= 7, f"共通线七章应当都能回去：{tree_open}"
     page.keyboard.press("Escape")
+    page.evaluate(COVER_JS)
     page.locator("#choices .door", has_text="吴月娘").click()
     run.step("进正院（吴月娘）")
-    branch_obs = {"doors": doors, "treeNodesOpen": tree_open}
+    run.wait(lambda s: "card-chapter" in s["card"] and "on" in s["card"].split(), "进门后的章节卡", 8)
+    page.wait_for_timeout(700)
+    cover = page.evaluate("window.__cover")
+    least = min(cover, key=lambda row: row[1])
+    assert least[1] >= 0.8, f"选门到章节卡之间漏出了场景：第 {least[0]} 毫秒只盖住 {least[1]:.0%}"
+    branch_obs = {"doors": doors, "treeNodesOpen": tree_open, "doorToCardLeastCover": least[1], "framesSampled": len(cover)}
 
     # ---------- 吴月娘线 ----------
     run.pass_card("card-chapter")
@@ -614,6 +718,7 @@ def play(run: Run, base: str, obs: dict) -> dict:
     page.wait_for_timeout(1500)
     page.click('#title [data-act="new"]')
     run.step("点「开始游戏」重开")
+    run.pass_opening()
     run.pass_card("card-chapter")
     s = run.wait(lambda s: s["beat"] == "line" and s["text"] == FIRST_LINE, "重开后的序章第一句", 15)
     page.keyboard.press("Escape")
@@ -745,6 +850,208 @@ def narrow(browser, base: str, shots: bool) -> dict:
             "backlog": {"lines": pg["lines"], "pages": pg["label"], "flippedTo": flipped, "afterReloadContinue": kept}}
 
 
+# 从剧本的一个标签走到第一个指定类型的拍点，用正常读档进去
+JUMP_JS = """async ([label, type]) => {
+  const { game } = await import('./js/game.js');
+  const { Runtime } = await import('./js/engine/runtime.js');
+  const { HEROINES } = await import('./js/story/registry.js');
+  const vm = new Runtime(game.program, { heroines: HEROINES, routeMin: 1 });
+  vm.start(label);
+  for (const h of HEROINES) vm.vars.aff[h] = 9;
+  for (let i = 0; i < 80; i += 1) {
+    const beat = vm.step().type;
+    if (beat === type) { game.load({ snap: vm.snapshot() }); return true; }
+    if (beat === 'look') vm.endLook(); else if (beat === 'choice' || beat === 'hold') return false;
+  }
+  return false;
+}"""
+LOSE_JS = "(s) => document.querySelector(s).getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()"
+# 一块画面的平均亮度，与左右相邻像素的平均差（有没有画，还是只有一片底色）
+TONE_JS = """async (b64) => {
+  const img = new Image();
+  img.src = `data:image/png;base64,${b64}`;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let sum = 0; let diff = 0;
+  for (let i = 4; i < d.length; i += 4) { const v = d[i] + d[i + 1] + d[i + 2]; sum += v; diff += Math.abs(v - d[i - 4] - d[i - 3] - d[i - 2]); }
+  return [sum, diff].map((v) => Math.round(v / 3 / (d.length / 4) * 100) / 100);
+}"""
+# 屏幕只刷 30 帧：把动画帧隔一放一
+HALF_RATE_JS = """(() => { const raf = window.requestAnimationFrame.bind(window); const q = new Map(); let id = 0; let last = 0;
+  const tick = (t) => { raf(tick); if (t - last < 30) return; last = t; const run = [...q.values()]; q.clear(); run.forEach((f) => f(t)); }; raf(tick);
+  window.requestAnimationFrame = (f) => { q.set(++id, f); return id; }; window.cancelAnimationFrame = (i) => q.delete(i); })()"""
+
+
+def resilience(browser, base: str, shots: bool) -> dict:
+    """容易坏、完整路径又走不到的几处：手机上的察言观色、转屏、丢显卡上下文、30 帧的屏幕、迟到的背景图。"""
+    result: dict = {}
+
+    def session(width: int, height: int, phone: bool, init: str | None = None):
+        kw = {"device_scale_factor": 2, "has_touch": True, "is_mobile": True} if phone else {}
+        context = browser.new_context(viewport={"width": width, "height": height}, **kw)
+        context.add_init_script("localStorage['fyzz2.settings'] ??= JSON.stringify({ adult: false, textSpeed: 100 })")
+        if init:
+            context.add_init_script(init)
+        run = Run(context.new_page(), shots)
+        run.page.goto(base, wait_until="load")
+        run.page.click("#age-yes")
+        run.page.wait_for_selector("#title.on")
+        run.page.wait_for_timeout(1000)
+        return context, run
+
+    def jump(run: Run, label: str, kind: str) -> None:
+        assert run.page.evaluate(JUMP_JS, [label, kind]), f"{label} 里没有 {kind}"
+        run.page.wait_for_timeout(2200)
+
+    def assert_still(run: Run, holder: str, canvas: str, still: str, where: str) -> None:
+        run.page.wait_for_timeout(500)
+        got = run.page.evaluate("""([h, c, s]) => { const css = (q) => getComputedStyle(document.querySelector(q)); const img = document.querySelector(s);
+          return { gl: document.querySelector(h).classList.contains('gl'), canvas: css(c).display, still: css(s).display !== 'none' && css(s).visibility === 'visible' && img.naturalWidth > 0 }; }""", [holder, canvas, still])
+        assert got == {"gl": False, "canvas": "none", "still": True}, f"{where}丢了显卡上下文之后没有换成静帧：{got}"
+
+    # 手机：两场察言观色
+    context, run = session(390, 844, True)
+    page = run.page
+
+    def assert_names_clear(where: str) -> None:
+        """题目看得见且只有一处，名单既不压题目，也不压快捷栏。"""
+        got = page.evaluate("""() => { const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+          const seen = (e) => { const c = getComputedStyle(e); return c.display !== 'none' && c.visibility === 'visible' && Number(c.opacity) > 0.05 && e.textContent.trim() !== ''; };
+          return { prompts: ['.look-prompt', '#text'].map((q) => document.querySelector(q)).filter(seen).map(box), names: [...document.querySelectorAll('#look-ui .chip')].map(box), bar: Math.round(document.querySelector('#quick button').getBoundingClientRect().top) }; }""")
+        assert len(got["prompts"]) == 1, f"{where}：看得见的题目不是恰好一处：{got}"
+        top, bottom = got["prompts"][0]
+        assert all(b <= top or t >= bottom for t, b in got["names"]), f"{where}：细节的名字压到了题目：{got}"
+        assert max([bottom] + [b for _, b in got["names"]]) <= got["bar"], f"{where}：名单或题目压到了快捷栏：{got}"
+
+    look = {}
+    for label, name in (("day3", "garden"), ("day4", "gate")):
+        jump(run, label, "look")
+        look[name] = assert_look_clear(run, f"手机上的 {label}")
+        names = page.locator("#look-ui .chip").evaluate_all("(els) => els.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().height), Math.round(e.getBoundingClientRect().bottom)])")
+        assert len(names) == len(look[name]) and all(h >= 44 for _, h, _ in names), f"手机上细节的名字不够大：{names}"
+        assert_names_clear(f"手机上的 {label}")
+        if name == "garden":
+            run.shot("qa/evidence/narrow-look.jpg")
+        # 矮的手机题目在名单下面，同样不许相压
+        page.set_viewport_size({"width": 390, "height": 700})
+        page.wait_for_timeout(500)
+        assert_names_clear(f"矮手机上的 {label}")
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(500)
+    # 真的触摸拖动，从画面空处起手（盲玩里从金框外起手只挪 22 像素就被浏览器收走）
+    jump(run, "day3", "look")
+    start = [160, 60]
+    assert page.evaluate("([x, y]) => !document.elementFromPoint(x, y).closest('.spot')", start), "起手处落在细节框里了"
+    before = page.locator(".spot").first.bounding_box()["x"]
+    touch = context.new_cdp_session(page)
+    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": start[0] + 120, "y": start[1]}]})
+    for i in range(1, 13):
+        touch.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": start[0] + 120 - i * 12, "y": start[1]}]})
+        page.wait_for_timeout(16)
+    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_timeout(200)
+    moved = before - page.locator(".spot").first.bounding_box()["x"]
+    assert moved > 100, f"从画面空处拖 144 像素，画面只挪了 {moved:.0f}"
+    assert page.locator(".look-more.l.on").count() == 1, "细节拖出了左边，左边却没有箭头"
+    page.locator(".look-more.l").tap()
+    page.wait_for_timeout(1100)
+    back = before - page.locator(".spot").first.bounding_box()["x"]
+    assert back < moved - 80, f"点左边的箭头，画面没有滑回去：{moved:.0f} → {back:.0f}"
+    # 点名字凑近，凑近时转屏：压暗的那个洞要跟着那件东西
+    page.locator("#look-ui .chip", has_text="金莲的团扇").tap()
+    run.wait(lambda s: "并蒂牡丹" in s["text"], "点名字看见的那句话", 8)
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.wait_for_timeout(1300)
+    off = page.evaluate("""() => { const r = document.querySelector(".spot[aria-label='金莲的团扇']").getBoundingClientRect(); const s = document.querySelector('.look-hush').style;
+      return Math.hypot(r.x + r.width / 2 - parseFloat(s.getPropertyValue('--ox')), r.y + r.height / 2 - parseFloat(s.getPropertyValue('--oy'))); }""")
+    assert off < 4, f"凑近时转屏，灯光离那件东西 {off:.0f} 像素"
+    page.touchscreen.tap(200, 150)
+    page.wait_for_timeout(1200)
+    look["landscapePhone"] = assert_look_clear(run, "横着拿的手机")
+    result["phoneLook"] = {"spots": look, "swipe144pxMoved": round(moved), "rotateWhileNearOffsetPx": round(off, 1)}
+
+    # 院门：竖屏转横屏，字回到门前的石板上；再丢上下文
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_timeout(300)
+    jump(run, "q_end_tail", "choice")
+    page.wait_for_selector("#choices.branch.on", timeout=8000)
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.wait_for_timeout(900)
+    tops = page.locator(".door-info").evaluate_all("(els) => els.map((e) => [e.style.top, Math.round(e.getBoundingClientRect().top)])")
+    assert all(top == "" and y > 390 * 0.6 for top, y in tops), f"转成横屏后院门的字还压在门上：{tops}"
+    page.evaluate(LOSE_JS, ".court-gl")
+    assert_still(run, ".court", ".court-gl", ".court-still", "转屏后的院门")
+    assert not run.errors, f"手机会话有报错：{run.errors}"
+    context.close()
+
+    # 桌面：开场、护灯丢上下文
+    context, run = session(1440, 900, False)
+    page = run.page
+    page.click('#title [data-act="new"]')
+    page.wait_for_timeout(2500)
+    page.evaluate(LOSE_JS, ".dusk-gl")
+    assert_still(run, "#card", ".dusk-gl", ".dusk-still", "开场")
+    jump(run, "day5", "hold")
+    page.evaluate(LOSE_JS, ".hold-gl")
+    assert_still(run, "#hold", ".hold-gl", ".hold-still", "护灯")
+    page.keyboard.down("Space")
+    page.wait_for_timeout(2700)
+    page.keyboard.up("Space")
+    run.wait(lambda s: not s["hold"], "丢了上下文也护得完灯", 8)
+    assert not run.errors, f"桌面会话有报错：{run.errors}"
+    context.close()
+    result["contextLoss"] = {"dusk": "still", "holdLamp": "still, playable", "doorsAfterRotation": "still"}
+
+    # 只刷 30 帧的屏幕：场景画布留着，分辨率也还回来
+    context, run = session(1440, 900, False, HALF_RATE_JS)
+    jump(run, "day3", "choice")
+    run.page.wait_for_timeout(8000)
+    drawn, kept = run.page.evaluate("import('./js/stage.js').then(({ stage }) => stage.scene ? [stage.scene.frames, stage.scene.quality] : [0, 0])")
+    assert drawn > 100 and kept == 1, f"30 帧的屏幕上场景画布退场或降了分辨率：画了 {drawn} 帧，分辨率 {kept}"
+    context.close()
+    result["halfRateDisplay"] = {"sceneRenderer": "kept", "quality": kept}
+
+    # 背景图来得慢、头两次取不来：选项底下不许是一片黑，图一到就换上（限时关掉，免得等图时灯芯烧尽）
+    context, run = session(1440, 900, False, "localStorage['fyzz2.settings'] = JSON.stringify({ adult: false, textSpeed: 100, timed: false })")
+    page = run.page
+    held: list = []
+
+    def between() -> list[float]:
+        """月娘与雪娥之间露出来的那块背景。"""
+        return page.evaluate(TONE_JS, base64.b64encode(page.screenshot(clip={"x": 885, "y": 60, "width": 100, "height": 270})).decode())
+
+    def slow(route) -> None:
+        if len(held) < 2:
+            held.append("failed")
+            route.abort("aborted")
+        else:
+            held.append(route)
+
+    context.route("**/assets/bg/hall_night.webp", slow)
+    jump(run, "dinner", "choice")
+    deadline = time.time() + 12
+    while len(held) < 3 and time.time() < deadline:
+        page.wait_for_timeout(200)
+    assert len(held) == 3, f"背景图取失败之后没有再取：{held}"
+    page.wait_for_timeout(900)
+    waiting = between()
+    assert waiting[0] > 20, f"背景图没到，选项底下是一片黑：亮度 {waiting[0]}"
+    run.shot("qa/evidence/slow-background.jpg")
+    held[2].continue_()
+    page.wait_for_timeout(2500)
+    arrived = between()
+    assert arrived[1] > waiting[1] * 2 and arrived[0] > 20, f"背景图到了却没有换上：等的时候 {waiting}，到了以后 {arrived}"
+    assert not run.errors, f"背景图来得慢的会话有报错：{run.errors}"
+    context.close()
+    result["slowBackground"] = {"failedFirst": 2, "waiting": waiting, "arrived": arrived}
+    print("  · 手机察言观色、转屏、丢显卡上下文、30 帧屏幕、背景图迟到：都过", flush=True)
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--write-evidence", action="store_true")
@@ -772,7 +1079,8 @@ def main() -> int:
             except OSError:
                 time.sleep(0.1)
         with sync_playwright() as p:
-            browser = p.chromium.launch(headless=not args.headed)
+            # 无头 Chromium 默认用 CPU 画 WebGL，帧率低到场景画布会自己让位；macOS 上指定用显卡
+            browser = p.chromium.launch(headless=not args.headed, args=["--use-angle=metal"] if sys.platform == "darwin" else [])
             context = browser.new_context(viewport={"width": 1440, "height": 900})
             run = Run(context.new_page(), args.write_evidence)
             environment = {"browser": f"Chromium {browser.version}", "driver": "Playwright (Python)", "viewport": "1440x900", "cleanContext": "全新浏览器上下文，无存档", "when": dt.datetime.now().astimezone().isoformat(timespec="seconds")}
@@ -782,6 +1090,7 @@ def main() -> int:
                 trace = run.trace
             context.close()
             suites["narrow-390x844"] = narrow(browser, base, args.write_evidence)
+            suites["resilience"] = resilience(browser, base, args.write_evidence)
             browser.close()
         for name in CHECKS:
             checks[name] = "PASS" if name in obs else "FAIL"

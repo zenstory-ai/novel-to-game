@@ -1,9 +1,8 @@
 /* 舞台：背景 → 天气 → 立绘 → CG → 剧情过场，一层压一层。画框（.pic）的位置由 stage.js 算。 */
 #game { background: #000; }
 #stage { position: absolute; inset: 0; overflow: hidden; background: #07080d; }
-.portrait #stage { bottom: auto; height: var(--split); }
 #scene, .plane { position: absolute; inset: 0; }
-.pic { position: absolute; overflow: hidden; }
+.pic { position: absolute; overflow: hidden; background: center / cover no-repeat; } /* 图没到时垫着这一场的底色（fx/tone.js） */
 .pic img, .pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pic img[hidden] { display: none; }
 
@@ -27,7 +26,7 @@
 #sprites { position: absolute; inset: 0; pointer-events: none; transform: translate(calc(var(--px, 0) * -26px), calc(var(--py, 0) * -9px)); transition: transform 0.7s ease-out, opacity 0.35s ease; }
 .cg-on #sprites, .cut-on #sprites { opacity: 0; }
 .sprite {
-  position: absolute; top: 6%; left: 50%; height: 128%; aspect-ratio: 2 / 3; transform: translateX(-50%);
+  position: absolute; top: 4.5%; left: 50%; height: 120%; aspect-ratio: 2 / 3; transform: translateX(-50%);
   transition: left 0.55s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.42s ease, transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.4s ease;
 }
 .sprite[data-pos="left"] { left: 25%; }
@@ -42,20 +41,56 @@
 .sprite.dim { filter: brightness(0.58) saturate(0.82); }
 .sprite.jolt img { animation: jolt 0.38s ease-out; }
 @keyframes jolt { 0% { transform: translateY(0); } 30% { transform: translateY(-2.2%); } 100% { transform: translateY(0); } }
-.portrait .sprite { top: 5%; height: 120%; }
+.portrait .sprite { top: 8%; height: 92%; }
 .portrait .sprite[data-pos="left"] { left: 27%; }
 .portrait .sprite[data-pos="right"] { left: 73%; }
 .portrait .sprite.dim { filter: brightness(0.45) saturate(0.75); }
+
+/* 场景画布：接管背景、天气、立绘与前景。网页里的那几层留着不显示，画布不可用时就是它们 */
+#scene-gl { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#stage:not(.gl) #scene-gl, #scene-gl.off { visibility: hidden; }
+#stage.gl #scene { opacity: 0; }
+#stage.gl #scene .pic.kb img { animation: none; }
 
 /* CG 与过场：盖在场景上淡入。竖屏时完整显示，四周垫同一张图的模糊底 */
 #cg-plane, #cut-plane { opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
 #cg-plane.on, #cut-plane.on { opacity: 1; pointer-events: auto; }
 #cut-plane.no-anim { transition: none; }
 #cut-plane { transition-duration: 0.4s; }
-.portrait #cg-plane::before, .portrait #cut-plane::before {
+/* 有场景画布时换手由遮罩来做（stage.js handOver）：swap 立刻就位，linger 等遮罩走完再撤，pending 等墨盖满再露 */
+#cg-plane.swap, #cut-plane.swap { transition: none; }
+#cg-plane.linger, #cut-plane.linger { opacity: 1; transition: none; }
+#cut-plane.pending, #cg-plane.pending { opacity: 0; }
+/* 成人画面与帘幕：图层盖在场景画布上面，照原来的 0.6 秒淡入淡出 */
+#stage.bare #cg-plane, #stage.bare #cut-plane { z-index: 1; }
+#stage.bare #shade { z-index: 2; }
+/* 影像还没起播时先留黑，不把末帧提前亮出来 */
+#cut-plane.on:not(.ended):not(.live) .pic img { opacity: 0; }
+#cut-plane .pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* 画框由镜头摆位（stage.js frame）：pan 是横移、凑近与退回，其余时候直接就位 */
+#cg-plane .pic, #cut-plane .pic { transform-origin: 0 0; }
+#cg-plane .pic.pan { transition: transform 0.85s cubic-bezier(0.32, 0.06, 0.18, 1); }
+/* 画的下沿化进墨色，字浮在墨上 */
+#cg-plane:not(.bare), #cut-plane { background: #0a0b13; }
+#cg-plane:not(.bare)::after, #cut-plane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 24%; pointer-events: none; background: linear-gradient(to bottom, rgba(10, 11, 19, 0), rgba(10, 11, 19, 0.92) 78%); }
+.portrait #cg-plane:not(.bare)::after, .portrait #cut-plane::after { height: 42%; background: linear-gradient(to bottom, rgba(10, 11, 19, 0), rgba(10, 11, 19, 0.55) 34%, #0a0b13 53%); }
+/* 察言观色时整幅画都要看得清：只在画的下沿收一条，横屏正好垫住快捷栏 */
+#cg-plane:not(.bare):has(.pic.steady)::after { top: calc(var(--look-h, 100dvh) - 64px); height: auto; background: linear-gradient(to bottom, rgba(10, 11, 19, 0), rgba(10, 11, 19, 0.86) 40px, #0a0b13 64px); }
+.portrait #cg-plane:not(.bare):has(.pic.steady)::after { top: calc(var(--look-h, 50dvh) - 36px); height: auto; background: linear-gradient(to bottom, rgba(10, 11, 19, 0), #0a0b13 36px); }
+/* 推近的半路上画的下沿也是化开的，不露一道直边 */
+.portrait #cg-plane .pic.steady { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 34px), transparent); }
+/* 按住就能左右拖着看，浏览器不把这一下当成翻页 */
+#game[data-beat="look"] :is(#stage, #stage *) { touch-action: none; }
+/* 成人画面与帘幕的竖屏版式：上六成完整显示，四周垫同一张图的模糊底 */
+.portrait #cg-plane.bare { bottom: auto; height: var(--split); }
+.portrait.bare #shade { bottom: auto; height: var(--split); }
+.portrait #cg-plane.bare::before {
   content: ""; position: absolute; inset: -10%; background: #07080d var(--backdrop) center / cover; filter: blur(24px) brightness(0.6) saturate(1.15);
 }
-.portrait #cg-plane .pic, .portrait #cut-plane .pic { box-shadow: 0 0 0 1px rgba(217, 180, 106, 0.4), 0 18px 50px rgba(0, 0, 0, 0.6); }
+.portrait #cg-plane.bare { overflow: hidden; }
+.portrait #cg-plane.bare .pic { box-shadow: 0 0 0 1px rgba(217, 180, 106, 0.4), 0 18px 50px rgba(0, 0, 0, 0.6); }
+.portrait #cg-plane:not(.bare) .pic.focus-right img, .portrait #cg-plane:not(.bare) .pic.focus-right video { transform: none; }
+.portrait #cg-plane:not(.bare) .pic.kb.focus-right img { animation-name: kb; }
 #cut-plane .pic video { opacity: 0; transition: opacity 0.3s ease; }
 #cut-plane.live .pic video { opacity: 1; }
 #cut-plane.ended .pic video { opacity: 0; transition-duration: 0.6s; }
@@ -73,33 +108,54 @@
 #filmbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 12; height: 3px; opacity: 0; transition: opacity 0.4s; pointer-events: none; background: rgba(255, 255, 255, 0.08); }
 #filmbar.on { opacity: 1; }
 #filmbar i { display: block; height: 100%; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, #8a6a30, var(--lamp)); }
-.portrait #filmbar { bottom: auto; top: calc(var(--split) - 3px); }
 
-/* 察言观色：细节框放在 CG 画框里，四角一对金色折角 */
+/* 察言观色：没看过的细节一直留着一颗小金点，隔几秒闪一下；.show 时四角折角一起亮；指针、焦点或手指落上去，折角张开、浮出名字 */
 .spots { position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s ease; }
 .spots.on { opacity: 1; }
+.spots.away { opacity: 0; pointer-events: none; transition-duration: 0.2s; }
+.spots.away .spot { pointer-events: none; }
 .spot { position: absolute; border-radius: 8px; transition: background 0.2s; }
 .spot::after { content: ""; position: absolute; inset: -8px; }
-.spot .c { position: absolute; width: 16px; height: 16px; border: 2px solid var(--gold-2); filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8)); transition: all 0.2s ease; }
+.spot .c { position: absolute; width: 10px; height: 10px; border: 2px solid var(--gold-2); opacity: 0; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8)); transition: all 0.22s ease; }
+.spots.show .spot:not(.seen) .c { width: 16px; height: 16px; opacity: 0.95; transition-duration: 0.5s; }
 .spot .tl { left: 0; top: 0; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
 .spot .tr { right: 0; top: 0; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
 .spot .bl { left: 0; bottom: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
 .spot .br { right: 0; bottom: 0; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
-.spot .dot { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 0 rgba(255, 201, 112, 0.7); animation: ping 1.8s ease-out infinite; }
-@keyframes ping { 70%, 100% { box-shadow: 0 0 0 16px rgba(255, 201, 112, 0); } }
+/* 一颗小金点一直在，深色描边让它在亮处也看得见；上面一点四芒的反光隔几秒亮一下，各处错开 */
+.spot:not(.seen)::before { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: #ffe9bd; box-shadow: 0 0 0 2px rgba(24, 16, 8, 0.62), 0 0 0 3.5px rgba(255, 214, 140, 0.75), 0 0 14px 5px rgba(255, 190, 96, 0.5); pointer-events: none; }
+.spots.spent .spot:not(.seen)::before { opacity: 0; }
+.spot .dot { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; pointer-events: none; opacity: 0.16; transform: scale(0.45) rotate(0deg); animation: glint 4.6s calc(var(--n) * 1.05s) ease-in-out infinite;
+  background: radial-gradient(circle, #fffbe9 0 5%, rgba(255, 226, 160, 0.75) 9%, rgba(255, 201, 112, 0) 34%), radial-gradient(ellipse 50% 4% at 50% 50%, #fff3cf, rgba(255, 214, 140, 0)), radial-gradient(ellipse 4% 50% at 50% 50%, #fff3cf, rgba(255, 214, 140, 0)); }
+@keyframes glint { 0%, 100% { opacity: 0.16; transform: scale(0.45) rotate(0deg); } 9% { opacity: 1; transform: scale(1) rotate(12deg); } 24% { opacity: 0.16; transform: scale(0.45) rotate(24deg); } }
 .spot-name {
   position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; padding: 4px 12px; border-radius: 999px;
   background: rgba(13, 15, 24, 0.9); border: 1px solid var(--line); color: var(--gold-2); font: 13px var(--sans); letter-spacing: 0.1em;
   opacity: 0; transition: opacity 0.2s; pointer-events: none;
 }
-.spot:hover, .spot:focus-visible, .spot.hot { background: rgba(255, 228, 170, 0.14); outline: none; }
-.spot:hover .c, .spot:focus-visible .c, .spot.hot .c { width: 22px; height: 22px; border-color: var(--lamp); }
-.spot:hover .spot-name, .spot:focus-visible .spot-name, .spot.hot .spot-name, .spot.seen .spot-name { opacity: 1; }
-.spot.seen { background: rgba(13, 15, 24, 0.18); }
-.spot.seen .c { border-color: rgba(255, 255, 255, 0.5); }
+.spot:focus-visible, .spot.hot { background: rgba(255, 228, 170, 0.1); outline: none; }
+.spot:focus-visible .c, .spot.hot .c { width: 22px; height: 22px; opacity: 1; border-color: var(--lamp); }
+.spot:focus-visible .spot-name, .spot.hot .spot-name { opacity: 1; }
+.spot:focus-visible .dot, .spot.hot .dot { animation: none; opacity: 0.9; transform: scale(0.8); }
+@media (hover: hover) and (pointer: fine) {
+  .spot:hover { background: rgba(255, 228, 170, 0.1); }
+  .spot:hover .c { width: 22px; height: 22px; opacity: 1; border-color: var(--lamp); }
+  .spot:hover .spot-name { opacity: 1; }
+  .spot:hover .dot { animation: none; opacity: 0.9; transform: scale(0.8); }
+}
 /* 看过的细节：一枚打了勾的小圆牌，不用字 */
-.spot.seen .dot { position: relative; animation: none; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--rose); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.65); }
+.spot.seen .dot { animation: none; opacity: 1; transform: none; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--rose); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.65); }
 .spot.seen .dot::after { content: ""; position: absolute; left: 7.5px; top: 4px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(42deg); }
-.spots.spent .spot:not(.seen) { opacity: 0.35; }
-.spots.spent .spot:not(.seen) .dot { animation: none; }
-.portrait .spot-name { display: none; }
+.spots.spent .spot:not(.seen) .dot { animation: none; opacity: 0; }
+
+/* 凑近看：那件东西亮着，四周压暗、退到焦外；一道灯光从它上面扫过去 */
+.look-hush, .look-sweep { position: absolute; inset: 0; pointer-events: none; --hole: radial-gradient(ellipse var(--rx) var(--ry) at var(--ox) var(--oy), #000 0 24%, transparent 92%); }
+.look-hush { opacity: 0; background: rgba(7, 8, 15, 0.52); -webkit-backdrop-filter: blur(9px) saturate(0.7); backdrop-filter: blur(9px) saturate(0.7); transition: opacity 0.6s 0.12s ease;
+  -webkit-mask-image: radial-gradient(ellipse var(--rx) var(--ry) at var(--ox) var(--oy), transparent 0 52%, #000 100%); mask-image: radial-gradient(ellipse var(--rx) var(--ry) at var(--ox) var(--oy), transparent 0 52%, #000 100%); }
+.look-hush.on { opacity: 1; }
+.look-hush.off { opacity: 0; transition: opacity 0.3s ease; }
+.look-sweep { overflow: hidden; mix-blend-mode: soft-light; -webkit-mask-image: var(--hole); mask-image: var(--hole); }
+.look-sweep::before { content: ""; position: absolute; left: calc(var(--ox) - var(--rx) * 1.6); top: calc(var(--oy) - var(--ry) * 1.4); width: calc(var(--rx) * 0.9); height: calc(var(--ry) * 2.8); opacity: 0;
+  background: linear-gradient(90deg, rgba(255, 210, 140, 0), rgba(255, 220, 160, 0.7) 34%, #fff4da 50%, rgba(255, 220, 160, 0.7) 66%, rgba(255, 210, 140, 0)); transform: skewX(-16deg); }
+.look-hush.on + .look-sweep::before { animation: sweep 1.05s 0.42s cubic-bezier(0.4, 0.1, 0.4, 1) both; }
+@keyframes sweep { 0% { opacity: 0; transform: translateX(0) skewX(-16deg); } 16% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; transform: translateX(calc(var(--rx) * 2.6)) skewX(-16deg); } }

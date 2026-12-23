@@ -16,6 +16,7 @@ export default String.raw`
 她低头看着满地的线团，没有去捡。
 瓶儿(哀)：官人，今日荷亭上，应二爷那句话，我听见了。满座的人都听见了。
 瓶儿：他说得也不算错。我进这个门，是带着箱子进来的。宅里人看我，先看箱子，再看我。
+@show pinger 中 平 钥
 她起身，从枕边取出一把小小的铜钥匙，双手捧到你面前。
 瓶儿(哀)：这箱子里的东西，往后都交给官人。我留着它，人家眼里就只有它。官人收了，我就只是个寻常的六娘了。
 @choice
@@ -23,6 +24,7 @@ export default String.raw`
 - 把钥匙放回她手心，合上她的手指 -> b1_return {pinger+2}
 
 # b1_take
+@show pinger 中 笑
 瓶儿(笑)：嗯。
 她肩膀松了下来，把拴钥匙的那截红绳绕在指头上，绕了两圈才想起已经用不着了。那把铜钥匙留在了你手里。
 瓶儿(笑)：官人收了就好。往后宅里用钱，官人只管开口。
@@ -30,6 +32,7 @@ export default String.raw`
 @jump b1_end
 
 # b1_return
+@cg pinger_key
 瓶儿(惊)：官人？
 西门庆：箱子是你的。这把钥匙，你得自己收着。
 西门庆：我要是想要箱子，那年就不必等你过墙。
@@ -40,8 +43,11 @@ export default String.raw`
 @jump b1_end
 
 # b1_end
+@cg off
+@show pinger 中 平
 夜深了，她掩上窗，给你沏了一杯热茶。
-你走的时候，她送到院门口，手里还攥着那团没缝完的线。
+@bg court_night fade
+你走的时候，她送到院门口，帕子在手里绞了又绞。
 瓶儿(羞)：官人，明日还来么？
 @hide all
 @jump pinger_date
@@ -51,9 +57,9 @@ export default String.raw`
 @bgm tension
 @chapter 李瓶儿篇|空匣
 半个月后，宅里起了新的闲话。说东院那位出手阔，见人就送；说她的银子，比正堂的规矩还管用。
-你走进东院时，瓶儿坐在窗边，脸上一点血色也没有。
-@bg chamber fade
+@bg chamber_day fade
 @show pinger 中 哀
+你走进东院，瓶儿从窗边站起来迎你，脸上一点血色也没有。
 瓶儿(哀)：官人，你来了。
 瓶儿：我心里慌。宅里有人在说，说我拿银子买的这个门，如今又想拿银子买这个宅子。
 她起身掀开床边那只箱子的盖子。箱子里空了一大半。
@@ -62,6 +68,10 @@ export default String.raw`
 瓶儿(哀)：我想，送得多了，她们就不会那么说我了，兴许还肯喜欢我一点。
 瓶儿：可是没有用。官人，没有用。她们拿了东西，背过身去，说得更多了。
 她一只手还按在箱沿上，指甲掐进了木头的漆缝里。
+@cg off
+@bg chamber fade
+@show pinger 中 哀
+说着说着，天就黑了。她起身点上了灯。
 @choice
 - “你不用拿银子换人心。明日正堂上，我当着全家的面说清楚。” -> b2_trust {pinger+2 yue+1 f:pinger_trust r:pinger}
 - “你的银子，你自己做主，我不管。” -> b2_aside
@@ -97,16 +107,16 @@ export default String.raw`
 
 # pinger_r3
 @hide all
-@bg court_night fade
+@bg court_rain fade
 @bgm night
 @weather rain
 @chapter 李瓶儿篇|窗下
 入夏前的一个夜里，落了一场小雨。你又往东院去。
 @weather none
 @if f:pinger_hurt -> b3_bad
-@bg chamber fade
-瓶儿坐在窗下，在缝一只香囊，青缎面，绣了半枝桃花。听见你进门，她放下针线站起来。
-@show pinger 中 平
+@bg chamber_rain fade
+@cg pinger_sachet
+瓶儿在窗下缝一只香囊，青缎面，绣了半枝桃花。听见你进门，她捏着针抬起头来。
 瓶儿(笑)：官人来了。你看，花瓣绣歪了。本来想绣好了再给你的。
 她把香囊举起来给你看，自己先笑出了声，笑完才想起拿袖子掩嘴。
 瓶儿(平)：官人，我想问你一件事。问完了，你怎么答，我都认。
@@ -123,6 +133,8 @@ export default String.raw`
 @if pinger<7 -> b3_soft
 @bgm tender
 瓶儿(惊)：……
+@cg off
+@show pinger 中 哀
 香囊从她手里滑了下去。她看着你，过了好一会儿，眼圈才红起来。
 瓶儿(哀)：我等这句话，等了好久。在花家的时候等，在墙那边的时候等，进了门，在新房里又等了三夜。
 瓶儿(笑)：现在等到了。
@@ -137,13 +149,13 @@ export default String.raw`
 @bgm sad
 后来香囊绣好了，是托雪娥送过来的。针脚齐齐整整，那半枝桃花拆了重绣过，一点也不歪了。她在东院把日子过得安安稳稳。
 @cut off
+@cg off
 只是那只箱子，她再没当着你的面打开过。
 @ending pinger_normal
 @fate pinger
 @end
 
 # b3_bad
-@bg chamber fade
 @cut pinger_bad_end
 东院的门关着。你敲了两下，里头的灯亮了，门却没开。
 瓶儿：官人，夜深了，我身子乏，今夜就不留了。
@@ -158,12 +170,13 @@ export default String.raw`
 
 # pinger_good
 @weather none
-@bg chamber fade
+@bg chamber_rain fade
 @bgm tender
 @scene pinger_night 钥匙在她手里
-她起身去关窗，关好了，又回来把灯芯拨亮些，给你斟了一盏茶。
 @show pinger 中 羞
+她起身去关窗，关好了，又回来把灯芯拨亮些，给你斟了一盏茶。
 瓶儿(羞)：从前我关窗，是怕人听见我哭。今夜关窗，是怕夜风大，听不清官人说话。
+@show pinger 中 羞 钥
 她把那把铜钥匙从腰间解下来，没有给你，攥在自己掌心里，又用那只手牵回了你的手。
 瓶儿(笑)：钥匙我自己收着。今夜，门不用锁了。
 @choice
@@ -183,9 +196,11 @@ export default String.raw`
 
 # pinger_dawn
 @hide all
-@bg chamber fade
+@bg chamber_rain fade
 @show pinger 中 笑
 你们说了一夜的话。说她在大名府时看过的元宵灯，说那架歪歪扭扭的葡萄，哪年才能结果。
+@bg chamber_day fade
+不知不觉天亮了。她推开窗，雨早停了。
 瓶儿(笑)：官人，葡萄熟了，我给你酿酒。你可不许先给别人喝。
 西门庆：好。
 瓶儿(羞)：官人说了可要作数，不许哄我。

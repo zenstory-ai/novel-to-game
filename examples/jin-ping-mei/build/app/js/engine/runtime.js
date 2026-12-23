@@ -73,7 +73,7 @@ export class Runtime {
         case 'bg': s.bg = cmd.id; s.bgFx = cmd.fx; s.cg = null; s.cut = null; break;
         case 'bgm': s.bgm = cmd.id; if (cmd.id) this.hooks.unlock?.('music', cmd.id); break;
         case 'weather': s.weather = cmd.id; break;
-        case 'show': s.sprites[cmd.who] = { pos: cmd.pos, expr: cmd.expr }; break;
+        case 'show': s.sprites[cmd.who] = { pos: cmd.pos, expr: cmd.expr, ...(cmd.pose && { pose: cmd.pose }) }; break;
         case 'hide': if (cmd.who === 'all') s.sprites = {}; else delete s.sprites[cmd.who]; break;
         case 'fx': this.hooks.fx?.(cmd.id); break;
         case 'cg': s.cg = cmd.id; if (cmd.id) { s.cut = null; this.hooks.unlock?.('cg', cmd.id); } break;
@@ -184,7 +184,11 @@ export class Runtime {
   }
 
   restore(snap, { replay = false } = {}) {
-    const pc = this.index[snap?.at];
+    // 剧本删过几句之后，旧存档可能指到标签末尾之外：退到同一个标签里最近的一拍
+    const [label, was] = String(snap?.at).split(':');
+    let n = Number(was);
+    while (this.index[`${label}:${n}`] === undefined && n > 0) n -= 1;
+    const pc = this.index[`${label}:${n}`];
     if (pc === undefined) throw new Error('存档指向的剧本已不存在');
     this.reset();
     this.replay = replay;
