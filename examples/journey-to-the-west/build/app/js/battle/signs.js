@@ -2,7 +2,7 @@
 
 import { h, glyph } from '../core/dom.js';
 import { attackArt, uiArt, itemArt, skillStyle, faceStyle } from '../data/art.js';
-import { FORMS, FORMATIONS, ITEMS, EQUIPS, TREASURES } from '../data/combat.js';
+import { FORMS, FORMATIONS } from '../data/combat.js';
 import { fx } from '../ui/kit.js';
 
 const BUFF_FX = {
@@ -35,24 +35,8 @@ export function cmdPic(cmd, unitKey) {
 export const aimMark = (to) => { const many = to === 'enemies' || to === 'party'; return h('span.aim-mark', { data: { side: /enem|catch/.test(to) ? 'foe' : 'ally' } }, Array.from({ length: many ? 3 : 1 }, () => h('i'))); };
 export const heft = (mul) => h('span.heft', {}, Array.from({ length: mul >= 1.7 ? 3 : mul >= 1.25 ? 2 : 1 }, () => h('i')));
 
-// ---------- 东西、兵甲、阵型管什么 ----------
+// ---------- 阵型管什么 ----------
 const pct = (v) => `${Math.round(Math.abs(v) * 100)}%`;
-const STAT_FX = { hp: 'life', mp: 'spirit', atk: 'weapon', def: 'shield', spd: 'boot', mag: 'spell', crit: 'crit' };
-export function gearFx(key) {
-  const g = EQUIPS[key] ?? TREASURES[key];
-  return [...Object.entries(g.mods ?? {}).map(([k, v]) => fx(STAT_FX[k], { n: `+${v}` })), ...(g.crit ? [fx('crit', { n: `+${pct(g.crit)}` })] : []), ...(g.resist ? [fx('fire', { over: 'shield', n: pct(g.resist.火) })] : [])];
-}
-export function itemFx(key) {
-  const it = ITEMS[key], n = it.val >= 999 ? '100%' : it.val > 1 ? `+${it.val}` : pct(it.val ?? 0);
-  switch (it.type) {
-    case 'heal': return [fx('life', { n })];
-    case 'mp': return [fx('spirit', { n })];
-    case 'revive': return [fx('life', { loop: true, n })];
-    case 'buff': return [buffFx(it.buff.id)];
-    case 'catch': return [fx('pet')];
-    default: return [fx('fire', { dir: 'down' })];
-  }
-}
 export const formPic = (key) => h('span.op-pic.icon.formation', { data: { pic: key } }, h('img', { src: uiArt('formation'), alt: '' }), h('img.corner', { src: uiArt(key === 'tiangang' ? 'attack' : 'defend'), alt: '' }));
 // 阵型改了哪几样：numbers 时带上百分数。挨打重了是气血朝下，挨得轻才是朝上：箭头朝下的都是坏处
 export function formFx(key, { numbers = false } = {}) {
@@ -60,6 +44,14 @@ export function formFx(key, { numbers = false } = {}) {
   return [m.atk && fx('weapon', { dir: sign(m.atk), n: n(m.atk) }), m.def && fx('shield', { dir: sign(m.def), n: n(m.def) }),
     numbers ? fx('life', { dir: m.dmgTaken > 1 ? 'down' : 'up', n: n(m.dmgTaken) }) : m.dmgTaken > 1 && fx('life', { dir: 'down' }), (numbers || m.spd < 1) && fx('boot', { dir: sign(m.spd), n: n(m.spd) })].filter(Boolean);
 }
+
+// 同一件事写成字：数前头都带着词，好处在前，坏处在后
+export function formWords(key) {
+  const { atk, def, spd, dmgTaken } = FORMATIONS[key].mods, on = (name, v, good) => v && v !== 1 && { good, text: `${name} ${v > 1 ? '+' : '−'}${pct(v - 1)}` };
+  return [on('攻击', atk, atk > 1), on('防御', def, def > 1), on('受伤', dmgTaken, dmgTaken < 1), on('速度', spd, spd > 1)].filter(Boolean).sort((a, b) => Number(b.good) - Number(a.good)).map((w) => w.text);
+}
+// 场上写短名：哪个洞的，看画就知道
+export const shortName = (name) => name.replace(/^(芭蕉洞|摩云洞)/, '');
 
 // ---------- 状态穿在身上 ----------
 // 要紧的在前；一个人身上最多同时显三样，其余指着他时在牌上看

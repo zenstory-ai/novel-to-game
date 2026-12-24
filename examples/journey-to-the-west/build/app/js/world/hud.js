@@ -1,18 +1,17 @@
-// 行走场景的 HUD：左上悟空与目标，右上小地图，右下几枚入口。平时不写字，指着或按住才出牌子。
+// 行走场景的 HUD：左上悟空与目标（头像旁一行：去哪、为什么），右上小地图，右下几枚入口（图下写名）。
 
 import { h, clear } from '../core/dom.js';
-import { uiArt, itemArt, faceStyle, placeArt } from '../data/art.js';
+import { uiArt, faceStyle, placeArt } from '../data/art.js';
 import { MAP_SIZE } from '../data/maps.js';
 import { goalDisc, peekable, hand } from '../ui/kit.js';
+import { gains } from '../ui/gain.js';
 
 const ICONS = { hero: '角色', pet: '召唤兽', bag: '背囊', settings: '设置' };
 const place = (scene) => ({ backgroundImage: `url(${placeArt(scene)})`, backgroundSize: 'cover' });
-const FAN = itemArt('truefan'), FIRE = uiArt('element-fire'), FIGHT = uiArt('attack');
 
-// 主线每一段：找谁，为了什么。下山迎面来的那位是假的，这里不点破，只画要回的庄子
+// 主线每一段的头像：找谁。为了什么写在旁边那行里。下山迎面来的那位是假的，这里不点破，只画要回的庄子
 const GOALS = {
-  ask: ['tudi', [FIRE]], borrow1: ['luosha', [FAN]], borrow2: ['luosha', [FAN]], tryfan: ['tudi', [FAN, FIRE]], firemap: ['tudi', [uiArt('tile-relic')]],
-  moyun: ['niumowang', [FAN]], niu: ['niumowang', [FIGHT]], descend: [place('village'), [FAN]], rematch: ['niumowang', [FIGHT]],
+  ask: 'tudi', borrow1: 'luosha', borrow2: 'luosha', tryfan: 'tudi', firemap: 'tudi', moyun: 'niumowang', niu: 'niumowang', descend: place('village'), rematch: 'niumowang',
 };
 
 export function createHud(root, { onTrack, onIcon, onMinimap }) {
@@ -36,7 +35,7 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
   const icons = h('div.hud-icons', { data: { ui: 'icons' } }), els = {};
   const NOTE = { hero: '加点、修炼、兵甲、阵型', pet: '加点与上阵', bag: '东西与法宝', settings: '声音、快慢、存档' };
   for (const [key, label] of Object.entries(ICONS)) {
-    const b = h('button.hud-icon', { type: 'button', data: { icon: key }, 'aria-label': label, onclick: () => onIcon(key) }, h('img', { src: uiArt(key), alt: '' }), h('i.bead'));
+    const b = h('button.hud-icon', { type: 'button', data: { icon: key }, 'aria-label': label, onclick: () => onIcon(key) }, h('img', { src: uiArt(key), alt: '' }), h('span.hud-name', {}, label), h('i.bead'));
     peekable(b, `icon-${key}`, () => ({ pic: uiArt(key), name: label, say: NOTE[key] }));
     els[key] = b;
     icons.append(b);
@@ -45,7 +44,7 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
   const wrap = h('div.hud', {}, h('div.hud-hero', {}, hero, purse), goals, map, icons);
   root.append(wrap);
 
-  // 换了事由，那一枚重新跳出来
+  // 换了事由，那一枚重新跳出来；只是换了一张图，就只换旁边那行字
   const discs = {}, aims = {};
   let guide = null;
   function disc(id, key, q, build) {
@@ -54,12 +53,14 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
     if (!q) { old?.el.remove(); delete discs[id]; return; }
     if (old?.key !== key) {
       const el = build();
+      el.append(h('span.goal-line'));
       el.dataset.quest = id;
       el.addEventListener('click', () => { guide?.stop(true); onTrack(aims[id]); });
-      peekable(el, `goal-${id}`, () => ({ pic: el.querySelector('.face').cloneNode(), name: aims[id].title, say: aims[id].text, beside: true }));
       if (old) old.el.replaceWith(el); else if (id === 'main') goals.prepend(el); else goals.append(el);
       discs[id] = { el, key };
     }
+    const line = discs[id].el.querySelector('.goal-line');
+    if (line.textContent !== q.text) line.textContent = q.text;
     discs[id].el.setAttribute('aria-label', `${q.title}：${q.text}`);
   }
 
@@ -72,11 +73,11 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
       hero.setAttribute('aria-label', `孙悟空，${s.level} 级，历练 ${s.capped ? '已满' : `${s.exp}/${s.need}`}，银两 ${s.silver}`);
     },
     goals(stage, main, side) {
-      const [face, matter] = GOALS[stage] ?? [];
-      disc('main', stage, face ? main : null, () => goalDisc(face, matter));
+      const face = GOALS[stage];
+      disc('main', stage, face ? main : null, () => goalDisc(face, []));
       const b = side?.bounty;
       disc('bounty', b && `${b.state}|${b.demon?.art}|${b.ring}`, side, () => {
-        const el = goalDisc(b.state === 'hunt' ? b.demon.art : 'tudi', b.state === 'idle' ? [uiArt('quest')] : [], { tick: b.state === 'report' });
+        const el = goalDisc(b.state === 'hunt' ? b.demon.art : 'tudi', [], { tick: b.state === 'report' });
         el.classList.add('side');
         // 外圈十粒珠，降伏一处亮一粒
         el.append(h('span.beads', {}, Array.from({ length: 10 }, (_, i) => h(`i${i < b.ring || (b.state === 'report' && !b.ring) ? '.on' : ''}`, { style: { '--i': i } }))));
@@ -89,12 +90,10 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
     // 头一回到这张图：地名在中间亮两秒
     place(name) { const el = h('div.place-name', { role: 'status' }, name); root.append(el); setTimeout(() => el.remove(), 2200); },
     at: (key) => (key === 'bag' || key === 'hero' ? els[key] : key === 'purse' ? purse : discs[key]?.el),
-    // 进了包里：图标跳一下，头上冒个数
-    gain(key, n) {
-      const el = key === 'purse' ? purse : els[key], up = h('b.gain', { role: 'status' }, `+${n}`);
-      el.append(up);
-      setTimeout(() => up.remove(), 1200);
-    },
+    // 进了包里：背囊上方、银两旁边写明得了什么
+    gain(key, lines) { gains(key === 'purse' ? purse : icons, lines); },
+    // 他问路：该去哪已经写在左上，那一行亮一亮
+    flash(id) { const el = discs[id]?.el; if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); },
     teach(when) { guide = hand('goal', () => (when() && discs.main ? [discs.main.el] : null)); },
     rest() { guide?.stop(); guide = null; },
     show(v) { wrap.classList.toggle('hidden', !v); },

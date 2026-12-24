@@ -1,7 +1,7 @@
 // 地图画布上的字与小图：名字、头顶记号、圆画先在离屏画布上画好，每帧只贴图，不再逐帧描边写字。
 // 同一帧贴了哪些字、几枚小图，记在 report() 里给 snapshot()，好让量具知道画布上有什么。
 
-const FONT = '"Songti SC", "Noto Serif SC", "Source Han Serif SC", serif';
+const SERIF = '"Songti SC", "Noto Serif SC", "Source Han Serif SC", serif', KAI = `"XiYou WenKai", "Kaiti SC", STKaiti, KaiTi, ${SERIF}`;
 
 export function createLabels({ dpr = Math.min(window.devicePixelRatio || 1, 2) } = {}) {
   const cache = new Map(), pics = new Map();
@@ -28,15 +28,21 @@ export function createLabels({ dpr = Math.min(window.devicePixelRatio || 1, 2) }
     return pics.get(src);
   }
 
-  // 一行字：绢色带墨边
-  function text(s, { size = 15, color = '#fff3d8', weight = 700 } = {}) {
-    const font = `${weight} ${size}px ${FONT}`;
-    pen.font = font;
-    const pad = Math.ceil(size * 0.3), w = pen.measureText(s).width + pad * 2, hgt = size * 1.5;
-    return sheet(`t|${s}|${size}|${color}|${weight}`, w, hgt, (x) => {
-      x.font = font; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = Math.max(3, size * 0.26);
-      x.strokeStyle = 'rgba(24,16,10,.92)'; x.strokeText(s, pad, hgt / 2); x.fillStyle = color; x.fillText(s, pad, hgt / 2);
-    });
+  // 名字：文楷带墨边；note 是底下垫着暗条的一行注（还差哪一件）。两行烙在同一张图里，每帧只贴一回
+  function sign(name, { size = 16, color = '#fff3d8', note = '' } = {}) {
+    const key = `t|${name}|${note}|${size}|${color}`, hit = cache.get(key);
+    if (hit) return hit;
+    const big = `800 ${size}px ${KAI}`, small = `600 ${Math.max(13, size - 2)}px ${SERIF}`, pad = Math.ceil(size * 0.3), top = Math.round(size * 1.5), low = note ? size + 8 : 0;
+    const wide = (font, s) => { pen.font = font; return pen.measureText(s).width; };
+    const a = wide(big, name), b = note ? wide(small, note) : 0, w = Math.max(a + pad * 2, b + 16);
+    return Object.assign(sheet(key, w, top + low, (x) => {
+      x.textBaseline = 'middle'; x.lineJoin = 'round';
+      x.font = big; x.lineWidth = Math.max(3.4, size * 0.28);
+      x.strokeStyle = 'rgba(24,16,10,.92)'; x.strokeText(name, (w - a) / 2, top / 2); x.fillStyle = color; x.fillText(name, (w - a) / 2, top / 2);
+      if (!note) return;
+      x.fillStyle = 'rgba(28,15,10,.72)'; x.beginPath(); x.roundRect((w - b) / 2 - 7, top - 1, b + 14, low - 1, 6); x.fill();
+      x.font = small; x.fillStyle = '#e9d7ae'; x.fillText(note, (w - b) / 2, top + low / 2 - 1);
+    }), { lines: [{ s: name, w: a, y: top / 2 }, note && { s: note, w: b, y: top + low / 2 }].filter(Boolean) });
   }
 
   // 圆画：漆边金圈里一张图。locked 时褪成灰，右下挂一把锁
@@ -86,18 +92,18 @@ export function createLabels({ dpr = Math.min(window.devicePixelRatio || 1, 2) }
   }
 
   return {
-    text, mark, medal, pic,
+    sign, mark, medal, pic,
     // 每帧开头清一次账；v 是画面大小 { w, h }，落在外头的不贴也不记
     begin(v) { texts = []; count = 0; view = v; },
-    // 中心对齐贴上去；s 是这张图上写着的字
-    put(x, tag, cx, cy, { alpha = 1, scale = 1, s = null } = {}) {
+    // 中心对齐贴上去；名字那张图上写着的字也一并记账
+    put(x, tag, cx, cy, { alpha = 1, scale = 1 } = {}) {
       const w = tag.w * scale, hgt = tag.h * scale;
       if (cx + w / 2 < 0 || cx - w / 2 > view.w || cy + hgt / 2 < 0 || cy - hgt / 2 > view.h) return;
       x.save(); x.globalAlpha *= alpha;
       x.drawImage(tag.img, cx - w / 2, cy - hgt / 2, w, hgt);
       x.restore();
       if (alpha <= 0.12) return;
-      if (s) texts.push({ s, x: Math.round(cx - w / 2), y: Math.round(cy), w: Math.round(w) });
+      for (const l of tag.lines ?? []) texts.push({ s: l.s, x: Math.round(cx - l.w / 2), y: Math.round(cy - hgt / 2 + l.y), w: Math.round(l.w) });
       if (tag.pics) count += tag.pics;
     },
     report: () => ({ labels: texts, pics: count }),

@@ -3,11 +3,12 @@
 import { h, ms, holdFor, readMs, armGuard, glyph } from '../core/dom.js';
 import { settings, saveSettings } from '../core/store.js';
 import { SPEAKERS } from '../data/story.js';
-import { bgArt, itemArt, uiArt } from '../data/art.js';
+import { bgArt, itemArt } from '../data/art.js';
 import { audio } from '../core/audio.js';
 import { inkClose, inkOpen } from '../battle/ink.js';
-import { bubble, pickCards, peekable, glance, hidePeek, hand, input } from './kit.js';
+import { bubble, pickCards, hidePeek, hand, input } from './kit.js';
 import { dragTo } from './gesture.js';
+import { twice } from './teach.js';
 
 const overlay = () => document.getElementById('overlay');
 // 场上正演着、等着点气泡或动手的时候也算占着，点它们不能漏到地图上
@@ -39,39 +40,40 @@ export async function say(lines, { stay = false } = {}) {
 }
 
 // ---------- 抉择 ----------
-// 场上的抉择：选项就贴在人与东西旁边，周围不压暗，也不写标题与说明。返回选中的 key。没有取消——剧情抉择必须作答。
+// 场上的抉择：选项就贴在人与东西旁边，周围不压暗，也不出题面。返回选中的 key。没有取消——剧情抉择必须作答。
 // 选项不带默认焦点：空格/回车也是收气泡的键，连按时不能顺手替玩家定下分支。
 // 键盘要先用方向键（或 Tab）挑中一项，且弹出满一小会儿后，回车/空格才算确认；
 // 点击也要等弹出满这一小会儿，且按下发生在弹出之后才算；手指先选中再点一次才定，鼠标没挪过地方的头一下也只是选中。
 // 每个选项：at() 给它在屏幕上的中心，每帧重问；pic 是一枚圆画，say 是贴在嘴边的话，spot 是圈在东西上的一道光（给 [宽, 高]）；
-// backdrop 是东西以外的整片地方；fx 是圆画底下的效果小图，label 给读屏，name 是指着、按住或手指先选中时才报的名字。
+// backdrop 是东西以外的整片地方；label 给读屏；name 是它的名字，note 是一行注，都写在旁边：先写在底下，底下没地方（出屏、压着别的选项）就写在左边、右边。
 // onto() 给一块地方（{x, y, r}）：这一枚本身就能拖过去，松手就算；pull 是另一样能拖的东西（{pic, at}；over 是那东西已经画在场上，拖起来才现形），拖到哪个选项上就是选它。
 // 挑中还没定的时候 onSelect 先把那一样演给他看
 export const CHOICE_ARM_MS = 450;
 export function chooseHere({ id, options, onSelect, pull = null }) {
-  const inside = (el, p) => { const w = el.offsetWidth / 2 + 8, t = el.offsetHeight / 2 + 8; return { x: Math.max(w, Math.min(innerWidth - w, p.x)), y: Math.max(t, Math.min(innerHeight - t, p.y ?? p.cy)) }; }; // 不出画
+  const inside = (el, p) => { const w = el.offsetWidth / 2 + 8, t = el.offsetHeight / 2 + 8, x = p.x, y = p.y ?? p.cy; return { x: Math.max(w, Math.min(innerWidth - w, x)), y: Math.max(t, Math.min(innerHeight - t, y)) }; }; // 不出画
   const opts = options.map((o) => {
-    const el = h(`button.opt.${o.say ? 'words' : o.spot ? 'spot' : o.backdrop ? 'backdrop' : 'disc'}`, { type: 'button', data: { key: o.key }, 'aria-label': o.label, style: o.spot ? { width: `${o.spot[0]}px`, height: `${o.spot[1]}px` } : {} }, o.say ?? (o.pic && h('span.disc-in', {}, o.pic)), o.fx && h('span.fx-row.opt-fx', {}, o.fx), o.price != null && h('span.price', {}, h('img', { src: uiArt('coin'), alt: '' }), String(o.price)));
-    return o.name ? peekable(el, `choice-${o.key}`, () => ({ name: o.name, effects: o.notes?.() ?? [] })) : el;
+    const el = h(`button.opt.${o.say ? 'words' : o.spot ? 'spot' : o.backdrop ? 'backdrop' : 'disc'}`, { type: 'button', data: { key: o.key }, 'aria-label': o.note ? `${o.label}：${o.note}` : o.label, style: o.spot ? { width: `${o.spot[0]}px`, height: `${o.spot[1]}px` } : {} }, o.say ?? (o.pic && h('span.disc-in', {}, o.pic)), !o.say && !o.backdrop && o.name && h('span.opt-text', {}, h('b.opt-name', {}, o.name), o.note && h('span.opt-note', {}, o.note)));
+    return el;
   });
+  const words = opts.map((el) => el.querySelector('.opt-text')); // 每一枚的名与注
   const handle = pull && h(`span.pull${pull.over ? '.over' : ''}`, { 'aria-hidden': 'true' }, pull.pic);
   const seat = (o) => inside(opts[options.indexOf(o)], o.at());
   const mask = h('div.mask.here', { data: { ui: id }, tabindex: '-1' }, opts, handle);
   const picked = new Promise((resolve) => {
     const shownAt = performance.now(), ready = () => performance.now() - shownAt >= CHOICE_ARM_MS;
-    const settle = (key) => { audio.sfx('click'); window.removeEventListener('keydown', onKey, true); guides.forEach((g) => g.stop(true)); hidePeek(); mask.remove(); resolve(key); };
-    const picks = pickCards(opts, { onSelect: (key) => { onSelect?.(key); const i = options.findIndex((o) => o.key === key); if (options[i]?.name && input.kind === 'touch') glance(opts[i]); }, onPick: settle });
+    const settle = (key) => { audio.sfx('click'); window.removeEventListener('keydown', onKey, true); guides.forEach((g) => g.stop(true)); hidePeek(); tip?.stop(true); mask.remove(); resolve(key); };
+    let tip = null;
+    const picks = pickCards(opts, { onSelect: (key) => { onSelect?.(key); if (key) tip = twice(() => opts.find((el) => el.classList.contains('sel') && !el.classList.contains('backdrop'))) ?? tip; }, onPick: settle });
     const box = ({ x, y, r }) => ({ left: x - r, right: x + r, top: y - r, bottom: y + r });
     const over = (key) => { opts.forEach((el, i) => el.classList.toggle('sel', options[i].key === key)); onSelect?.(key); };
     const drop = (key) => { if (ready()) settle(key); else over(null); };
     options.forEach((o, i) => { if (o.onto) dragTo(opts[i], { targets: () => [{ id: o.key, box: box(o.onto()) }], onOver: over, onDrop: drop }); });
     if (handle) dragTo(handle, { targets: () => options.map((o) => ({ id: o.key, box: box({ ...seat(o), r: 58 }) })), onOver: over, onDrop: drop });
-    // 有东西可拖的，引路手把几条路各走一遍，不偏向哪一条；没得拖、按住能看名目的，按住一样给他看。
+    // 有东西可拖的，引路手把几条路各走一遍，不偏向哪一条。
     // 用键盘的另给一枚方向键：没挑中之前回车不算数，得先让他知道拿什么挑；挑中了才换成回车
-    const from = pull ? () => inside(handle, pull.at()) : options.some((o) => o.onto) ? () => seat(options.find((o) => o.onto)) : null, named = options.find((o) => o.name), chosen = () => options[opts.indexOf(document.activeElement)];
+    const from = pull ? () => inside(handle, pull.at()) : options.some((o) => o.onto) ? () => seat(options.find((o) => o.onto)) : null, chosen = () => options[opts.indexOf(document.activeElement)];
     const guides = [
       from && hand('pull', () => { if (input.keys) return null; const a = from(), rest = pull ? options.flatMap((o) => [seat(o), a]).slice(0, -1) : [options.find((o) => o.onto).onto()]; return [a, ...rest]; }),
-      !from && named && hand('peek', () => (input.keys ? null : [seat(named)]), { hold: true }),
       hand('choice-keys', () => (!input.keys ? null : chosen() ? [seat(chosen())] : options.filter((o) => !o.backdrop).map(seat)), { glyph: () => (chosen() ? 'enter' : 'arrows'), again: true }),
     ].filter(Boolean);
     function onKey(e) {
@@ -91,8 +93,25 @@ export function chooseHere({ id, options, onSelect, pull = null }) {
     if (!mask.isConnected) return;
     requestAnimationFrame(place);
     options.forEach((o, i) => { if (!o.backdrop) put(opts[i], o.at()); });
+    label();
     if (handle) put(handle, pull.at());
   };
+  // 名与注写在哪一边：底下、左边、右边、上头依次试，挑头一处不出屏、不压别的圆画和字的。已经坐下的那一边占些便宜，不来回跳
+  const sides = opts.map(() => 0);
+  function label() {
+    const area = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), taken = [...document.querySelectorAll('.bubble')].map((n) => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }); // 留在场上的话也不许压着
+    const discs = options.map((o, i) => { if (o.backdrop) return null; const p = inside(opts[i], o.at()), w = opts[i].offsetWidth / 2, t = opts[i].offsetHeight / 2; return { ...p, w, t, box: [p.x - w, p.y - t, p.x + w, p.y + t] }; });
+    words.forEach((el, i) => {
+      if (!el) return;
+      const d = discs[i], w = el.offsetWidth, t = el.offsetHeight, W = innerWidth - 8, H = innerHeight - 8, roomy = options[i].spot && d.w > 78 && d.t > 60; // 圈得大的，字写在圈里靠下
+      const mid = Math.max(8 + w / 2, Math.min(W - w / 2, d.x)) - w / 2;
+      const spots = [roomy ? [mid, d.y + d.t - t - 12] : [mid, d.y + d.t + 6], [d.x - d.w - 10 - w, d.y - t / 2], [d.x + d.w + 10, d.y - t / 2], [mid, d.y - d.t - 6 - t]];
+      const cost = spots.map(([x, y], k) => { const b = [x, y, x + w, y + t]; return (w * t - area(b, [8, 8, W, H])) * 4 + [...discs.filter((q, n) => q && n !== i).map((q) => q.box), ...taken].reduce((n, q) => n + area(b, q), 0) + (k === sides[i] ? 0 : 60) + k; });
+      const k = sides[i] = cost.indexOf(Math.min(...cost)), [x, y] = spots[k], sig = `${Math.round(x - d.x)}px ${Math.round(y - d.y)}px`;
+      taken.push([x, y, x + w, y + t]);
+      if (el.style.translate !== sig) el.style.translate = sig;
+    });
+  }
   place();
   queueMicrotask(() => mask.focus({ preventScroll: true }));
   return picked;

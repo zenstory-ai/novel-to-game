@@ -1,8 +1,9 @@
-// 打完以后：得胜是场上的人举起兵器欢呼，等级往上跳、新招落进手里、铜钱和东西飞进背囊；败北给一条画出来的线索与两枚去处。
-// 都不写字报账：账先由剧情那边落好，这里只演。
+// 打完以后：得胜是场上的人举起兵器欢呼，等级往上跳、新招落进手里、铜钱和东西飞进背囊，旁边一样一行写得了什么；败北给一条画出来的线索、一句下回怎么打、两枚去处。
+// 账先由剧情那边落好，这里只演。
 
-import { h, clear, ms, wait, glyph, armGuard } from '../core/dom.js';
-import { PARTY, FORMS } from '../data/combat.js';
+import { h, clear, ms, wait, waitReal, glyph, armGuard, readMs, pace } from '../core/dom.js';
+import { PARTY, FORMS, SKILLS, EQUIPS } from '../data/combat.js';
+import { retryLine } from '../rules/campaign.js';
 import { audio } from '../core/audio.js';
 import { uiArt, itemArt, faceStyle, unitArt } from '../data/art.js';
 import { fly } from '../ui/kit.js';
@@ -11,12 +12,12 @@ import { crossed, opPic } from './signs.js';
 const face = (art) => h('span.clue-face', { style: faceStyle(art) });
 
 // gain：{ ups: { 人: { level, newSkills } }, money, items: [[键, 件数]], equips: [键], joined: [键] }。
-// 约两秒半自己散，点一下或按空格提前散
-export async function celebrate({ root, marks, stage, state, gain, pt }) {
+// 停到最长那一行读完，自己散，点一下或按空格提前散
+export async function celebrate({ root, marks, stage, state, gain, pt, labels }) {
   const { ups = {}, money = 0, items = [], equips = [], joined = [] } = gain;
-  const bag = h('div.spoils', {}, h('img', { src: uiArt('bag'), alt: '' })), count = h('b');
-  bag.append(count);
-  const node = h('div.victory', { data: { ui: 'victory', beat: 'cheer' }, role: 'status', 'aria-label': `得胜。银两 ${money}` }, bag);
+  const lines = [money > 0 && `银两 +${money}`, ...items.map(([k, n]) => `${labels(k).name} +${n}`), ...equips.map((k) => `${EQUIPS[k].name} +1`), ...joined.map((k) => `${PARTY[k].name}，捆回来了`)].filter(Boolean);
+  const bag = h('div.spoils', {}, h('img', { src: uiArt('bag'), alt: '' }), h('div.spoils-lines', {}, lines.map((t) => h('b', {}, t))));
+  const node = h('div.victory', { data: { ui: 'victory', beat: 'cheer' }, role: 'status', 'aria-label': `得胜。${lines.join('，')}` }, bag);
   let skip, over = false;
   const skipped = new Promise((r) => { skip = () => { over = true; r(); }; });
   const guard = armGuard(node, 260);
@@ -45,17 +46,23 @@ export async function celebrate({ root, marks, stage, state, gain, pt }) {
     if (over) return;
     const risen = team.filter((u) => ups[u.key]);
     if (risen.length) audio.sfx('levelup');
+    // 都升到同一级的，只写一处
+    const level = risen.length > 1 && risen.every((u) => ups[u.key].level === ups[risen[0].key].level) ? ups[risen[0].key].level : 0;
+    if (level) node.append(h('b.lv-all', { data: { ui: 'level-up' } }, `全队升到 ${level} 级`));
     for (const u of risen) {
-      hang(u.id, h('div.lv-pop', { data: { ui: 'level-up' } }, glyph('up'), h('b', {}, ups[u.key].level), ups[u.key].newSkills.map((s) => h('div.new-skill', { data: { ui: 'new-skill', skill: s } }, opPic('skill', s)))), 1.3);
+      const learnt = ups[u.key].newSkills;
+      if (level && !learnt.length) continue;
+      hang(u.id, h('div.lv-pop', level ? {} : { data: { ui: 'level-up' } }, learnt.map((s) => h('div.new-skill', { data: { ui: 'new-skill', skill: s } }, opPic('skill', s))), !level && h('b', {}, `升到 ${ups[u.key].level} 级`), learnt.map((s) => h('b', {}, `学会${SKILLS[s].name}`))), 1.3);
     }
     node.dataset.beat = 'gain';
     const loot = [...joined.map((k) => face(PARTY[k]?.art ?? k)), ...items.map(([k]) => itemArt(k)), ...equips.map((k) => itemArt(k))];
     if (money > 0 || loot.length) bag.classList.add('on');
     const from = () => ({ x: innerWidth * 0.4, y: innerHeight * 0.5 }), to = bag.firstChild;
     await wait(260);
-    if (money > 0 && !over) { audio.sfx('coin'); count.textContent = `+${money}`; await fly([uiArt('coin'), uiArt('coin'), uiArt('coin')], from, to, { size: 38 }); }
+    if (money > 0 && !over) { audio.sfx('coin'); await fly([uiArt('coin'), uiArt('coin'), uiArt('coin')], from, to, { size: 38 }); }
     for (let i = 0; i < loot.length && !over; i += 3) await fly(loot.slice(i, i + 3), from, to, { size: 54 });
-    await wait(700);
+    const said = [...node.querySelectorAll('b'), ...tokens.flatMap((t) => [...t.querySelectorAll('b')])];
+    await Promise.all([wait(700), waitReal(Math.max(0, ...said.map((n) => readMs(n.textContent) + 700)) * pace.base)]);
   })();
   await Promise.race([show, skipped]);
   guard.off();
@@ -66,8 +73,9 @@ export async function celebrate({ root, marks, stage, state, gain, pt }) {
 }
 
 // ---------- 败北 ----------
-// 这一战输在哪、下回怎么打，画成一条；文字版 retryTip 给读屏
-export function clueOf(state) {
+// 这一战输在哪、下回怎么打：画成一条，底下一句；整段 retryTip 给读屏
+export const clueOf = (state) => [...cluePics(state), h('b.clue-line', {}, retryLine(state))];
+function cluePics(state) {
   const bug = uiArt('bug'), shield = uiArt('defend');
   switch (state.battleId) {
     case 'luosha': return [h('span.clue-bar', {}, h('i')), 'arrow', bug];
