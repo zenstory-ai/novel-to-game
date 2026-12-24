@@ -125,7 +125,7 @@ export function createStory(game) {
     audio.music('title');
     sky.close();
     await wipe('open');
-    placeName(act, '小须弥山');
+    placeName(act, '小须弥山', 0.4);
     await tumbleDown(act);
     await greetLingji();
     const pick = await pickTreasure(act);

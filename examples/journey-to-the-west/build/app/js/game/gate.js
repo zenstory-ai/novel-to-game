@@ -100,8 +100,8 @@ export async function flyAway(host) {
   return { close: () => root.remove() };
 }
 
-// 换到一处没去过的地方，幕顶亮两秒地名，样子与地图上的一样
-export function placeName(act, name) { const el = h('div.place-name', { role: 'status' }, name); act.root.append(el); setTimeout(() => el.remove(), 2200); }
+// 换到一处没去过的地方，幕顶亮两秒地名，样子与地图上的一样。at 是横屏时写在画面几成宽的地方，人站在正中就让开
+export function placeName(act, name, at = 0.5) { const el = h('div.place-name', { role: 'status', style: act.tall ? null : { left: `${at * 100}%` } }, name); act.root.append(el); setTimeout(() => el.remove(), 2200); }
 
 // ---------- 小须弥山 ----------
 export const openXumi = (host) => openAct(host, 'xumi', [
