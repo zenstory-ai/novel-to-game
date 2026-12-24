@@ -1,11 +1,10 @@
 // 火焰山口的两段：试扇，和拿住的那个火妖是留是放。右边是悟空，路边一小簇火在他跟前，山口的大火在当中，再过去是庄东头两间草棚。
 
 import { h, wait, calm } from '../core/dom.js';
-import { CHOICES } from '../data/story.js';
+import { STORY, CHOICES } from '../data/story.js';
 import { itemArt } from '../data/art.js';
 import { FAN } from '../data/poses.js';
 import { say, chooseHere } from '../ui/dialogue.js';
-import { fx as mark } from '../ui/kit.js';
 import { beat, disc, rope } from './acts.js';
 import { crossed } from '../battle/signs.js';
 import { audio } from '../core/audio.js';
@@ -15,6 +14,7 @@ const NEAR = [[0.45, 0.86], [0.3, 0.8]], SHEDS = [[0.13, 0.8], [0.2, 0.62]], MOU
 export const FAN_TRIAL_CAST = [
   { id: 'sha', art: 'sha', at: [[0.93, 0.83], [0.88, 0.7]], face: -1, poses: ['hit'] },
   { id: 'wukong', art: 'wukong', at: [[0.67, 0.88], [0.66, 0.86]], face: -1, pose: 'fanup', poses: ['fanup', 'fanout', 'hit'] },
+  { id: 'tudi', art: 'tudi', at: [[1.12, 0.94], [1.2, 0.93]], face: -1, alpha: 0 },
 ];
 
 // 布景：一簇小火、两间草棚、三只鸡。after 是扇过之后的样子；catchFire 是山口的火顺着风扑上草棚，墨色开了才演
@@ -85,12 +85,15 @@ export async function aimFan(act, set) {
   return pick;
 }
 
-// 封妖时已经扇过、知道是假的：他举起来又放下，扇上一道叉，火苗自己蹿了起来
+// 封妖时已经扇过、知道是假的：他举起来又放下，说破了，火苗自己蹿了起来
 export async function knownFake(act, set) {
   await beat('lower', async () => { await wait(300); await act.strike('wukong', 'idle'); await wait(300); });
-  await say([{ who: 'wukong', pics: [crossed(img(itemArt('truefan')))] }]);
+  await say(STORY.trial.known);
   await beat('surge', async () => { audio.sfx('firefx'); set.after('ember'); await wait(900); });
 }
+
+// 土地从画右跑进来报信
+export const tudiRuns = (act) => beat('tudi-runs', async () => { act.pose('wukong', 'idle'); act.U('tudi').alpha = 1; await act.walk('tudi', [[0.81, 0.92], [0.86, 0.9]], 760); await act.turn('tudi', -1); });
 
 // ---------- 火妖去留 ----------
 // 土地退下去；悟空牵着绳，那头拴着他
@@ -117,8 +120,8 @@ export async function askDeal(act) {
     onSelect: (key) => act.stage.tween(imp, { ox: key === 'keep' ? -0.5 : key ? 0.35 : 0, rot: key === 'keep' ? -0.06 : 0 }, 260, 'out'),
     pull: { pic: img(itemArt('buyaosheng')), at: mid },
     options: CHOICES.deal.options.map((o) => ({ ...o, ...(o.key === 'keep'
-      ? { pic: disc('huobao', 'idle'), fx: [mark('pet', { dir: 'up' })], at: () => act.at('wukong', act.tall ? 1.28 : 1.1, act.tall ? 0.1 : 0.34) }
-      : { pic: crossed(img(itemArt('buyaosheng'))), fx: [mark('eye', { dir: 'up' })], at: () => act.at('huobao', act.tall ? 1.3 : 1.24, 0) }) })),
+      ? { pic: disc('huobao', 'idle'), at: () => act.at('wukong', act.tall ? 1.28 : 1.1, act.tall ? 0.1 : 0.34) }
+      : { pic: crossed(img(itemArt('buyaosheng'))), at: () => act.at('huobao', act.tall ? 1.3 : 1.24, 0) }) })),
   });
 }
 export async function settleCaught(act, lead, pick) {

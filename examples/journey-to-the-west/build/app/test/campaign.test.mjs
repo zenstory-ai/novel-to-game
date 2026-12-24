@@ -289,9 +289,9 @@ test('末页两本簿子：天上三行固定，庄上只写这一局做过的�
   assert.deepEqual(book.heaven, ['路阻火焰山四十七难', '求取芭蕉扇四十八难', '收缚魔王四十九难']);
   assert.deepEqual(book.village, ['pardon', 'son', 'free', 'sheep', 'hairPaid']);
   assert.ok(!/定风丹|避火锦|识破|残图/.test(Object.values(LEDGER.village).join('')), '不回读法宝、寻宝路线与识破假八戒');
-  // 每一幅都有给读屏的整行，写在纸上的只有罗刹女那四个字；添过羊的那一幅说的是四只
+  // 每一幅都有给读屏的整行，写在纸上的是底下那两小行；添过羊的那一幅说的是四只
   for (const k of [...book.village, 'press', 'leave', 'burnt', 'hair', 'hairTaken', 'hairShort', 'dealKeep', 'dealRelease']) assert.ok(LEDGER.village[k], k);
-  assert.deepEqual(LEDGER.note, { son: '善财，未见。' });
+  assert.equal(LEDGER.brief.son, '善财，未见。');
   assert.match(LEDGER.village.sheep, /四只/);
   const copy = JSON.parse(JSON.stringify(c));
   assert.deepEqual(copy, c);

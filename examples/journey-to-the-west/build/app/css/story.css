@@ -2,10 +2,15 @@
 
 /* ---------- 气泡 ---------- */
 .bubble-stop { position: absolute; inset: 0; z-index: 60; cursor: pointer; }
-.bubble { position: absolute; left: 0; top: 0; z-index: 60; max-width: min(400px, 86vw); padding: 10px 18px 11px; border-radius: 14px; cursor: pointer; color: #2b2118; background: linear-gradient(#fffaf0, #f1e2c0); border: 1.5px solid #4a2f1a; box-shadow: 0 6px 18px rgba(18, 10, 4, 0.42), inset 0 0 0 2px rgba(255, 255, 255, 0.45); animation: bubble-in 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.bubble { position: absolute; left: 0; top: 0; z-index: 60; max-width: min(440px, 88vw); padding: 10px 18px 11px; border-radius: 14px; cursor: pointer; color: #2b2118; background: linear-gradient(#fffaf0, #f1e2c0); border: 1.5px solid #4a2f1a; box-shadow: 0 6px 18px rgba(18, 10, 4, 0.42), inset 0 0 0 2px rgba(255, 255, 255, 0.45); animation: bubble-in 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .bubble::after { content: ""; position: absolute; left: var(--tail, 30px); bottom: -8px; width: 13px; height: 13px; margin-left: -7px; background: #f1e2c0; border: solid #4a2f1a; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) skew(8deg, 8deg); }
 .bubble.under::after { bottom: auto; top: -8px; background: #fffaf0; border-width: 1.5px 0 0 1.5px; }
 .bubble p { margin: 0; font-size: 22px; line-height: 1.42; font-weight: 600; text-wrap: balance; }
+/* 名签：骑在泡的上缘；泡挂在脚下时尖角在上头，名签让到另一边 */
+.bubble[data-tag] { min-width: 104px; }
+.bubble[data-tag]::before { content: attr(data-tag); position: absolute; left: 12px; top: -15px; padding: 2px 10px 3px; border-radius: 9px; font-family: var(--kai); font-size: 16px; line-height: 1.2; letter-spacing: 0.06em; white-space: nowrap; color: #ffeec4; background: #5a3216; box-shadow: 0 0 0 1.5px #2f1a0c, 0 2px 5px rgba(18, 10, 4, 0.4); }
+.bubble.tag-right[data-tag]::before { left: auto; right: 12px; }
+.bubble p > span { display: inline-block; }
 .bubble-dot { position: absolute; right: 10px; bottom: 8px; width: 7px; height: 7px; border-radius: 50%; background: #4a2f1a; animation: bob 0.9s 3; }
 .bubble.pics { padding: 9px 13px; }
 .bubble-pics { display: flex; align-items: center; gap: 10px; }
@@ -13,15 +18,24 @@
 .bubble-pics .face { width: 66px; height: 66px; }
 .bubble-pics .round, .bubble-pics img[src*="/items/"] { border-radius: 50%; }
 .bubble-pics .round { width: 66px; height: 66px; border: 2px solid var(--gold-hi); box-shadow: 0 0 0 1px #5c3d16; }
-.bubble-pics .round.big { width: 84px; height: 84px; object-fit: cover; }
 .bubble-pics .round.place { filter: brightness(1.7) contrast(1.08); }
 .bubble-pics .ico { width: 20px; height: 20px; color: #8a5a2b; }
 .bubble-check { display: grid; } .bubble-check .ico { color: #2f8a58; stroke-width: 4; }
-.bubble-cross { display: grid; } .bubble-cross .ico { color: #b8453d; stroke-width: 3.4; }
 .bubble-ask { display: grid; } .bubble-pics .bubble-ask .ico { width: 34px; height: 34px; stroke-width: 3; }
-.bubble-pics .crossed { position: relative; display: grid; } .bubble-pics .crossed > .ico { position: absolute; inset: -3px; width: auto; height: auto; color: #b8453d; stroke-width: 2; opacity: 0.9; }
-.bubble-pics .cup { width: 66px; height: 66px; background: url(../assets/items/invite.webp) 100% 50% / 200% 100% no-repeat; }
 @keyframes bubble-in { from { opacity: 0; transform: scale(0.82) translateY(8px); } }
+
+/* 求扇供簿：题头与焦页底下那句是贴在书边的纸条；价钱写在空着的那一格里 */
+.closeup.book { overflow: visible; }
+.closeup.book .closeup-pan { overflow: hidden; border-radius: inherit; }
+.closeup.book p { position: absolute; margin: 0; font-family: var(--kai); line-height: 1.2; color: #3a2014; white-space: nowrap; }
+.book-title, .book-burnt { padding: 4px 12px; font-size: 18px; background: #f3dfb4; border-radius: 3px; box-shadow: 0 2px 6px rgba(30, 12, 4, 0.45); }
+.book-title { left: 72%; top: 0; translate: -50% -62%; letter-spacing: 0.1em; }
+.book-burnt { left: 26%; bottom: 0; translate: -50% 40%; }
+.book-blank { left: 82.2%; top: 81%; translate: -50% -50%; display: grid; justify-items: center; font-size: 18px; transition: opacity 0.2s; }
+.book-blank.dim { opacity: 0; }
+.book-blank b { font-weight: 600; }
+.book-blank.short b { color: #a3271a; }
+.closeup.book .book-shut { left: 50%; top: calc(100% + 26px); translate: -50% 0; font-size: 18px; color: #fff3d6; text-shadow: 0 1px 3px #1a0a04, 0 0 8px rgba(26, 10, 4, 0.9); }
 
 /* ---------- 结局 ---------- */
 .ending { background: #120b06; }
@@ -34,16 +48,20 @@
 .ledgers { --bh: min(74vh, 620px); display: flex; justify-content: center; gap: clamp(8px, 2.6vw, 34px); filter: drop-shadow(0 18px 26px rgba(10, 4, 2, 0.5)); }
 .ledger { position: relative; height: var(--bh); aspect-ratio: 512 / 640; background: url(../assets/story/ledger-paper.webp) 0 0 / 200% 100% no-repeat; }
 .ledger.village { background-position: 100% 0; }
-.ledger.heaven { display: flex; flex-direction: row-reverse; justify-content: center; gap: 5%; padding: calc(var(--bh) * 0.17) 0 0; }
+.ledger.heaven { display: flex; flex-direction: row-reverse; justify-content: center; gap: 5%; padding: calc(var(--bh) * 0.225) 0 0; }
 .ledger p { margin: 0; writing-mode: vertical-rl; font-family: var(--kai); font-size: calc(var(--bh) * 0.054); line-height: 1.2; letter-spacing: 0.12em; color: #3a2014; white-space: nowrap; }
-.ledger.village { --ink: calc(var(--bh) * 0.29); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 calc(var(--bh) * 0.02); padding: calc(var(--bh) * 0.02) calc(var(--bh) * 0.04) calc(var(--bh) * 0.02) calc(var(--bh) * 0.12); }
-.ledger.village[data-n="1"] { --ink: calc(var(--bh) * 0.52); }
-.ledger.village[data-n="2"] { --ink: calc(var(--bh) * 0.42); }
-.ledger.village:is([data-n="3"], [data-n="4"]) { --ink: calc(var(--bh) * 0.32); gap: calc(var(--bh) * 0.04) 0; }
-.sketch { flex: none; width: var(--ink); height: var(--ink); margin: 0; display: grid; justify-items: center; }
-.sketch > i { grid-area: 1 / 1; width: 100%; height: 100%; background: url(../assets/story/ledger-ink.webp) 0 0 / 500% 300% no-repeat; animation: ink-draw 0.6s calc(0.9s + var(--i) * 0.7s) both linear; }
-.sketch:has(figcaption) > i { width: 88%; height: 88%; }
-.sketch figcaption { grid-area: 1 / 1; align-self: end; font-family: var(--kai); font-size: max(14px, calc(var(--bh) * 0.034)); line-height: 1; color: #3a2014; white-space: nowrap; animation: fade-in 0.5s calc(1.5s + var(--i) * 0.7s) both; }
+.ledger h2 { position: absolute; left: 0; right: 0; top: 15.5%; margin: 0; font-family: var(--kai); font-size: max(15px, calc(var(--bh) * 0.036)); font-weight: 600; line-height: 1; letter-spacing: 0.1em; text-align: center; color: #7a2a18; }
+/* 一幅墨画、底下两小行：是谁，一句短的。末一行的两行字最矮也要三十来像素，墨画跟着让 */
+.ledger.village { --ink: calc(var(--bh) * 0.205); display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: center; padding: calc(var(--bh) * 0.085) calc(var(--bh) * 0.035) calc(var(--bh) * 0.02) calc(var(--bh) * 0.115); }
+.ledger.village h2 { left: 10%; top: 4.2%; }
+.ledger.village[data-n="1"] { --ink: calc(var(--bh) * 0.5); }
+.ledger.village:is([data-n="2"], [data-n="3"], [data-n="4"]) { --ink: calc(var(--bh) * 0.31); }
+.ledger.village[data-n="2"] { flex-direction: column; align-content: center; justify-content: space-evenly; align-items: center; }
+.sketch { flex: none; width: max(var(--ink), var(--bh) * 0.32); margin: 0; display: grid; justify-items: center; }
+.sketch > i { width: var(--ink); height: var(--ink); background: url(../assets/story/ledger-ink.webp) 0 0 / 500% 300% no-repeat; animation: ink-draw 0.6s calc(0.9s + var(--i) * 0.7s) both linear; }
+.sketch figcaption { display: grid; justify-items: center; font-family: var(--kai); line-height: 1.1; color: #3a2014; white-space: nowrap; animation: fade-in 0.5s calc(1.5s + var(--i) * 0.7s) both; }
+.sketch figcaption span { font-size: max(14px, calc(var(--bh) * 0.025)); opacity: 0.8; }
+.sketch figcaption b { font-size: max(15px, calc(var(--bh) * 0.03)); font-weight: 600; }
 @keyframes ink-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .ending-end .row { display: flex; gap: 14px; align-items: center; justify-content: center; }
 
@@ -61,8 +79,11 @@
 @media (max-width: 700px) {
   .bubble { padding: 8px 14px 9px; }
   .bubble p { font-size: 18px; }
+  .bubble[data-tag]::before { font-size: 14px; top: -13px; }
   .ending-end { padding: 8px 10px; gap: 10px; }
-  .ledgers { --bh: min(43vh, 112vw); flex-direction: column; align-items: center; gap: 6px; }
+  .ledgers { flex-direction: column; align-items: center; gap: 6px; }
+  .ledger.heaven { --bh: min(33vh, 100vw); }
+  .ledger.village { --bh: min(53vh, 118vw); }
 }
 /* 竖屏只看得见还扇图的一段：先对准罗刹女与扇子，末句移到走远的师徒 */
 @media (max-aspect-ratio: 1 / 1) {
@@ -73,6 +94,10 @@
   .ending-bg[data-layer="west"] { background-position: 17% center; } /* 送行的土地与走远的四人 */
 }
 @media (max-height: 420px) {
-  .ending-end { padding: 6px 12px; gap: 8px; }
-  .ledgers { --bh: 80vh; }
+  .bubble { padding: 8px 14px 9px; }
+  .bubble p { font-size: 18px; }
+  .bubble[data-tag]::before { font-size: 14px; top: -13px; }
+  .ending-end { padding: 6px 12px; gap: 18px; grid-auto-flow: column; justify-content: center; align-items: center; }
+  .ending-end .row { flex-direction: column; }
+  .ledgers { --bh: 95vh; }
 }

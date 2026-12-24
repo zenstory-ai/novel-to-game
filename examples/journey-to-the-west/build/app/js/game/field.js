@@ -1,27 +1,25 @@
 // 就在地图上演的几段：开场、问路的画卷、热糕与毫毛、供簿、摩云洞的鼓、假八戒；末了两样在刚打完的战场上选。镜头推近，左右的图标收起，演完放开。
 // world 是 world/scene.js 给出的走位与镜头；hub.film 管收放。话在 data/story.js，画在 closeups.js。
 
-import { h, wait, ms, calm } from '../core/dom.js';
+import { h, wait, ms, calm, han } from '../core/dom.js';
 import { STORY, CHOICES } from '../data/story.js';
-import { itemArt, uiArt, faceStyle } from '../data/art.js';
-import { explore, shedsBurnt, HAIR_PRICE, CAKE_PRICE } from '../rules/campaign.js';
+import { itemArt, uiArt } from '../data/art.js';
+import { explore, shedsBurnt, HAIR_PRICE } from '../rules/campaign.js';
 import { say, chooseHere } from '../ui/dialogue.js';
-import { fly, fx } from '../ui/kit.js';
+import { fly, hush } from '../ui/kit.js';
 import { gesture } from '../ui/gesture.js';
 import { beat, disc } from './acts.js';
 import { decide } from './decide.js';
 import { openScroll, openPalm, openBook } from './closeups.js';
-import { crossed } from '../battle/signs.js';
 import { LANDMARKS } from '../data/maps.js';
 import { audio } from '../core/audio.js';
 
 const COIN = uiArt('coin'), FAN = itemArt('truefan'), CAKE = itemArt('cake'), HAIR = 'assets/story/palm-hair.webp';
 const img = (src, cls = '') => h(`img${cls && `.${cls}`}`, { src, alt: '' });
-const face = (key) => h('span.face', { style: faceStyle(key) });
 const mid = (world, a, b) => { const p = world.at(a), q = world.at(b); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
 const body = (world, id, up = 0.5) => { const p = world.headOf(id); return { x: p.x, y: p.bottom - (p.bottom - p.y) * up }; };
 
-// 开场：师徒朝着火那头走，热浪扑面，连退几步；八戒拽着师父往回走，悟空摇头，回身去找土地
+// 开场：师徒朝着火那头走，热浪扑面，连退几步；师父问从哪儿过去，八戒拽着他往回走，沙僧说绕不得，悟空回身去找土地
 export async function burntRoad(world) {
   const [x, y] = world.at('hero'), P = { hero: [96, -6], tang: [10, -26], bajie: [-40, 44], sha: [52, 62] };
   const step = (k, dx, opt) => { const id = k === 'hero' ? k : `f-${k}`; return world.go(id, x + P[k][0] + dx, y + P[k][1], opt); };
@@ -37,25 +35,33 @@ export async function burntRoad(world) {
     world.puff('hero');
     await wait(260);
   });
-  const line = say(STORY.prologue);
-  await Promise.all([step('bajie', -200), step('tang', -190), line]);
-  await beat('shake-head', async () => {
-    world.look(x - 60, y - 20, { zoom: 1.25, oy: 0.6 });
-    for (const d of [-1, 1, -1, 1, -1]) { world.turn('hero', d); await wait(150); }
-    await wait(200);
-  });
-  await say([{ who: 'wukong', pics: [face('tudi'), 'ask'] }]); // 问土地去
+  const [where, around, stuck, temple] = STORY.prologue;
+  const back = () => (innerWidth < 700 ? world.look(x - 104, y - 20, { zoom: 1.05, oy: 0.6 }) : world.look(x - 60, y - 20, { zoom: 1.25, oy: 0.6 })); // 四个人都在画里
+  if (innerWidth < 700) back();
+  await say([where]);
+  back();
+  await Promise.all([step('bajie', -200), step('tang', -190), say([around])]);
+  // 两人停下脚，回头望着火
+  for (const k of ['f-bajie', 'f-tang', 'hero']) world.turn(k, 1);
+  await say([stuck]);
+  world.turn('hero', -1); // 土地庙在来路那一头
+  await say([temple]);
 }
 
-// 问路：土地捧出一卷画，拉开看完，他把药和绳递过来
+// 问路：土地先说去哪儿借扇，再捧出一卷画，拉开看完，他把药和绳递过来
 export async function askWithScroll(world) {
   const [x, y] = mid(world, 'hero', 'tudi');
   world.look(x, y - 30, { zoom: 1.45, oy: innerHeight < 440 ? 0.98 : 0.84 });
+  // 余下三人站到下首，土地与悟空头上的话不压着他们
+  const [tx, ty] = world.at('tudi');
+  for (const [id, dx, dy] of [['tang', 145, 10], ['sha', 132, 96], ['bajie', 206, 50]]) world.go(`f-${id}`, tx + dx, ty + dy, { speed: 260 }).then(() => world.turn(`f-${id}`, -1));
   world.bow('tudi');
   await wait(420);
+  await say(STORY.tudi.open);
   const scroll = await openScroll();
+  await say(STORY.tudi.fan);
   await beat('family', scroll.family);
-  await say(STORY.tudi);
+  await say(STORY.tudi.family);
   await scroll.off();
 }
 
@@ -85,7 +91,7 @@ export async function buyCake(game, world) {
       return chooseHere({
         id: 'choice-cake',
         onSelect: (key) => { hair.classList.toggle('turned', key === 'hair'); coin = key === 'hair' ? hair.cloneNode(true) : null; if (key === 'hair') audio.sfx('transform', { volume: 0.35 }); },
-        options: CHOICES.cake.options.map((o) => ({ ...o, ...(o.key === 'pay' ? { pic: img(COIN), price: CAKE_PRICE } : { pic: hair }), at: () => { const p = world.headOf('hero'), q = world.headOf('gaoshao'), d = q.x > p.x ? 1 : -1, H = p.bottom - p.y; return o.key === 'pay' ? { x: q.x + d * Math.max(86, H * 0.55), y: q.bottom - H * 0.5 } : { x: p.x - d * Math.max(72, H * 0.42), y: p.y + H * 0.06 }; } })),
+        options: CHOICES.cake.options.map((o) => ({ ...o, ...(o.key === 'pay' ? { pic: img(COIN) } : { pic: hair }), at: () => { const p = world.headOf('hero'), q = world.headOf('gaoshao'), d = q.x > p.x ? 1 : -1, H = p.bottom - p.y; return o.key === 'pay' ? { x: q.x + d * Math.max(86, H * 0.55), y: q.bottom - H * 0.5 } : { x: p.x - d * Math.max(72, H * 0.42), y: p.y + H * 0.06 }; } })),
       });
     },
   });
@@ -117,7 +123,7 @@ export async function hairInPalm(game, world, moved) {
       const key = await chooseHere({
         id: 'choice-hair',
         onSelect: (k) => palm.hair.classList.toggle('pinched', k === 'take'),
-        options: CHOICES.hair.options.map((o) => (o.key === 'take' ? { ...o, spot: [150, 96], at: palm.hairAt } : { ...o, pic: img(uiArt('bag')), price: due, at: () => { const r = palm.el.getBoundingClientRect(); return { x: r.right - 30, y: r.bottom - 36 }; } })),
+        options: CHOICES.hair.options.map((o) => (o.key === 'take' ? { ...o, spot: [150, 96], at: palm.hairAt } : { ...o, name: due ? `补他${han(due)}两` : o.name, pic: img(uiArt('bag')), at: () => { const r = palm.el.getBoundingClientRect(); return { x: r.right - 30, y: r.bottom - 36 }; } })),
       });
       if (key === 'take') palm.hair.remove();
       return key;
@@ -176,8 +182,7 @@ export async function beatDrum(world) {
     await world.go('yumian', 1610, 430, { speed: 160 });
     world.turn('yumian', -1); world.turn('hero', 1);
   });
-  // 找牛魔王的。她一听：他如今是我的人，翠云山那位休想——说完一指，两个把门的扑上来
-  await say([{ who: 'wukong', pics: [face('niumowang'), 'ask'] }, { who: 'yumian', pics: [face('yumian'), face('niumowang'), crossed(face('luosha'))] }]);
+  await say(STORY.preYumian); // 说完一指，两个把门的扑上来
   await beat('set-on', async () => {
     world.bow('yumian');
     await wait(260);
@@ -197,14 +202,17 @@ export async function meetBajie(world) {
     world.turn(id, -side);
     await wait(260);
   });
-  await say(STORY.meetBajie);
+  say(STORY.meetBajie, { stay: true }); // 话留在他头顶，选定了才收
+  await wait(900);
   const H = () => { const p = world.headOf(id); return p.bottom - p.y; }, tall = H();
-  return chooseHere({
+  const pick = await chooseHere({
     id: 'choice-bajie',
     options: CHOICES.bajie.options.map((o) => (o.key === 'give'
       ? { ...o, pic: img(FAN), at: () => { const p = world.headOf('hero'); return { x: p.x - side * H() * 0.5, y: p.y + H() * 0.1 }; }, onto: () => ({ ...body(world, id), r: H() * 0.6 }) }
       : { ...o, spot: [Math.max(120, tall * 1.05), Math.max(150, tall * 1.3)], at: () => body(world, id, 0.46) })),
   });
+  hush();
+  return pick;
 }
 // 他当面变回牛魔王；递出去的扇子已攥在他手里
 export async function unmask(world, given, change) {
@@ -212,16 +220,15 @@ export async function unmask(world, given, change) {
   if (given) await fly(FAN, () => body(world, 'hero', 0.6), () => body(world, id, 0.6), { size: 72 });
   audio.sfx('transform');
   await beat('unmask', async () => { world.puff(id); await wait(150); change(); if (!given) world.turn('hero', world.at(id)[0] < world.at('hero')[0] ? -1 : 1); await wait(1100); });
-  if (given) await say(STORY.giveBajie);
+  await say(given ? STORY.giveBajie : STORY.checkBajie);
 }
 
 // ---------- 摩云洞打完，还在战场上 ----------
-const LOOT_FX = { ruyibang_jing: ['weapon', 'crit'], suozijia: ['shield', 'life'], fengchiguan: ['boot', 'crit'] }; // 三件都只加不减，不必再画箭头
-// 妖将丢下的三件兵甲，拿一件。名字按住才出
+// 妖将丢下的三件兵甲，拿一件
 export const lootAt = (view, i) => { const top = Math.min(...['wukong', 'bajie', 'sha', 'tang'].map((k) => view.head(k)?.y ?? Infinity)); return { x: innerWidth / 2 + (i - 1) * Math.min(190, innerWidth * 0.31), y: Math.max(80, Math.min(innerHeight * 0.36, top - 74)) }; };
 export const askLoot = (view) => chooseHere({
   id: 'choice-loot',
-  options: CHOICES.loot.options.map((o, i) => ({ ...o, pic: img(itemArt(o.key)), fx: LOOT_FX[o.key].map((k) => fx(k)), at: () => lootAt(view, i) })),
+  options: CHOICES.loot.options.map((o, i) => ({ ...o, pic: img(itemArt(o.key)), at: () => lootAt(view, i) })),
 });
 // 他横棍拦在洞前：手里的棒迎上去就打，往来路拖就先退开，回去整顿行囊
 export const askNiu = (view) => {
@@ -231,6 +238,6 @@ export const askNiu = (view) => {
     pull: { pic: img(uiArt('attack')), over: true, at: () => { const p = me(); return { x: p.x + H(p) * 0.12, y: p.y + H(p) * 0.4 }; } },
     options: CHOICES.niu.options.map((o) => ({ ...o, ...(o.key === 'fight'
       ? { pic: disc('niumowang', 'windup'), at: () => { const p = him(); return { x: p.x + H(p) * 0.5, y: p.y + H(p) * 0.34 }; } }
-      : { pic: img(uiArt('speed')), fx: [fx('bag'), fx('life', { dir: 'up' })], at: () => { const p = me(); return innerWidth < 700 ? { x: p.x, y: p.bottom + 56 } : { x: innerWidth, y: p.bottom - H(p) * 0.1 }; } }) })), // 来路在画面右边，不压着同伴
+      : { pic: img(uiArt('speed')), at: () => { const p = me(); return innerWidth < 700 ? { x: p.x, y: p.bottom + 56 } : { x: innerWidth, y: p.bottom - H(p) * 0.1 }; } }) })), // 来路在画面右边，不压着同伴
   });
 };

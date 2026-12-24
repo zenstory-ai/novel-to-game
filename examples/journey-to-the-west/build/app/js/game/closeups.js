@@ -3,8 +3,8 @@
 import { h, wait, waitReal, ms, calm } from '../core/dom.js';
 import { image } from '../core/assets.js';
 import { audio } from '../core/audio.js';
-import { uiArt } from '../data/art.js';
-import { linger } from '../ui/kit.js';
+import { SPEAKERS, OFFERING } from '../data/story.js';
+import { linger, bubble } from '../ui/kit.js';
 import { gesture } from '../ui/gesture.js';
 import { beat } from './acts.js';
 
@@ -111,8 +111,8 @@ export async function openScroll() {
   }).done;
   open(1);
   audio.sfx('quest', { volume: 0.6 });
-  // 拉完了，整卷亮着让人看一遍，别的几格才暗下去，只留一家三口
-  return { how, async family() { await wait(2200); el.classList.add('family-lit'); await wait(1200); }, async off() { el.classList.add('off'); await waitReal(Math.min(300, ms(300) + 20)); el.remove(); } };
+  // 拉完了，整卷先亮着让人看一遍；family 是别的几格暗下去，只留一家三口
+  return { how, async family() { el.classList.add('family-lit'); await wait(900); }, async off() { el.classList.add('off'); await waitReal(Math.min(300, ms(300) + 20)); el.remove(); } };
 }
 
 // ---------- 摊开的手、供簿 ----------
@@ -128,13 +128,15 @@ export async function openBook({ burnt = false, drawn = false, price = null, can
   const size = { w: 1024, h: 640 }, pic = await frame('book', [burnt ? 'offering-burnt' : 'offering'], size);
   const sheep = layer(pic, size, 'offering-sheep', [764, 448, 177, 140], 'sheep');
   sheep.classList.toggle('none', !drawn);
-  if (!drawn && price != null) { const tag = h(`span.price${can ? '' : '.short'}`, {}, h('img', { src: uiArt('coin'), alt: '' }), String(price)); Object.assign(tag.style, { left: pct(842 / size.w), bottom: '4px' }); pic.pan.append(tag); pic.tag = tag; }
+  // 题头是簿子自己的；空着的那一格里写着能添什么、要多少，钱不够价钱就变红；书外那一处写着点哪儿合上
+  const blank = !drawn && price != null && h(`p.book-blank${can ? '' : '.short'}`, {}, h('span', {}, OFFERING.add), h('b', {}, `${price} 两`));
+  pic.el.append(...[h('p.book-title', {}, OFFERING.title), burnt && h('p.book-burnt', {}, OFFERING.burnt), blank, h('p.book-shut', {}, OFFERING.shut)].filter(Boolean));
   return {
     ...pic,
     cellAt: () => { const [x, y] = pic.at(842, 520); return { x, y }; },
-    ghost(on) { sheep.classList.toggle('ghost', on); },
+    ghost(on) { sheep.classList.toggle('ghost', on); blank && blank.classList.toggle('dim', on); },
     // 一笔一笔画上去
-    async draw() { pic.tag?.remove(); pic.el.classList.add('near'); sheep.classList.remove('none', 'ghost'); audio.sfx('quest'); await go(sheep, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 62% 0 0)', offset: 0.36 }, { clipPath: 'inset(0 0% 0 0)' }], 1000, 'ease-in-out'); },
+    async draw() { blank && blank.remove(); pic.el.classList.add('near'); sheep.classList.remove('none', 'ghost'); audio.sfx('quest'); await go(sheep, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 62% 0 0)', offset: 0.36 }, { clipPath: 'inset(0 0% 0 0)' }], 1000, 'ease-in-out'); },
   };
 }
 
@@ -156,9 +158,9 @@ async function furnacePic(cls = '') {
 }
 const go = (el, frames, dur, easing = 'ease-in', delay = 0) => el.animate(frames, { duration: Math.max(1, ms(dur)), delay: ms(delay), easing, fill: 'both' }).finished.catch(() => {});
 
-// 踢倒的炉、往下掉的火砖、跟着跌下来的看炉人，还有上头那只手。整局的来由都在这一幅里：演完停在那里，点一下才走。
+// 踢倒的炉、往下掉的火砖、跟着跌下来的看炉人，还有上头那只手。整局的来由都在这一幅里：演完停在那里，点一下才走；line 是停住时写在画下缘的一句，没有就只给一枚往前的小圆点。
 // onto 给出他如今站在哪：末了他从画里落下来，化成眼前这一个
-export async function furnaceFalls(onto = null) {
+export async function furnaceFalls(onto = null, line = null) {
   const p = await furnacePic();
   await beat('furnace', async () => {
     const hide = [p.sleeve, p.keeper, ...p.bricks]; hide.forEach((el) => { el.style.opacity = 0; });
@@ -174,7 +176,8 @@ export async function furnaceFalls(onto = null) {
     audio.sfx('thud', { volume: 0.5 });
     await wait(300);
   });
-  await linger(p.el);
+  if (line) await bubble(() => { const r = p.el.getBoundingClientRect(); return { x: r.left + r.width * 0.62, y: r.bottom + 12 }; }, line.text, { wait: true, who: line.who, name: SPEAKERS[line.who].name }).done;
+  else await linger(p.el);
   if (!onto) { await p.off(); return; }
   // 他从画里落到眼前这个人身上
   const a = p.keeper.getBoundingClientRect(), b = onto(), k = b.h / a.height;

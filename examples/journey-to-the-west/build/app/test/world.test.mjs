@@ -137,7 +137,7 @@ test('上屏文案不带策划词、内部键名与提前的剧透', () => {
   for (const t of texts) assert.ok(!banned.test(t), `文案里有不该上屏的词：${t}`);
   assert.equal(ITEMS.fakefan.name, '芭蕉扇');
   assert.ok(!/假|伪/.test(ITEMS.fakefan.desc), '没识破前不能在说明里点破假扇');
-  const early = [...STORY.prologue, ...STORY.tudi, ...STORY.luoshaPre1, ...STORY.gotFan].map((l) => l.text).join('');
+  const early = [STORY.prologue, Object.values(STORY.tudi), Object.values(STORY.luoshaPre1), STORY.gotFan].flat(2).map((l) => l.text).join('');
   assert.ok(!/假扇|假的/.test(early), '拿到扇子之前的话不该提假扇');
 });
 
