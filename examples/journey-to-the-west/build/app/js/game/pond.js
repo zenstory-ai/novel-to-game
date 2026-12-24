@@ -35,7 +35,7 @@ export async function playPond(host, run) {
   const rein = rope(act, () => [act.spot(...PILLAR), act.at('beast', 0.6, 0.16)], () => [act.spot(PILLAR[0] - 33, PILLAR[1]), act.spot(PILLAR[0] + 33, PILLAR[1])]);
   await wipe('open');
   placeName(act, '碧波潭');
-  await wait(1500);
+  await wait(2200); // 地名收了再开口
   await say(STORY.pondPlan);
 
   const spot = (id) => stage.pt(id), puff = (id, n = 20) => { const p = spot(id); fx.smoke(p.x, p.y, { count: n, color: '#d8f4f2' }); audio.sfx('transform'); };

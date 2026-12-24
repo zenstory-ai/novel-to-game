@@ -80,6 +80,8 @@
   .bubble { padding: 8px 14px 9px; }
   .bubble p { font-size: 18px; }
   .bubble[data-tag]::before { font-size: 14px; top: -13px; }
+  .closeup.book .book-blank { font-size: 15px; }
+  .closeup.book :is(.book-title, .book-burnt) { padding: 3px 9px; font-size: 16px; }
   .ending-end { padding: 8px 10px; gap: 10px; }
   .ledgers { flex-direction: column; align-items: center; gap: 6px; }
   .ledger.heaven { --bh: min(33vh, 100vw); }
