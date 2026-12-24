@@ -4,7 +4,6 @@
 import { h, wait, calm } from '../core/dom.js';
 import { CHOICES } from '../data/story.js';
 import { chooseHere } from '../ui/dialogue.js';
-import { fx } from '../ui/kit.js';
 import { gesture } from '../ui/gesture.js';
 import { beat, disc, rope } from './acts.js';
 import { audio } from '../core/audio.js';
@@ -66,6 +65,8 @@ export async function leash(act) {
 // 光只落在那两个身上
 const PAIR = ['yumian', 'yaojiang'];
 function light(act) { const [a, b] = PAIR.map((id) => act.stage.pt(id)), v = act.stage.camera.view; Object.assign(act.stage.spot, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, rx: v.LW * (act.tall ? 0.34 : 0.16), ry: v.LH * 0.26 }); }
+// 册子念完了，镜头移到没被点名的那两个身上；哪吒还在画里
+export const turnToPair = (act) => { light(act); return act.stage.focus(PAIR, act.tall ? 1.22 : 1.05, 1100, { dolly: 0 }); }; // 横屏推近了，他头顶就没地方放话
 // 没人点名的两个缩在崖边。指着洞口，里头亮起灯，他们往那边挪一步；指着下山的路，悟空转过身去，崖上跟着暗一截
 export async function askRoster(act) {
   const lamp = h('i.cave-lamp');
@@ -82,7 +83,7 @@ export async function askRoster(act) {
     },
     options: CHOICES.roster.options.map((o) => ({ ...o, ...(o.key === 'free'
       ? { spot: act.tall ? [104, 120] : [130, 150], at: () => act.spot(...MOUTH) }
-      : { pic: disc('wukong', 'away'), fx: [fx('boot')], at: () => { const p = act.head('wukong'), tall = p.bottom - p.y; return { x: Math.min(innerWidth - 62, p.x + tall * 0.42), y: p.y + tall * 0.7 }; } }) })),
+      : { pic: disc('wukong', 'away'), at: () => { const p = act.head('wukong'), tall = p.bottom - p.y; return { x: Math.min(innerWidth - 62, p.x + tall * 0.42), y: p.y + tall * 0.7 }; } }) })),
   });
   removeEventListener('resize', seat);
   return pick;

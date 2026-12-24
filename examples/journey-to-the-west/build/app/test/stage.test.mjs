@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STAGES, SLOTS, RIGS, BODIES, BOSS_KEYS, bodyOf, ground, project, slotOf } from '../js/data/stages.js';
+import { STAGES, SLOTS, RIGS, BODIES, BOSS_KEYS, bodyOf, ground, isTall, project, slotOf } from '../js/data/stages.js';
 import { POSES, FAN, FX_SHEETS, TROOPS } from '../js/data/poses.js';
 import { BATTLES, SKILLS, PARTY, ENEMIES } from '../js/data/combat.js';
 import { attackArt, uiArt, unitArt, bgArt, TILE_ICON } from '../js/data/art.js';
@@ -16,7 +16,7 @@ import { pacer } from '../js/core/dom.js';
 import { createCamera } from '../js/battle/camera.js';
 
 const APP = new URL('../', import.meta.url);
-const VIEWS = [[1280, 720], [1280, 800], [1440, 900], [1920, 1080], [390, 844], [360, 740], [430, 932]];
+const VIEWS = [[1280, 720], [1280, 800], [1440, 900], [1920, 1080], [390, 844], [360, 740], [430, 932], [667, 375], [568, 320]];
 
 test('每场战斗的底景都有舞台参数，站位都踩在底景的地面上', () => {
   for (const [id, b] of Object.entries(BATTLES)) {
@@ -70,6 +70,11 @@ test('首领血条只认真在场的单位', () => {
     assert.ok(BATTLES[id], id);
     for (const k of keys) assert.ok(BODIES[k], k);
   }
+});
+
+test('小手机横着拿是横屏，竖着拿才换竖屏的取景', () => {
+  for (const [w, h] of [[667, 375], [640, 360], [568, 320], [844, 390], [1280, 800]]) assert.equal(isTall(w, h), false, `${w}x${h}`);
+  for (const [w, h] of [[360, 640], [375, 667], [390, 844], [768, 1024]]) assert.equal(isTall(w, h), true, `${w}x${h}`);
 });
 
 test('镜头不论怎么推，都不会露出底景以外', () => {

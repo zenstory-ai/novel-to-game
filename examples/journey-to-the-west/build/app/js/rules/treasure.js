@@ -175,6 +175,7 @@ export function view(state) {
       index, element: tile.element, open: open.has(index),
       kind: open.has(index) ? tile.kind : null, name: open.has(index) ? tile.name : null,
       reward: open.has(index) ? tile.reward ?? null : null, relics: open.has(index) ? tile.relics ?? 0 : 0,
+      pulls: !open.has(index) && tile.kind === 'vein' ? hiddenNeighbor(state, index) ?? null : null, // 盘根会带开哪一块
       marked: !open.has(index) && state.layer === 'deep' && state.guide === 'wukong' && tile.kind === 'trap',
     })),
   };

@@ -3,7 +3,8 @@
 
 import { h, glyph, holdFor, waitReal, armGuard, calm, ms, pace } from '../core/dom.js';
 import { uiArt, faceStyle, ELEMENT_ICON } from '../data/art.js';
-import { settings, saveSettings } from '../core/store.js';
+import { SPEAKERS } from '../data/story.js';
+import { settings, saveSettings, firstTime } from '../core/store.js';
 
 const layer = () => document.getElementById('overlay');
 
@@ -13,7 +14,7 @@ export const input = { kind: matchMedia('(hover: none)').matches ? 'touch' : 'mo
 window.addEventListener('pointerdown', (e) => { input.kind = e.pointerType === 'mouse' ? 'mouse' : 'touch'; input.keys = false; input.at = performance.now(); }, true);
 window.addEventListener('keydown', (e) => { if (/^(Tab|Arrow|Enter$| $)/.test(e.key)) input.keys = true; input.at = performance.now(); }, true);
 
-const boxOf = (a) => { const v = typeof a === 'function' ? a() : a; if (!(v instanceof Element)) return v; const r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top, bottom: r.bottom, cy: r.top + r.height / 2 }; };
+export const boxOf = (a) => { const v = typeof a === 'function' ? a() : a; if (!(v instanceof Element)) return v; const r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top, bottom: r.bottom, cy: r.top + r.height / 2 }; };
 const mid = (a) => { const b = boxOf(a); return { x: b.x, y: b.cy ?? b.y }; };
 
 // ---------- 效果小图 ----------
@@ -24,9 +25,9 @@ export function fx(kind, { dir = '', n = null, loop = false, over = null } = {})
     dir && h(`i.fx-${dir}`, {}, glyph(dir)), loop && h('i.fx-up', {}, glyph('loop')), n != null && h('b', {}, String(n)));
 }
 
-// 目标牌：找谁（人的键，或一处地方的图样），为了什么（一两张小图）；tick 是事办成了
-export const goalDisc = (face, matter, { label = '', onclick = null, tick = false } = {}) => h('button.goal-disc', { type: 'button', 'aria-label': label, onclick, data: { ui: 'goal-disc' } },
-  h('span.face', { style: typeof face === 'string' ? faceStyle(face) : face }), h('span.matter', {}, matter.map((src) => h(`img${src.includes('/items/') ? '.round' : ''}`, { src, alt: '' })), tick && glyph('check')));
+// 目标牌：找谁（人的键，或一处地方的图样）；tick 是事办成了
+export const goalDisc = (face, { tick = false } = {}) => h('button.goal-disc', { type: 'button', data: { ui: 'goal-disc' } },
+  h('span.face', { style: typeof face === 'string' ? faceStyle(face) : face }), tick && h('span.matter', {}, glyph('check')));
 
 // 几样摆在眼前的东西挑一样。鼠标指到就选中、点了就定；手指先选中再点一次才定；左右键选，回车定。
 // 鼠标没挪过地方、东西自己出现在它底下的，头一下也只算选中；接着不停手地连点都不算，停一停再点才定：连点上一段话，不替玩家拿主意
@@ -50,33 +51,49 @@ export function pickCards(cards, { onPick, onSelect = () => {} }) {
   };
 }
 
-// ---------- 气泡 ----------
-// anchor 给说话人头顶那一点（元素、点或函数，函数每帧重问，人走泡跟）。
-// 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。pin：点它也不收，等 close。name 只给读屏。lean 是泡往左探出几成，身边有人时改小，免得盖住脸；low 是竖屏时改放脚下，头顶那一圈站满了人。
-const bubbles = new Set();
-export function bubble(anchor, what, { wait = false, who = '', name = '', hold = 700, pin = false, lean = 0.42, low = false } = {}) {
-  for (const b of [...bubbles]) b.close();
-  const pics = what?.pics ?? null;
-  const body = pics
-    ? h('div.bubble-pics', {}, pics.map((p) => (p === 'arrow' ? glyph('next') : p === 'cross' ? h('i.bubble-cross', {}, glyph('close')) : p === 'ask' ? h('i.bubble-ask', {}, glyph('ask')) : p === 'check' ? h('i.bubble-check', {}, glyph('check')) : p instanceof Element ? p : h('img', { src: p, alt: '' }))))
-    : h('p', {}, what);
-  const el = h(`div.bubble${pics ? '.pics' : ''}`, { role: 'status', 'aria-label': name && !pics ? `${name}：${what}` : null, data: { ui: 'bubble', who, ...(wait ? { wait: '1' } : {}) } }, body, wait && h('i.bubble-dot'));
-  // 等着点的那种，点哪里、按空格都算；只亮一会儿的，点它自己才提前收
-  const root = wait ? h('div.bubble-stop', {}, el) : el;
-  let raf = 0, sig = '', gone = false, finish;
-  const done = new Promise((r) => { finish = r; });
-  const place = () => {
-    if (gone) return;
-    raf = requestAnimationFrame(place);
-    const p = boxOf(anchor), W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
-    const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m && !(low && innerHeight > innerWidth), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.bottom ?? p.y) + 18);
+// 把一枚带尖角的泡挂到 p 这一点上：先放上头，放不下（或 low：true 只在竖屏，'any' 不论横竖）改放脚下，左右夹在屏内；head 是泡顶上另挂着东西时多留的几像素。给回来的函数每帧叫，没动就不写
+export function perch(el, { lean = 0.42, low = false, head = 0, side = false } = {}) {
+  let sig = '';
+  return (p) => {
+    const W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
+    const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m + head && !(low === 'any' || (low && innerHeight > innerWidth)), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.feet ?? p.bottom ?? p.y) + 18);
+    // side：浮在半空的人，头顶地方不稳，脚下又跪着别人，左手边放得下就一直放在那边
+    const aside = side && W > innerHeight && p.x - w - 52 >= m; // 竖屏头顶总有地方
+    el.classList.toggle('aside', aside);
+    if (aside) { const at = `${Math.round(p.x - el.offsetWidth - 52)}px ${Math.round(Math.max(m + head, p.y))}px`; if (at !== sig) { sig = at; el.style.translate = at; el.classList.remove('under', 'tag-right'); } return; }
     const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;
     if (next === sig) return;
     sig = next;
     el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
     el.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, p.x - x))}px`);
     el.classList.toggle('under', !above);
+    el.classList.toggle('tag-right', !above && p.x - x < w / 2); // 尖角在上头偏左，名签让到右边
   };
+}
+
+// ---------- 气泡 ----------
+// anchor 给说话人头顶那一点（元素、点或函数，函数每帧重问，人走泡跟）。
+// 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。pin：点它只算读完，不收，等 close。name 给读屏。
+// 泡上缘的名签：谁头一次开口，就在那一泡上亮一回，往后不再写；顶着别人脸的永远不挂，挂了就说破。
+// lean 是泡往左探出几成，身边有人时改小，免得盖住脸；low 是改放脚下，头顶那一圈站满了人；side 是左手边放得下就放在身侧（见 perch）；fold 是横屏上折成两行，免得一条横过去盖住对面的脸。
+const bubbles = new Set();
+// 只在停顿处折行：一小句是一截，折不进一行就整截挪到下一行
+export const phrases = (text) => String(text).match(/[^，。？！；：、—…]*[，。？！；：、—…]+[”’」]*|[^，。？！；：、—…]+$/g) ?? [String(text)];
+export function bubble(anchor, what, { wait = false, who = '', name = '', hold = 700, pin = false, lean = 0.42, low = false, side = false, fold = false } = {}) {
+  hush();
+  const pics = what?.pics ?? null;
+  const body = pics
+    ? h('div.bubble-pics', {}, pics.map((p) => (p === 'arrow' ? glyph('next') : p === 'ask' ? h('i.bubble-ask', {}, glyph('ask')) : p === 'check' ? h('i.bubble-check', {}, glyph('check')) : p instanceof Element ? p : h('img', { src: p, alt: '' }))))
+    : h('p', {}, phrases(what).map((t) => h('span', {}, t)));
+  const el = h(`div.bubble${pics ? '.pics' : ''}`, { role: 'status', 'aria-label': name && !pics ? `${name}：${what}` : null, data: { ui: 'bubble', who, ...(wait ? { wait: '1' } : {}) } }, body, wait && h('i.bubble-dot'));
+  // 等着点的那种，点哪里、按空格都算；只亮一会儿的，点它自己才提前收
+  const root = wait ? h('div.bubble-stop', {}, el) : el;
+  const sp = pics ? null : SPEAKERS[who], tag = !!sp && !sp.masked && firstTime(`tag-${who}`);
+  if (tag) el.dataset.tag = sp.name;
+  let raf = 0, gone = false, finish;
+  const done = new Promise((r) => { finish = r; }), sit = perch(el, { lean, low, side, head: tag ? 14 : 0 });
+  if (fold) el.classList.add('fold');
+  const place = () => { if (gone) return; raf = requestAnimationFrame(place); const was = el.classList.contains('aside'); sit(boxOf(anchor)); if (was !== el.classList.contains('aside')) { fit(); sit(boxOf(anchor)); } }; // 挪到身侧宽窄不同，重新量一遍
   // 折成两行时，泡只留到最长那一行宽；手机转了向重新量
   const line = el.querySelector('p');
   function fit() {
@@ -88,7 +105,7 @@ export function bubble(anchor, what, { wait = false, who = '', name = '', hold =
   const guard = armGuard(root, 260);
   const me = { done, el, close() { if (gone) return; gone = true; cancelAnimationFrame(raf); guard.off(); window.removeEventListener('resize', fit); window.removeEventListener('keydown', key, true); bubbles.delete(me); root.remove(); finish(); } };
   const key = (e) => { if ((e.key === ' ' || e.key === 'Enter') && guard.ready()) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) me.close(); } };
-  root.addEventListener('click', (e) => { e.stopPropagation(); if (!pin) me.close(); });
+  root.addEventListener('click', (e) => { e.stopPropagation(); if (pin) finish(); else me.close(); });
   if (wait) window.addEventListener('keydown', key, true); else waitReal(holdFor(hold, pics ? '' : what) + (pics ? 0 : 600 * pace.base)).then(finish);
   bubbles.add(me);
   layer().append(root);
@@ -97,6 +114,8 @@ export function bubble(anchor, what, { wait = false, who = '', name = '', hold =
   place();
   return me;
 }
+
+export const hush = () => { for (const b of [...bubbles]) b.close(); }; // 话还留在头顶，玩家已经选定了：收掉
 
 // 一幅要紧的画停在那里等他看完：下缘一枚往前的小圆点，点哪里、按空格都算看过了
 export const linger = (el) => bubble(() => { const r = el.getBoundingClientRect(); return { x: r.right - 34, y: r.bottom + 4 }; }, { pics: ['arrow'] }, { wait: true }).done;
@@ -109,7 +128,6 @@ let peekEl = null, peekOn = null, peekTimer = 0, peekPoll = 0;
 export function peekable(el, key, info) { el.dataset.peek = key; peeks.set(el, info); return el; }
 // 点了就看牌：没有别的事可做的（背囊里的东西），或眼下还办不成的（怒气不够的特技）
 export function glance(el) { showPeek(el); if (input.kind === 'touch') peekTimer = setTimeout(hidePeek, 2200); }
-export const tapPeek = (el) => { el.addEventListener('click', () => glance(el)); return el; };
 export function hidePeek() { clearTimeout(peekTimer); clearInterval(peekPoll); peekEl?.remove(); peekEl = null; peekOn = null; }
 function showPeek(el) {
   hidePeek();

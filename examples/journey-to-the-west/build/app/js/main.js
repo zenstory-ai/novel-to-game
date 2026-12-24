@@ -104,7 +104,7 @@ function showTitle() {
     clearGame();
     go(startNew);
   }, !saved && h('img', { src: placeArt('huokou'), alt: '' }), h('b', {}, saved ? '从头' : '开始'));
-  add('button.knob', 'settings', '设置', () => openSettings({ inGame: false, onApply: () => game.applySettings() }), h('img', { src: uiArt('settings'), alt: '' }));
+  add('button.knob', 'settings', '设置', () => openSettings({ inGame: false, onApply: () => game.applySettings() }), h('img', { src: uiArt('settings'), alt: '' }), h('b', {}, '设置'));
   stage.append(root);
   const scene = createTitleScene(canvas, { still: calm() });
   titleScene = scene;

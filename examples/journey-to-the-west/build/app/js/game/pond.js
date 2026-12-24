@@ -1,13 +1,14 @@
-// 碧波潭偷金睛兽：变个什么下水、按住往前爬松手缩壳、一划割断缰绳，骑上就走。一句话也不说，全长十几秒。
+// 碧波潭偷金睛兽：先说好偷它做什么，再变个什么下水、按住往前爬松手缩壳、一划割断缰绳，骑上就走。
 // 老鼋提着灯来回巡，光圈照到时还在动，就缩回上一块石头；缩着不动，照过去也没事。不会输，不限时。
 
 import { h, wait, pace, calm, glyph } from '../core/dom.js';
-import { CHOICES } from '../data/story.js';
-import { faceStyle, itemArt } from '../data/art.js';
+import { STORY, CHOICES } from '../data/story.js';
 import { say, chooseHere, wipe } from '../ui/dialogue.js';
 import { hand } from '../ui/kit.js';
+import { teach } from '../ui/teach.js';
 import { gesture } from '../ui/gesture.js';
 import { openAct, beat, disc, rope } from './acts.js';
+import { placeName } from './gate.js';
 import { audio } from '../core/audio.js';
 
 // 一路上的几块石头：起点到石柱，画面的几分之几。横屏与竖屏各一条
@@ -16,9 +17,8 @@ const CRAWL = 5200; // 一直按着爬完全程，毫秒
 const LAMP = { every: 4300, sweep: 2300, r: 0.11 }; // 每隔多久扫一趟、一趟多久、光圈半径（占一路的几分之几）
 const BEAST = [[0.83, 0.79], [0.84, 0.72]];
 
-const face = (key) => h('span.face', { style: faceStyle(key) });
-
-export async function playPond(host) {
+// run 是这一局的战役状态：灯下那句提示一局只说一回
+export async function playPond(host, run) {
   const at = (i) => [STONES.wide[i], STONES.tall[i]];
   const act = openAct(host, 'bibotan', [
     { id: 'beast', art: 'pixie', at: BEAST, face: -1, k: 1.05 },
@@ -34,8 +34,9 @@ export async function playPond(host) {
   const PILLAR = [893, 372]; // 底景里那根独立的石柱
   const rein = rope(act, () => [act.spot(...PILLAR), act.at('beast', 0.6, 0.16)], () => [act.spot(PILLAR[0] - 33, PILLAR[1]), act.spot(PILLAR[0] + 33, PILLAR[1])]);
   await wipe('open');
-  // 骑它去，变成他，那把真扇就到手
-  await say([{ who: 'wukong', pics: [face('pixie'), 'arrow', face('niumowang'), 'arrow', h('img', { src: itemArt('truefan'), alt: '' })] }]);
+  placeName(act, '碧波潭');
+  await wait(2200); // 地名收了再开口
+  await say(STORY.pondPlan);
 
   const spot = (id) => stage.pt(id), puff = (id, n = 20) => { const p = spot(id); fx.smoke(p.x, p.y, { count: n, color: '#d8f4f2' }); audio.sfx('transform'); };
   const swap = (from, to) => { puff(from); U(from).alpha = 0; U(to).alpha = 1; };
@@ -50,10 +51,12 @@ export async function playPond(host) {
     fx.wave(0, innerWidth, innerHeight * 0.55); audio.sfx('waterfx');
     await stage.tween(u, { X: x - 0.2, z: 0.3 }, 620, 'in2', { step: (_, k) => { u.rot = -k * 12.6; } });
     u.rot = 0; await wait(240);
-    swap('insect', 'crab'); await wait(360);
+    swap('insect', 'wukong'); await wait(240);
   }); else await beat('crab', async () => { await wait(240); swap('wukong', 'crab'); await wait(700); });
 
-  await crawl(act, rein);
+  if (pick !== 'crab') { await say(STORY.pondInsect); await beat('crab', async () => { swap('wukong', 'crab'); await wait(500); }); }
+
+  await crawl(act, run);
   await cutRein(act, rein);
   await beat('ride', async () => {
     puff('crab'); audio.sfx('levelup');
@@ -94,10 +97,10 @@ async function cutRein(act, rein) {
 }
 
 // 按住往前爬，松手就停。空格按着与指头按着一样；点一下空格往前挪一块石头，灯来了自己会缩。读屏的单次点击一路爬到底
-function crawl(act) {
+function crawl(act, run) {
   const { stage, fx } = act, U = act.U;
   return new Promise((resolve) => {
-    let k = 0, pressing = null, goal = null, over = false, raf = 0, last = performance.now(), clock = 0, back = 0, tuck = 1, looked = -1, pressedAt = 0;
+    let k = 0, pressing = null, goal = null, over = false, tip = null, raf = 0, last = performance.now(), born = last, clock = 0, back = 0, tuck = 1, looked = -1, pressedAt = 0, told = false;
     const n = STONES.wide.length - 1;
     const root = h('div.gesture.pond', { tabindex: '-1', role: 'button', 'aria-label': '按住往前爬，松手就停', data: { ui: 'gesture', gesture: 'pond' } },
       h('button.ghost-btn.gesture-skip', { type: 'button', 'aria-label': '跳过', data: { act: 'skip' }, onclick: (e) => { e.stopPropagation(); finish(); } }, glyph('skip')));
@@ -113,7 +116,7 @@ function crawl(act) {
       if (over) return;
       over = true;
       cancelAnimationFrame(raf);
-      guide.stop(k >= 1);
+      guide.stop(k >= 1); tip?.stop(true);
       for (const t of ['pointerup', 'pointercancel', 'blur']) window.removeEventListener(t, up);
       window.removeEventListener('keydown', down, true); window.removeEventListener('keyup', keyUp, true);
       root.remove();
@@ -126,6 +129,8 @@ function crawl(act) {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(48, now - last) / pace.factor; last = now;
       clock += dt;
+      // 光看手势分不清是点还是按：开头写一句，真按住爬起来了才收
+      if (pressing != null && now - pressedAt > 420 * pace.base) { tip?.stop(true); told = true; } else if (!told && !tip && now - born > 1200 * pace.base) tip = teach('crawl', () => (over ? null : stage.crown('crab')), '按住往前爬，松手就停', { until: () => false, each: true });
       // 灯：先停在前头，再从石柱那头扫回来，扫过他身上，又回去
       const turn = clock % LAMP.every, q = Math.max(0, turn - (LAMP.every - LAMP.sweep)) / LAMP.sweep, lamp = 1.9 - Math.sin(q * Math.PI) * 2.15, lit = q > 0 && Math.abs(lamp - k) < LAMP.r;
       const away = back > 0;
@@ -137,6 +142,7 @@ function crawl(act) {
       if (moving && lit && pressing != null && now - pressedAt > 160 * pace.base) { // 照见了还在动：缩回上一块石头，灯在那里多停一停
         const s = Math.max(0, Math.ceil(k * n - 0.02) - 1) / n;
         back = 760; audio.sfx('thud'); const p = stage.pt('crab'); fx.ring(p.x, p.y, { el: '火', r: 90, squash: 0.5 });
+        teach('lamp', () => (over ? null : stage.crown('crab')), '灯来了就松手', { until: () => pressing == null, each: run });
         const from = k, t0 = now;
         const slip = (t) => { if (over) return; const e = Math.min(1, (t - t0) / Math.max(1, 420 * pace.factor)); k = from + (s - from) * e; if (e < 1) requestAnimationFrame(slip); };
         slip(now);

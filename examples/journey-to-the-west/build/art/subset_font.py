@@ -14,7 +14,7 @@ from pathlib import Path
 from fontTools import subset
 
 APP = Path(__file__).resolve().parents[1] / "app"
-OUT = APP / "assets/fonts/wenkai-medium-v2.woff2"
+OUT = APP / "assets/fonts/wenkai-medium-v3.woff2"
 
 
 def used_chars() -> set[str]:

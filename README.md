@@ -41,8 +41,8 @@ NovelToGame 包含 5 个开源技能，装进 Claude Code、Codex 或 Kimi Code 
 
 <p>
   <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/01-title.jpg" alt="标题画面：悟空执棒望向烧着的火焰山，师徒三人与白马走在山路上，左上是书名与「开始」" width="49%"></a>
-  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/battle.jpg" alt="积雷山之战：牛魔王一方在左、悟空一行在右，上缘行动顺序条，我方脚下一排圆形指令" width="49%"></a>
-  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/02-village.jpg" alt="师徒一行走在彩绘的火焰山庄里，四角是头像与目标圆牌、小地图、功能图标，画面上没有说明文字" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/battle.jpg" alt="积雷山之战：牛魔王一方在左、悟空一行在右，上缘是行动顺序与此战目标，我方脚下一排写着名字的圆形指令" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/02-village.jpg" alt="师徒一行走在彩绘的火焰山庄里，左上写着「找土地，问过山的路」，土地、卖糕少年与庄上老者脚下写着名字，四角是头像、小地图与功能图标" width="49%"></a>
   <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/08-fans.jpg" alt="结尾由玩家按住连扇：悟空举起芭蕉扇扑火，画面上写着还剩三十四扇，罗刹女站在一旁" width="49%"></a>
 </p>
 
@@ -50,7 +50,7 @@ NovelToGame 包含 5 个开源技能，装进 Claude Code、Codex 或 Kimi Code 
 
 改编自原著第五十九至六十一回的《梦幻西游》式回合制 RPG。四张彩绘地图可点击行走，找头顶「!」的 NPC 接任务、点左上的目标圆牌自动寻路，主线间隙还能刷封妖令日常。攒历练与银两买装备、学法术、带召唤兽，靠五行相克、愤怒特技和七十二变打赢回合战，最后把正面硬拼不过的牛魔王变成火焰山上的一场雨。
 
-原著第六十回写明，这山火是悟空当年蹬倒丹炉落下的。游戏把这笔旧账交到玩家手里：拔根毫毛变铜钱买糕、直接去扇火口、顶着牛魔王的脸许诺，当场都没事，后面的路上会遇见替你垫账的人；断火根的四十九扇，由你亲手扇完。剧情没有对话框，也没有旁白：人物在画里演，话是头顶的一句气泡，合脚印、拖扇柄、割缰绳都由你动手。
+原著第六十回写明，这山火是悟空当年蹬倒丹炉落下的。游戏把这笔旧账交到玩家手里：拔根毫毛变铜钱买糕、直接去扇火口、顶着牛魔王的脸许诺，当场都没事，后面的路上会遇见替你垫账的人；断火根的四十九扇，由你亲手扇完。剧情没有对话框，也没有旁白：人物在画里演，话是头顶的一句气泡，合脚印、拖扇柄、割缰绳都由你动手；该去哪、选的是什么、得了什么，场上有短短一行字；有些选择的代价，要走到后面才看得见。
 
 **[浏览器试玩](https://xiyouji.vibecoco.ai)** · [改编工作区](examples/journey-to-the-west/) · 流程约 45–90 分钟 · 全年龄 · 可玩原型
 

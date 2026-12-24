@@ -5,14 +5,15 @@
 import { alive, unitById, usableSkills, skillOf, previewDamage, relation, finisherOpen, heavyTarget, chargingBoss, switchFormation, fanPrompt } from '../rules/battle.js';
 import { BASIC_ATTACK, STUNTS, FORMS, FORMATIONS, ITEMS, BEATS } from '../data/combat.js';
 import { BRIEF } from '../data/brief.js';
-import { h, clear, ms, glyph, armGuard, pace, calm } from '../core/dom.js';
+import { h, clear, ms, glyph, armGuard, pace, calm, readMs } from '../core/dom.js';
 import { attackArt, uiArt } from '../data/art.js';
 import { settings, saveSettings } from '../core/store.js';
+import { teach as tell, twice } from '../ui/teach.js';
 import { audio } from '../core/audio.js';
 import { modalOpen } from '../ui/dialogue.js';
-import { input, fx, hand, peekable, glance, hidePeek, fly } from '../ui/kit.js';
+import { input, fx, hand, peekable, hidePeek, fly } from '../ui/kit.js';
 import { dragTo, holdPress } from '../ui/gesture.js';
-import { opPic, cmdPic, buffFx, crossed, aimMark, heft, formPic, formFx } from './signs.js';
+import { opPic, cmdPic, buffFx, crossed, aimMark, heft, formPic, formFx, formWords } from './signs.js';
 
 const caught = (u) => u.hp / u.maxHp <= 0.4; // 捕妖绳捆得住的界线，与规则里同一条
 const FAN_NAMES = ['一扇息火', '二扇生风', '三扇落雨'];
@@ -28,20 +29,20 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
   const def = state.def;
   const brought = new Set(Object.keys(state.items).filter((k) => state.items[k] > 0)); // 开战时带着的道具：用完也留在原位
   const last = {}; // 每位伙伴上一回合的指令，给「沿用」
-  let autoAll = false, live = null, bugAt = null, round = 0;
+  let autoAll = false, live = null, bugAt = null, round = 0, scorched = false, nudged = false; // nudged：「按住：全队自动」这一场提过了
 
   const row = h('div.disc-row');
   const layer = h('div.pic-row');
-  const tag = h('b.pic-name', { data: { ui: 'pic-name' } });
+  const line = h('span.pic-line', { data: { ui: 'pic-line' }, role: 'status' }); // 选中那一招管什么；办不成的，写差在哪
   const repeat = h('button.disc.repeat', { type: 'button', data: { cmd: 'repeat' }, 'aria-label': '沿用上回合的指令' });
-  const deck = h('div.deck', { data: { ui: 'commands', mode: 'wait' } }, row, layer, tag, repeat);
-  const formation = h('button.tool', { type: 'button', data: { ui: 'formation' }, 'aria-expanded': 'false', onclick: () => { if (formation.getAttribute('aria-disabled') !== 'true') openForm(card.hidden); } });
+  const deck = h('div.deck', { data: { ui: 'commands', mode: 'wait' } }, row, layer, line, repeat);
+  const formation = h('button.tool', { type: 'button', data: { ui: 'formation' }, 'aria-expanded': 'false', onclick: () => { if (formation.getAttribute('aria-disabled') !== 'true') openForm(card.hidden); else if (live && state.formationSwitched) refuse(); } });
   // 点阵型先摊开另一阵：换过去得什么、拿什么换，看清了再点这张才换
   const card = h('button.form-pop', { type: 'button', hidden: true, onclick: () => swapFormation() });
-  const gear = h('button.tool', { type: 'button', data: { ui: 'gear' }, 'aria-label': '速度、声音与撤退', 'aria-expanded': 'false', onclick: () => openGear(pop.hidden) }, h('img', { src: uiArt('settings'), alt: '' }));
+  const gear = h('button.tool', { type: 'button', data: { ui: 'gear' }, 'aria-label': '速度、声音与撤退', 'aria-expanded': 'false', onclick: () => openGear(pop.hidden) }, h('img', { src: uiArt('settings'), alt: '' }), h('b.tool-name', {}, '设置'));
   const speed = h('button.tool', { type: 'button', data: { ui: 'speed' }, onclick: () => { settings.speed = settings.speed === 2 ? 1 : 2; pace.speed = settings.speed; saveSettings(); refresh(); } });
   const sound = h('button.tool', { type: 'button', data: { ui: 'sound' }, onclick: () => { settings.mute = !settings.mute; if (!settings.mute && !settings.musicOn && !settings.soundOn) { settings.musicOn = true; settings.soundOn = true; } saveSettings(); audio.refresh(); refresh(); } });
-  const flee = def.boss ? null : h('button.tool.hold', { type: 'button', data: { cmd: 'flee' }, 'aria-label': '按住撤退，七成机会脱身' }, h('i.hold-ring'), h('img', { src: uiArt('speed'), alt: '' }));
+  const flee = def.boss ? null : h('button.tool.hold', { type: 'button', data: { cmd: 'flee' }, 'aria-label': '按住撤退，七成机会脱身' }, h('i.hold-ring'), h('img', { src: uiArt('speed'), alt: '' }), h('b.tool-name', {}, '按住撤退'));
   const pop = h('div.gear-pop', { hidden: true }, speed, sound, flee);
   const tools = h('div.battle-tools', {}, formation, gear, pop, card);
   root.append(tools, deck);
@@ -58,6 +59,13 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
   if (flee) peekable(flee, 'flee', note('flee', '撤退', () => opPic('flee')));
   peekable(repeat, 'repeat', () => (autoAll || !live ? null : { name: '沿用', say: canAutoAll ? BRIEF.repeatAll : BRIEF.repeat, pic: repeat.querySelector('.op-pic')?.cloneNode(true) }));
 
+  // 这一回合换过了，再点只答一句
+  function refuse() {
+    tools.querySelector('.tool-note')?.remove();
+    const el = h('b.tool-note', { role: 'status' }, '每回合只能换一次');
+    tools.append(el);
+    setTimeout(() => el.remove(), Math.max(1600, readMs(el.textContent)) * pace.base);
+  }
   function openForm(on) {
     if (on) openGear(false);
     card.hidden = !on; formation.setAttribute('aria-expanded', String(on));
@@ -77,17 +85,17 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
   }
   function refresh() {
     const used = state.formationSwitched, f = FORMATIONS[state.formation], to = otherForm(), g = FORMATIONS[to];
-    clear(formation).append(formPic(state.formation));
-    clear(card).append(h('span.op-pic.icon', { data: { pic: to } }, h('img', { src: uiArt(to === 'tiangang' ? 'attack' : 'defend'), alt: '' })), h('span.fx-row', {}, formFx(to, { numbers: true })));
+    clear(formation).append(formPic(state.formation), h('b.tool-name', {}, '阵型'));
+    clear(card).append(h('span.op-pic.icon', { data: { pic: to } }, h('img', { src: uiArt(to === 'tiangang' ? 'attack' : 'defend'), alt: '' })), h('span.form-words', {}, h('b', {}, `换${g.name}`), h('span', {}, formWords(to).map((w) => h('i', {}, w)))));
     card.dataset.formation = to; card.setAttribute('aria-label', `换${g.name}：${g.gain}；${g.cost}`);
     formation.dataset.formation = state.formation;
     formation.setAttribute('aria-label', `${f.name}：${f.gain}；${f.cost}。每回合可换一次`);
     formation.setAttribute('aria-disabled', String(used || !live));
-    clear(speed).append(glyph(settings.speed === 2 ? 'fast' : 'play')); speed.setAttribute('aria-label', settings.speed === 2 ? '两倍速' : '常速'); speed.dataset.speed = String(settings.speed);
-    clear(sound).append(glyph(settings.mute ? 'mute' : 'speaker')); sound.setAttribute('aria-label', settings.mute ? '已静音' : '有声'); sound.dataset.mute = settings.mute ? '1' : '0';
+    clear(speed).append(glyph(settings.speed === 2 ? 'fast' : 'play'), h('b.tool-name', {}, settings.speed === 2 ? '两倍速' : '常速')); speed.setAttribute('aria-label', settings.speed === 2 ? '两倍速' : '常速'); speed.dataset.speed = String(settings.speed);
+    clear(sound).append(glyph(settings.mute ? 'mute' : 'speaker'), h('b.tool-name', {}, settings.mute ? '已静音' : '声音')); sound.setAttribute('aria-label', settings.mute ? '已静音' : '有声'); sound.dataset.mute = settings.mute ? '1' : '0';
     if (flee) flee.setAttribute('aria-disabled', String(!live));
     repeat.classList.toggle('on', autoAll); repeat.setAttribute('aria-pressed', String(autoAll));
-    if (autoAll) { clear(repeat).append(h('i.hold-ring'), h('span.op-pic.icon', { data: { pic: 'auto' } }, glyph('loop'))); repeat.hidden = false; } else if (!live) repeat.hidden = true;
+    if (autoAll) { clear(repeat).append(h('i.hold-ring'), h('span.op-pic.icon', { data: { pic: 'auto' } }, glyph('loop')), h('b.tool-name', {}, '停下自动')); repeat.hidden = false; } else if (!live) repeat.hidden = true;
   }
   function setAuto(on) { autoAll = on; audio.sfx('click'); refresh(); if (on) live?.autoAll(); else live?.redraw(); }
 
@@ -100,15 +108,16 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
     const x = team.reduce((n, u) => n + stage.camera.toBase(stage.camera.at(u.hx, u.hd)).x, 0) / team.length * m.z + m.tx;
     const fit = (el, extra = 0) => { const half = el.offsetWidth / 2; return Math.round(tall ? W / 2 : Math.max(half + 14, Math.min(W - half - 14 - extra, x))); };
     const cx = fit(row, 70); // 「沿用」在不在都给它留着位置
-    deck.style.setProperty('--cx', `${cx}px`); deck.style.setProperty('--lx', `${fit(layer)}px`);
+    const low = !tall && root.clientHeight <= 440, half = layer.offsetWidth / 2; // 手机横屏：左下角让给那一行效果
+    deck.style.setProperty('--cx', `${cx}px`); deck.style.setProperty('--lx', `${low ? Math.min(W - half - 14, Math.max(half + 172, x)) : fit(layer)}px`);
     deck.style.setProperty('--rx', `${cx + row.offsetWidth / 2 + 16}px`);
-    placeTag();
+    placeLine();
   }
-  function placeTag() {
+  function placeLine() {
     const on = layer.querySelector('.sel');
-    if (!on || !tag.textContent) return;
-    const r = on.getBoundingClientRect(), b = root.getBoundingClientRect(), half = tag.offsetWidth / 2;
-    tag.style.left = `${Math.max(half + 6, Math.min(root.clientWidth - half - 6, r.left - b.left + r.width / 2))}px`;
+    if (!on || !line.textContent) return;
+    const r = on.getBoundingClientRect(), b = root.getBoundingClientRect(), half = line.offsetWidth / 2;
+    line.style.left = `${Math.max(half + 6, Math.min(root.clientWidth - half - 6, r.left - b.left + r.width / 2))}px`;
   }
 
   // ---------- 场上的预演 ----------
@@ -175,13 +184,38 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
       const setMode = (m) => { mode = m; deck.dataset.mode = m; root.dataset.pick = m === 'target' || m === 'ally' ? m : ''; }; // 该点人了：能点的人头顶落下一枚箭头
 
       const teach = (id, path) => { if (!settings.seen[`hand-${id}`]) hands.push([id, hand(id, path)]); };
+      // 头一回用得着时说一句，指着该点的那样；点对了就算学会
+      let tip = null;
+      const over = (id) => () => { if (!live || !els.has(id)) return null; const p = stage.crown(id), el = els.get(id); return { ...p, y: p.y - (el.sign.childElementCount || el.pin.childElementCount ? 42 : 0) }; };
+      const say = (by, ...a) => { const t = tell(...a); if (t) tip = { t, by }; return !!t; };
+      // 特技在手机上贴着「沿用」：指它的话抬到「沿用」上头去
+      const special = () => { const f = face('special')(), r = f?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: repeat.hidden || innerWidth > 700 || innerWidth > innerHeight ? r.top : Math.min(r.top, repeat.getBoundingClientRect().top), bottom: r.bottom }; };
+      const hush = (by = '') => { tip?.t.stop(!!by && tip.by === by); tip = null; };
+      const face = (key) => () => (live && mode === 'main' ? row.querySelector(`[data-cmd="${key}"] .disc-face`) : null);
+      function remind(marked, weary) {
+        const rope = state.items.buyaosheng > 0 && !labels('buyaosheng').spare && alive(state, 'enemy').find((x) => x.catchKey && caught(x));
+        if (marked) {
+          if (marked.id === u.id) { say('defend', 'guard', over(u.id), '点防御，少挨一半', { until: () => !!cmds[marked.id] }); return; }
+          if (settings.seen['teach-guard'] && !cmds[marked.id] && !Object.values(cmds).some((c) => c.type === 'protect' && c.targetId === marked.id)) { say('protect', 'shield', over(marked.id), '把盾拖给他，替他挡', { until: () => !!cmds[u.id] }); return; }
+        }
+        if (weary) { say('special', 'belly', special, def.finisher.goalOpen, { until: () => mode !== 'main', each: true }); return; }
+        if (scorched && u.hasTransform && u.element !== def.field.immune && say('special', 'tortoise', special, '变玄甲龟将就不怕火')) return;
+        if (state.items.truefan > 0 && state.fanStage === 0 && say('item', 'truefan', face('item'), '真扇在道具里，一共三扇')) return;
+        if (rope && say('item', 'rope', over(rope.id), '血少了，用捕妖绳捆它')) return;
+        if (canAutoAll && !repeat.hidden && !nudged) nudged = say('repeat', 'repeat', () => (live && mode === 'main' && !repeat.hidden ? repeat : null), '按住：全队自动');
+      }
+      // 头一回瞄着相克的人
+      function matchUp(t) {
+        const rel = t?.side === 'enemy' && aimed?.skill?.mul > 0 && !(tutorial && state.round === 1) ? relation(u.element, t.element) : '', on = aimed;
+        if (rel === 'ke') say('', 'ke', over(t.id), `${u.element}克${t.element}，打得更重`, { until: () => aimed !== on }); else if (rel === 'beike') say('', 'beike', over(t.id), '被它克着，打得轻', { until: () => aimed !== on });
+      }
       const untaught = (learnt = '') => { for (const [id, g] of hands) g.stop(id === learnt); hands = []; };
 
       function finish(result) {
         clearTimeout(sealing);
         for (const g of guards) g.off();
         live = null; foot = null; aimed = null;
-        untaught(); hidePeek(); openGear(false); openForm(false); noAim(); clear(links); clear(layer); clear(row); tag.textContent = '';
+        untaught(); hush(); hidePeek(); openGear(false); openForm(false); noAim(); clear(links); clear(layer); clear(row); line.textContent = '';
         for (const el of els.values()) { clear(el.pin); el.root.classList.remove('bid'); }
         setMode('wait');
         window.removeEventListener('keydown', onKey);
@@ -214,6 +248,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
           el.hit.setAttribute('aria-label', `${t.name}，气血 ${t.hp}/${t.maxHp}${kind === 'ke' ? '，克制' : ''}`);
           if (!quiet || kind === 'ke') stage.tween(stage.ring(`pick-${t.id}`, t.id, { kind: 1, ...RING[kind] }), { a: kind === 'ke' ? 1 : quiet ? 0 : 0.72 }, 160);
         }
+        if (!quiet && hostile) matchUp(list.find((t) => els.get(t.id).root.dataset.ring === 'ke') ?? (list.length === 1 ? list[0] : null));
         if (!quiet) show.spotlight(list.map((t) => t.id).concat(u.id), 0.3);
         if (MANY.has(opt.to) || (list.length === 1 && !quiet)) foretell(u, opt, list);
         return list;
@@ -223,12 +258,12 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
       function commit(cmd, learnt = '') {
         cmds[u.id] = cmd; trail.push(u.id);
         audio.sfx('click');
-        untaught(learnt || cmd.type);
+        untaught(learnt || cmd.type); hush(cmd.type);
         drawOrders(cmds, retract);
         const next = order.find((x) => !cmds[x.id]);
         if (next) { takeTurn(next); return; }
         // 都下完了：留一口气，这时点头顶那枚还能撤
-        noAim(); clear(row); clear(layer); tag.textContent = ''; repeat.hidden = true; setActive(null); setMode('sent'); root.dataset.turn = '';
+        noAim(); clear(row); clear(layer); line.textContent = ''; repeat.hidden = true; setActive(null); setMode('sent'); root.dataset.turn = '';
         for (const x of order) els.get(x.id).root.classList.add('bid');
         sealing = setTimeout(() => { for (const x of order) last[x.key] = cmds[x.id]; finish(cmds); }, ms(600));
       }
@@ -253,7 +288,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
       function showMain() {
         untaught();
         setMode('main'); from = 'main'; opts = []; sel = -1; tapped = null;
-        clear(layer); tag.textContent = '';
+        clear(layer); line.textContent = '';
         show.spotlight([u.id], 0.2);
         const first = tutorial && state.round === 1, boss = chargingBoss(state), marked = boss ? heavyTarget(state) : null;
         const fanDue = fanPrompt(state, Object.values(cmds)), weary = finisherOpen(state) && u.hasTransform;
@@ -286,7 +321,10 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
           if (u.key === 'wukong') teach('attack', () => { const f = alive(state, 'enemy')[0]; return f ? [els.get(f.id).hit] : null; });
           if (u.key === 'bajie') teach('skill', box('[data-cmd="skill"]'));
           if (u.key === 'sha') teach('defend', box('[data-cmd="defend"]'));
-        } else if (marked && marked.id !== u.id) teach('guard', () => [shield, els.get(marked.id).hit]);
+        } else {
+          if (marked && marked.id !== u.id && !cmds[marked.id]) teach('guard', () => [shield, els.get(marked.id).hit]);
+          remind(marked, weary);
+        }
         if (weary && bugAt) { const b = bugAt; bugAt = null; const disc5 = list[4]; fly([h('img', { src: uiArt('bug'), alt: '' })], b, disc5.querySelector('.disc-face'), { size: 44 }).then(() => { b.classList.add('flown'); disc5.classList.add('glow'); }); }
       }
       function drawRepeat() {
@@ -294,7 +332,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
         repeat.hidden = !c;
         if (!c) return;
         const left = c.type === 'item' ? state.items[c.itemId] : null;
-        clear(repeat).append(h('i.hold-ring'), cmdPic(c, u.key), h('i.again', {}, glyph('loop')), ...(left == null ? [] : [h('em', {}, left)]));
+        clear(repeat).append(h('i.hold-ring'), cmdPic(c, u.key), h('i.again', {}, glyph('loop')), ...(left == null ? [] : [h('em', {}, left)]), h('b.tool-name', {}, '沿用'));
         repeat.dataset.what = c.type;
         repeat.setAttribute('aria-label', `沿用：${describe(c)}${left == null ? '' : `，剩 ${left}`}${canAutoAll ? '。按住，全队自动' : ''}`);
       }
@@ -336,7 +374,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
       function picBtn(o, i) {
         const face = opPic(o.kind, o.key);
         const b = h(`button.op${o.glow ? '.glow' : ''}${o.ke ? '.ke' : ''}`, { type: 'button', data: { [ATTR[o.kind]]: o.key }, 'aria-label': o.label, 'aria-disabled': o.off ? 'true' : null, onclick: (e) => choose(i, e) },
-          face, o.el && h('span.el', { data: { el: o.el } }), o.safe && h('span.safe', { data: { ui: 'fire-safe' } }, crossed(h('span.el', { data: { el: '火' } }))), o.n != null && h('em', {}, o.n), o.sp > u.sp && h('i.rage', { data: { ui: 'need' }, style: { '--k': u.sp / o.sp } }), o.dots > 0 && h('span.dots', { data: { left: o.dots } }, Array.from({ length: o.dots }, () => h('i'))));
+          face, h(`b.op-name${o.name.length > 4 ? '.long' : ''}`, {}, o.name), o.el && h('span.el', { data: { el: o.el } }), o.safe && h('span.safe', { data: { ui: 'fire-safe' } }, crossed(h('span.el', { data: { el: '火' } }))), o.n != null && h('em', {}, o.n), o.mp > 0 && h('em', { data: { cost: 'mp' } }, o.mp), o.sp > 0 && h('em', { data: { cost: 'sp' } }, o.sp), o.sp > u.sp && h('i.rage', { data: { ui: 'need' }, style: { '--k': u.sp / o.sp } }), o.dots > 0 && h('span.dots', { data: { left: o.dots } }, Array.from({ length: o.dots }, () => h('i'))));
         b.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !b.classList.contains('sel')) look(i); }); // 真动了鼠标才算指着：刚换上来的画恰好在鼠标底下不算
         b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && layer.children[sel + 1] !== b) look(sel); });
         b.addEventListener('focus', () => { if (input.keys) { sel = i; look(i); } });
@@ -345,9 +383,10 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
           effects: [aimMark(o.to), s?.mul > 0 && heft(s.mul), buff && buffFx(buff.id), o.mp > 0 && fx('spirit', { n: o.off ? `${u.mp}/${o.mp}` : o.mp }), o.sp && fx('rage', { n: o.sp > u.sp ? `${u.sp}/${o.sp}` : o.sp })].filter(Boolean) }));
       }
       function openLayer(kind, list) {
-        untaught(kind === 'skills' ? 'skill' : '');
+        untaught(kind === 'skills' ? 'skill' : ''); hush(kind === 'items' ? 'item' : kind);
         setMode(kind); from = kind; opts = list; tapped = null;
         clear(layer).append(h('button.op.back', { type: 'button', data: { cmd: 'back' }, 'aria-label': '返回', onclick: () => showMain() }, glyph('prev')), ...opts.map(picBtn));
+        layer.querySelector('[data-stunt]')?.classList.toggle('apart', kind === 'special' && u.hasTransform);
         layer.dataset.n = String(opts.length + 1);
         repeat.hidden = true;
         sel = Math.max(0, opts.findIndex((o) => o.glow && !o.off));
@@ -357,22 +396,33 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
         if (input.keys) layer.children[opts.length ? sel + 1 : 0].focus({ preventScroll: true });
         if (tutorial && state.round === 1 && u.key === 'bajie' && kind === 'skills') teach('skill-pick', () => { const n = layer.querySelector('[data-skill]'); return n ? [n] : null; });
       }
-      // 指着哪一张：它抬起来、写出名字，场上照它预演
+      // 办不成差在哪；办得成的给空
+      function lacks(o) {
+        if (o.kind === 'skill') return o.off ? '法力不够' : '';
+        if (o.kind === 'stunt') return o.off ? `愤怒 ${u.sp}/${o.sp}` : '';
+        if (o.kind === 'form') return o.off ? '已经变成它了' : '';
+        if (o.dots == null ? !(o.n > 0) : o.dots <= 0) return '用完了';
+        if (o.item.type === 'catch') { const foes = pool(u, 'catch'); return !foes.length ? '没有能捆的火妖' : foes.some(caught) ? '' : '血还不够少'; }
+        return o.off ? '没有人倒下' : '';
+      }
+      // 指着哪一张：它抬起来，底下一行写它管什么，场上照它预演
       function look(i) {
         const o = opts[i];
         if (!o) return;
         [...layer.children].forEach((b, k) => b.classList.toggle('sel', k === i + 1));
-        tag.textContent = o.name;
-        placeTag();
+        const lack = lacks(o);
+        line.textContent = lack || `${BRIEF[o.brief ?? o.key]}${o.kind === 'form' ? '，变三回合' : ''}`;
+        line.dataset.lack = lack ? '1' : '';
+        placeLine();
         aim(o);
       }
       function choose(i, e) {
         const o = opts[i], finger = e?.detail > 0 && input.kind === 'touch';
         sel = i; look(i);
-        // 还办不成：晃一下，亮出这一招的牌，差多少写在上头
-        if (o.off) { const b = layer.children[i + 1]; b.animate(calm() ? [] : [{ translate: '0' }, { translate: '-5px' }, { translate: '5px' }, { translate: '0' }], { duration: 200 }); if (!input.keys) glance(b); return; }
+        // 还办不成：晃一下，差在哪已写在底下
+        if (o.off) { const b = layer.children[i + 1]; b.animate(calm() ? [] : [{ translate: '0' }, { translate: '-5px' }, { translate: '5px' }, { translate: '0' }], { duration: 200 }); return; }
         if (MANY.has(o.to)) {
-          if (finger && tapped !== o.key) { tapped = o.key; teach('use', () => { const n = layer.children[sel + 1]; return n ? [n] : null; }); return; } // 手指第一下只看，第二下才出
+          if (finger && tapped !== o.key) { tapped = o.key; teach('use', () => { const n = layer.children[sel + 1]; return n ? [n] : null; }); twice(() => (live ? layer.children[sel + 1] : null)); return; } // 手指第一下只看，第二下才出
           commit(o.make(o.to === 'self' && o.kind === 'stunt' ? u.id : undefined), o.key === 'jiuchipaba' ? 'skill-pick' : '');
           return;
         }
@@ -418,7 +468,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
         const id = unitAt(e), el = id && els.get(id);
         for (const [k, x] of els) x.root.classList.toggle('hover', k === id);
         if (!aimed || MANY.has(aimed.to)) return;
-        if (el?.hit.dataset.target && (mode !== 'main' || unitById(state, id).side === 'enemy')) foretell(u, aimed, [unitById(state, id)]); else noPreview();
+        if (el?.hit.dataset.target && (mode !== 'main' || unitById(state, id).side === 'enemy')) { foretell(u, aimed, [unitById(state, id)]); matchUp(unitById(state, id)); } else noPreview();
       }
       field.addEventListener('click', onField);
       for (const n of OVER) field.addEventListener(n, onOver);
@@ -480,6 +530,8 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
     get auto() { return autoAll; },
     // 罗刹女露了疲态：小虫停在血条刻痕上，轮到悟空时飞进「特技」
     setBug(el) { bugAt = el; },
+    // 有人被地火烧过了：轮到悟空时提一句变什么不怕
+    burnt() { scorched = true; },
     destroy() { live?.stop(); window.removeEventListener('pointerdown', outside, true); hidePeek(); },
   };
 }

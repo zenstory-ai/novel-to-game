@@ -44,7 +44,9 @@ export function runEnding(stage, campaign, { canSkipFans = false, onQuenched = (
     const roots = createFireRoots(root, scene, layers.fire);
     scene?.onlost(() => { scene.destroy(); scene = null; stageCanvas.remove(); paintScene(root.dataset.scene); roots.repaint(); });
     root.classList.toggle('painted', !!scene);
-    const leaveRoom = room((who) => scene?.head(who) ?? null);
+    // 他举着扇的那几拍，话从扇柄那儿冒出来
+    const hero = () => { const [x, y] = scene.arc()[0]; return { x, y, bottom: y + innerHeight * 0.3 }; };
+    const leaveRoom = room((who) => scene?.head(who) ?? (scene?.alive && who === 'wukong' ? hero() : null));
     const step = (name) => { root.dataset.step = name; paintScene(SCENE[name]); };
 
     // 抡一扇：扇子往后带、再划出去。风与雨、换过的地景都等他扫出去才跟上
@@ -53,7 +55,7 @@ export function runEnding(stage, campaign, { canSkipFans = false, onQuenched = (
       root.dataset.step = `fan${n}`;
       scene?.scene(turned);
       if (!canSkipFans) await gesture({
-        name: `fan${n}`, label: '举扇往下一挥', near: 0, enough: 0.25, onMove: (k) => scene?.poise(k),
+        name: `fan${n}`, label: '举扇往下一挥', quiet: n > 1, near: 0, enough: 0.25, onMove: (k) => scene?.poise(k),
         path: () => scene?.arc() ?? [[innerWidth * 0.66, innerHeight * 0.34], [innerWidth * 0.5, innerHeight * 0.26], [innerWidth * 0.3, innerHeight * 0.5]],
       }).done;
       await beat(`wave${n}`, async () => {
@@ -107,16 +109,16 @@ export function runEnding(stage, campaign, { canSkipFans = false, onQuenched = (
       const books = ledger(campaign);
       root.dataset.step = 'end';
       const ink = books.village.map((key, i) => {
-        const cell = Object.keys(LEDGER.village).indexOf(key), note = LEDGER.note[key], [name, line] = LEDGER.village[key].split('：');
-        return peekable(h('figure.sketch', { role: 'img', 'aria-label': LEDGER.village[key], data: { ink: key }, style: { '--i': i } }, h('i', { style: { backgroundPosition: `${(cell % 5) * 25}% ${Math.floor(cell / 5) * 50}%` } }), note && h('figcaption', { 'aria-hidden': 'true' }, note)), `ledger-${key}`, () => ({ name, say: line })); // 认不出画的是谁，指着就报
+        const cell = Object.keys(LEDGER.village).indexOf(key), [name, line] = LEDGER.village[key].split('：');
+        return peekable(h('figure.sketch', { role: 'img', 'aria-label': LEDGER.village[key], data: { ink: key }, style: { '--i': i } }, h('i', { style: { backgroundPosition: `${(cell % 5) * 25}% ${Math.floor(cell / 5) * 50}%` } }), h('figcaption', { 'aria-hidden': 'true' }, h('span', {}, name), h('b', {}, LEDGER.brief[key]))), `ledger-${key}`, () => ({ name, say: line })); // 整句指着才报
       });
       root.append(h('div.ending-end', { data: { ui: 'ending-end' } },
         h('div.ledgers', {},
-          h('section.ledger.heaven', { data: { ui: 'ledger-heaven' } }, books.heaven.map((line) => h('p', {}, line))),
-          h('section.ledger.village', { data: { ui: 'ledger-village', n: ink.length } }, ink)),
+          h('section.ledger.heaven', { data: { ui: 'ledger-heaven' } }, h('h2', {}, LEDGER.titles.heaven), books.heaven.map((line) => h('p', {}, line))),
+          h('section.ledger.village', { data: { ui: 'ledger-village', n: ink.length } }, h('h2', {}, LEDGER.titles.village), ink)),
         h('div.row', {},
-          h('button.btn.primary', { type: 'button', data: { act: 'title' }, onclick: () => done('title') }, '继续西行'),
-          h('button.ghost-btn', { type: 'button', 'aria-label': '重走这一难', data: { act: 'restart' }, onclick: restart }, glyph('loop')))));
+          h('button.btn.primary', { type: 'button', data: { act: 'title' }, onclick: () => done('title') }, '回到标题'),
+          h('button.btn', { type: 'button', data: { act: 'restart' }, onclick: restart }, glyph('loop'), '重走这一难'))));
     }
     // 重走会盖掉这份走完的存档，和标题上一样先问一声
     async function restart() { if (await confirmBox({ text: '旧存档会被覆盖', yes: '重新开始', no: '再想想' })) done('restart'); }

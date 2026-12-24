@@ -55,10 +55,26 @@ test('开局空手，问过土地才得丹药与捕妖绳；任务文案在目�
   assert.notEqual(mainQuest(c, 'cuiyun').text, mainQuest(c, 'village').text);
 });
 
+test('左上那行目标：每一段都说得出找谁或去哪，至多十三个字；下山那一段不许提八戒', () => {
+  const han = (t) => [...t.matchAll(/\p{Script=Han}/gu)].length, c = newCampaign(1);
+  for (const stage of STAGES.filter((k) => k !== 'done')) {
+    c.stage = stage;
+    for (const here of [null, mainQuest(c).scene]) {
+      const { text } = mainQuest(c, here);
+      assert.ok(text && han(text) <= 13, `${stage}：${text}`);
+      assert.match(text, /土地|罗刹女|扇|牛魔王/, `${stage}：看不出找谁、为什么`);
+    }
+  }
+  c.stage = 'descend';
+  assert.ok(!/八戒/.test(mainQuest(c).text + mainQuest(c, 'cuiyun').text), '路上那个是假的，写了等于叫人把扇子给他');
+  c.flags.fooled = 'yes';
+  assert.match(mainQuest(c, 'cuiyun').text, /牛魔王/);
+});
+
 test('没到时候的路走不通：火口要先借到扇，积雷山要先了结火口', () => {
   const c = newCampaign(1);
-  assert.ok(portalLocked(c, 'huokou'));
-  assert.ok(portalLocked(c, 'jilei'));
+  assert.match(portalLocked(c, 'huokou'), /扇子/, '写在地名底下，要说得出还差哪一件');
+  assert.match(portalLocked(c, 'jilei'), /火口/);
   assert.equal(portalLocked(c, 'cuiyun'), null);
   advance(c, 'tryfan');
   assert.equal(portalLocked(c, 'huokou'), null);
@@ -119,6 +135,7 @@ test('封妖令：借过一回扇才开；历练最多领先剧情一级；十�
     assert.equal(demon.scene, 'village');
     assert.equal(acceptBounty(c), null, '手上有令时不能再接');
     assert.equal(bountyQuest(c).npc, demon.id);
+    for (const here of [null, demon.scene]) assert.ok(bountyQuest(c, here).text.includes(demon.name) && bountyQuest(c, here).text.length <= 14, bountyQuest(c, here).text);
     assert.match(bountyQuest(c).title, new RegExp(`${c.bounty.ring}/`), '还没打的不算进度');
     const out = winBounty(c);
     equips += out.reward.equips.length;
@@ -289,9 +306,9 @@ test('末页两本簿子：天上三行固定，庄上只写这一局做过的�
   assert.deepEqual(book.heaven, ['路阻火焰山四十七难', '求取芭蕉扇四十八难', '收缚魔王四十九难']);
   assert.deepEqual(book.village, ['pardon', 'son', 'free', 'sheep', 'hairPaid']);
   assert.ok(!/定风丹|避火锦|识破|残图/.test(Object.values(LEDGER.village).join('')), '不回读法宝、寻宝路线与识破假八戒');
-  // 每一幅都有给读屏的整行，写在纸上的只有罗刹女那四个字；添过羊的那一幅说的是四只
+  // 每一幅都有给读屏的整行，写在纸上的是底下那两小行；添过羊的那一幅说的是四只
   for (const k of [...book.village, 'press', 'leave', 'burnt', 'hair', 'hairTaken', 'hairShort', 'dealKeep', 'dealRelease']) assert.ok(LEDGER.village[k], k);
-  assert.deepEqual(LEDGER.note, { son: '善财，未见。' });
+  assert.equal(LEDGER.brief.son, '善财，未见。');
   assert.match(LEDGER.village.sheep, /四只/);
   const copy = JSON.parse(JSON.stringify(c));
   assert.deepEqual(copy, c);
@@ -406,7 +423,7 @@ test('骗扇与收场演到一半退出：读档从那一段接着演；四十�
 test('败给牛魔王再回来：路上站的是牛魔王本人，任务改叫再战；旧存档里的封妖令按现名显示', () => {
   const c = advance(newCampaign(1), 'descend');
   assert.equal(npcLook(c, 'cuiyun', 'fakeBajie').name, undefined);
-  assert.equal(mainQuest(c, 'cuiyun').here, '山道前迎上八戒');
+  assert.match(mainQuest(c, 'cuiyun').text, /带真扇下山/);
   story.setFooled(c, false);
   assert.equal(npcLook(c, 'cuiyun', 'fakeBajie').name, '牛魔王');
   assert.match(mainQuest(c, 'cuiyun').text, /再战牛魔王/);

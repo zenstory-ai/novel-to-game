@@ -26,30 +26,32 @@ export function newCampaign(seed) {
 }
 
 // ---------- 主线 ----------
+// text 是左上那行目标，至多十三个字：找谁、为了什么；here 是人已经在那张图上时换的说法。下山迎面来的八戒是假的，这里不提他
 const QUESTS = {
-  ask: { title: '问路土地', text: '往土地庙寻土地问路', scene: 'village', npc: 'tudi' },
-  borrow1: { title: '一借芭蕉扇', text: '庄南山路上翠云山', here: '芭蕉洞前寻罗刹女', scene: 'cuiyun', npc: 'luosha' },
-  borrow2: { title: '二借芭蕉扇', text: '携宝再上翠云山', here: '洞前再寻罗刹女', scene: 'cuiyun', npc: 'luosha' },
-  tryfan: { title: '火焰山试扇', text: '往东北火口寻土地', here: '火口边寻土地', scene: 'huokou', npc: 'tudi' },
-  firemap: { title: '火脉残图', text: '往火口寻土地启图', here: '火口寻土地启图', scene: 'huokou', npc: 'tudi' },
-  moyun: { title: '上积雷山', text: '庄东山道上摩云洞', here: '摩云洞前通名', scene: 'jilei', npc: 'yumian' },
-  niu: { title: '与老牛算账', text: '往摩云洞会牛魔王', here: '洞门前会牛魔王', scene: 'jilei', npc: 'niumowang' },
-  descend: { title: '携扇下山', text: '下翠云山返火焰山', here: '山道前迎上八戒', scene: 'cuiyun', npc: 'fakeBajie' },
+  ask: { title: '问路土地', text: '找土地，问过山的路', scene: 'village', npc: 'tudi' },
+  borrow1: { title: '一借芭蕉扇', text: '去翠云山，向罗刹女借扇', here: '到芭蕉洞，向罗刹女借扇', scene: 'cuiyun', npc: 'luosha' },
+  borrow2: { title: '二借芭蕉扇', text: '再上翠云山，把扇子借到手', here: '到芭蕉洞，再会罗刹女', scene: 'cuiyun', npc: 'luosha' },
+  tryfan: { title: '火焰山试扇', text: '去火口，把山火扇灭', here: '到火口边，把山火扇灭', scene: 'huokou', npc: 'tudi' },
+  firemap: { title: '火脉残图', text: '去火口找土地，看残图', here: '找土地，看火脉残图', scene: 'huokou', npc: 'tudi' },
+  moyun: { title: '上积雷山', text: '去积雷山，找牛魔王要真扇', here: '到摩云洞，找牛魔王要真扇', scene: 'jilei', npc: 'yumian' },
+  niu: { title: '与老牛算账', text: '回积雷山，会牛魔王', here: '摩云洞前，会牛魔王', scene: 'jilei', npc: 'niumowang' },
+  descend: { title: '携扇下山', text: '带真扇下山，回火焰山', scene: 'cuiyun', npc: 'fakeBajie' },
   done: { title: '火息路开', text: '火灭雨落，继续西行', scene: 'village', npc: null },
 };
 
 // 假八戒已经揭穿、交过手：路上等着的是牛魔王本人
 export const bullUnmasked = (c) => c.stage === 'descend' && !!c.flags.fooled;
-const REMATCH = { ...QUESTS.descend, title: '再战牛魔王', here: '山道前再战牛魔王' };
+const REMATCH = { ...QUESTS.descend, title: '再战牛魔王', text: '山道前，再战牛魔王' };
 
 export function mainQuest(c, hereScene = null) {
   const q = bullUnmasked(c) ? REMATCH : QUESTS[c.stage];
   return { ...q, text: hereScene === q.scene && q.here ? q.here : q.text };
 }
 
+// 过不去的，给还差哪一件：写在那处地名底下
 export function portalLocked(c, to) {
-  if (to === 'huokou' && !reached(c, 'tryfan')) return '火口去不得，先把芭蕉扇借到手。';
-  if (to === 'jilei' && !reached(c, 'moyun')) return '摩云洞还早，火口那边的事还没了。';
+  if (to === 'huokou' && !reached(c, 'tryfan')) return '先借到扇子';
+  if (to === 'jilei' && !reached(c, 'moyun')) return '先办完火口的事';
   return null;
 }
 
@@ -219,8 +221,10 @@ export function unequip(c, key, slot) {
 }
 
 // 道具在界面上的名字：假扇没被识破前只叫「芭蕉扇」
+// spare：手里已经有了，再捆来也不添什么
 export function itemLabel(c, key) {
   const item = ITEMS[key];
+  if (item.type === 'catch') return { name: item.name, desc: item.desc, spare: c.pets.some((p) => p.key === 'huobao') };
   if (key === 'fakefan' && c.flags.fakeFanKnown) return { name: item.knownName, desc: item.knownDesc };
   return { name: item.name, desc: item.desc };
 }
@@ -343,13 +347,13 @@ export function reportBounty(c) {
   return true;
 }
 
-export function bountyQuest(c) {
+export function bountyQuest(c, hereScene = null) {
   if (!bountyOpen(c)) return null;
   const b = c.bounty;
   const count = `${b.ring}/${ECONOMY.bountyRing}`; // 已降伏几处，手上这处还没打不算
-  if (b.state === 'hunt') return { title: `封妖 ${count}`, text: `${SCENES[b.demon.scene].name}除${demonName(b.demon)}`, scene: b.demon.scene, npc: b.demon.id };
+  if (b.state === 'hunt') return { title: `封妖 ${count}`, text: hereScene === b.demon.scene ? `除${demonName(b.demon)}，就在这里` : `去${SCENES[b.demon.scene].name}，除${demonName(b.demon)}`, scene: b.demon.scene, npc: b.demon.id };
   if (b.state === 'report') return { title: '封妖 · 复命', text: '回土地庙复命', scene: bountyScene(c), npc: 'tudi' };
-  return { title: '封妖令', text: '寻土地领令除火妖', scene: bountyScene(c), npc: 'tudi' };
+  return { title: '封妖令', text: '找土地，领封妖令', scene: bountyScene(c), npc: 'tudi' };
 }
 
 // ---------- 支路探索 ----------
@@ -488,6 +492,12 @@ export const hairOwed = (c) => (c.flags.cake === 'hair' && reached(c, 'moyun') &
 export const shedsBurnt = (c) => c.flags.fanTrial === 'full';
 
 // 败北时的提点照这一场实际打成什么样来写：真扇没扇完才提扇子，扇完了还输就说别的；没见过白牛，不提克它的五行
+// 纸卡上那一行：只说眼下最要紧的一件
+export function retryLine(state) {
+  const left = 3 - (state.fanStage ?? 0);
+  if (state.battleId === 'niumowang' && left > 0) return `真扇还有${['', '一', '两', '三'][left]}扇没扇，在道具里。`;
+  return state.def.retryHint ?? '血少的人先防御，或者吃药。';
+}
 export function retryTip(state) {
   if (state.battleId !== 'niumowang') return state.def.retryHint ?? '换个打法再来：看清五行，血少的人先防御或吃药。';
   const bull = state.units.some((u) => u.side === 'enemy' && u.key === 'whitebull'), left = 3 - state.fanStage;

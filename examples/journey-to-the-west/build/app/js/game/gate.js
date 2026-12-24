@@ -5,7 +5,7 @@ import { STORY, CHOICES } from '../data/story.js';
 import { uiArt, treasureArt } from '../data/art.js';
 import { image } from '../core/assets.js';
 import { say, chooseHere, chapterCard, wipe } from '../ui/dialogue.js';
-import { fx as mark, fly } from '../ui/kit.js';
+import { fx as mark, fly, hush } from '../ui/kit.js';
 import { gesture } from '../ui/gesture.js';
 import { openAct, beat, onStage, clearActs } from './acts.js';
 import { vision } from './closeups.js';
@@ -15,13 +15,13 @@ import { audio } from '../core/audio.js';
 const img = (src) => h('img', { src, alt: '' });
 const HER = [[0.29, 0.86], [0.28, 0.68]], HIM = [[0.7, 0.88], [0.72, 0.82]];
 
-// 门前对面站着。chapter 是这一回的题名，卡片盖严了才换底下的场景
-export async function gate(game, chapter) {
+// 门前对面站着。chapter 是这一回的题名，卡片盖严了才换底下的场景；away：幕开时她背着身
+export async function gate(game, chapter, { away = false } = {}) {
   const open = () => {
     game.hub.leave();
     clearActs();
     return openAct(game.stage, 'cuiyun', [
-      { id: 'luosha', art: 'luosha', at: HER, face: 1, poses: ['windup', 'fanup', 'home'] },
+      { id: 'luosha', art: 'luosha', at: HER, face: away ? -1 : 1, poses: ['windup', 'fanup', 'home'] },
       { id: 'wukong', art: 'wukong', at: HIM, face: -1, poses: ['windup', 'cast', 'hit', 'low'] },
     ]);
   };
@@ -32,20 +32,19 @@ export async function gate(game, chapter) {
   return act;
 }
 
-// 她先说孩儿：身旁浮出那天的事，孩子被接上莲座，山头上站着悟空；一家三口里空出一个位子。说完拔剑
+// 她一转身就问孩儿的事；他答的时候，身旁浮出那天，孩子被接上莲座，山头上站着悟空；轮到她说，换成一家三口，再空出一个位子。说完拔剑
 export async function griefAtGate(act) {
-  act.pose('luosha', 'home');
-  await wait(500);
-  let pic = null;
-  const recall = (async () => {
-    pic = await vision(['lotus', 'family', 'family-gap'], () => (act.tall ? { x: innerWidth * 0.64, y: innerHeight * 0.2 } : innerHeight < 440 ? { x: innerWidth * 0.45, y: innerHeight * 0.68 } : { x: innerWidth * 0.54, y: innerHeight * 0.3 }));
-    pic.show('lotus'); await wait(2100);
-    pic.show('family'); await wait(1300);
-    pic.show('family-gap'); await wait(1500);
-  })();
-  const [grief, south, scorn, vow] = STORY.luoshaPre1;
+  await act.turn('luosha', 1);
+  const [blame, taken, grief] = STORY.luoshaPre1.grief, [south, scorn, vow, doubt] = STORY.luoshaPre1.beg;
+  await say([blame]);
+  const pic = await vision(['lotus', 'family', 'family-gap'], () => (act.tall ? { x: innerWidth * 0.5, y: innerHeight * 0.2 } : innerHeight < 440 ? { x: innerWidth * 0.45, y: innerHeight * 0.68 } : { x: innerWidth * 0.5, y: innerHeight * 0.3 }));
+  await say([taken]);
+  act.strike('luosha', 'home');
+  pic.show('family');
+  const gap = wait(1700).then(() => pic.show('family-gap')); // 这一换要让人看见：点得再快也等它换完
   await say([grief]);
-  await recall;
+  await gap;
+  await wait(500);
   await pic.off();
   act.strike('wukong', 'cast');
   await say([south]);
@@ -55,8 +54,10 @@ export async function griefAtGate(act) {
   await act.walk('wukong', [[0.5, 0.88], [0.56, 0.8]], 900);
   act.strike('wukong', 'low');
   await say([vow]);
+  await act.turn('luosha', 1);
+  await say([doubt]);
   act.pose('wukong', 'idle');
-  await beat('draw', async () => { act.walk('wukong', HIM, 560, { back: true }); act.walk('luosha', HER, 560); await wait(560); await act.turn('luosha', 1); audio.sfx('heavy', { volume: 0.5 }); act.pose('luosha', 'windup'); const u = act.U('luosha'); await act.stage.tween(u, { ox: 0.5, z: 0.1 }, 260, 'out'); await act.stage.tween(u, { z: 0 }, 140, 'in2'); await wait(420); });
+  await beat('draw', async () => { act.walk('wukong', HIM, 560, { back: true }); act.walk('luosha', HER, 560); await wait(560); audio.sfx('heavy', { volume: 0.5 }); act.pose('luosha', 'windup'); const u = act.U('luosha'); await act.stage.tween(u, { ox: 0.5, z: 0.1 }, 260, 'out'); await act.stage.tween(u, { z: 0 }, 140, 'in2'); await wait(420); });
 }
 
 // 他手里那根棒：往下拄住是守，往上提起来是攻
@@ -68,7 +69,7 @@ export async function askApproach(act) {
     id: 'choice-approach',
     onSelect: (key) => act.pose('wukong', look[key]?.[0] ?? 'idle'),
     pull: { pic: img(uiArt('attack')), over: true, at: () => by(-0.2, 0.59) },
-    options: CHOICES.approach.options.map((o) => ({ ...o, notes: () => [mark(o.key === 'calm' ? 'shield' : 'weapon', { dir: 'up' })], pic: img(uiArt(look[o.key][1])), at: () => by(-0.62, look[o.key][2]) })),
+    options: CHOICES.approach.options.map((o) => ({ ...o, pic: img(uiArt(look[o.key][1])), side: act.tall && o.key === 'rush' ? 3 : 0, at: () => by(-0.62, look[o.key][2]) })),
   });
   await beat('ready', async () => {
     const u = act.U('wukong'), p = act.stage.pt('wukong', 'feet');
@@ -99,6 +100,9 @@ export async function flyAway(host) {
   return { close: () => root.remove() };
 }
 
+// 换到一处没去过的地方，幕顶亮两秒地名，样子与地图上的一样。at 是横屏时写在画面几成宽的地方，人站在正中就让开
+export function placeName(act, name, at = 0.5) { const el = h('div.place-name', { role: 'status', style: act.tall ? null : { left: `${at * 100}%` } }, name); act.root.append(el); setTimeout(() => el.remove(), 2200); }
+
 // ---------- 小须弥山 ----------
 export const openXumi = (host) => openAct(host, 'xumi', [
   { id: 'wukong', art: 'wukong', at: [[0.34, 0.87], [0.27, 0.82]], face: 1, pose: 'down', poses: ['down', 'hit', 'cast'], alpha: 0 },
@@ -115,8 +119,9 @@ export const tumbleDown = (act) => beat('land', async () => {
   await act.strike('wukong', 'idle');
   await wait(300);
 });
+export const greetLingji = () => say(STORY.lingji.slice(0, 1));
 
-// 灵吉左右各托一件。指着哪件就试给他看：定风丹是大风吹来人不动，避火锦是火扑到跟前分开
+// 灵吉左右各托一件，话留在他头顶，选定了才收。指着哪件就试给他看：定风丹是大风吹来人不动，避火锦是火扑到跟前分开
 export async function pickTreasure(act) {
   const chest = () => { const p = act.at('wukong', 0.55), m = act.stage.camera.matrix(); return { x: (p.x - m.tx) / m.z, y: (p.y - m.ty) / m.z }; };
   let turn = 0;
@@ -124,11 +129,14 @@ export async function pickTreasure(act) {
     dingfengdan() { act.fx.gale(-1); act.fx.drift('leaf', -1, 22); audio.sfx('fan1', { volume: 0.5 }); const c = chest(); act.fx.ward(c.x, c.y, ['#eafff2', '#8fe0b0', '#3d9c6e']); },
     async bihuojin(mine) { for (let i = 0; i < 3 && mine === turn; i += 1) { const c = chest(), from = c.x + 380; act.fx.bolt(from, c.y - 70 + i * 60, c.x + 74, c.y - 20 + i * 20, { el: '火', dur: 0.3, size: 20 }); await wait(290); if (mine !== turn) return; act.fx.ward(c.x, c.y); act.fx.fire(c.x + 80, c.y - 40 + i * 30); if (!i) audio.sfx('firefx', { volume: 0.5 }); } },
   };
-  return chooseHere({
+  say(STORY.lingji.slice(1), { stay: true });
+  const pick = await chooseHere({
     id: 'choice-treasure',
     onSelect: (key) => { turn += 1; act.pose('wukong', key ? 'cast' : 'idle'); if (key) show[key](turn); },
     options: CHOICES.treasure.options.map((o, i) => ({ ...o, pic: img(treasureArt(o.key)), at: () => act.at('lingji', act.tall ? 0.72 : 0.62, (i ? -1 : 1) * (act.tall ? 0.42 : 0.4)) })),
   });
+  hush();
+  return pick;
 }
 // 选中的挂到他腰间；另一件也归他，收进背囊，随时能换：袋上那圈循环箭头亮一下
 export async function wearTreasure(act, key) {
@@ -176,4 +184,5 @@ export async function againstWind(act, treasure) {
   blowing = false;
   await beat('close-in', async () => { act.pose('wukong', 'windup'); await act.stage.tween(u, { X: near, lean: 0 }, 200, 'out'); act.stage.env.wind = 0; const p = act.stage.pt('luosha', 'chest'); act.fx.smash(p.x + 30, p.y, { el: '金' }); audio.sfx('heavy'); await act.stage.tween(her, { ox: -0.4, rot: 0 }, 160, 'out'); await wait(420); });
   await blow;
+  await say(STORY.windDone[treasure]);
 }

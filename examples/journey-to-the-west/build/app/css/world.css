@@ -12,10 +12,10 @@
 .hero-badge .face { position: absolute; inset: 5px; }
 .hero-badge .lv { position: absolute; right: -5px; bottom: -4px; min-width: 25px; height: 25px; padding: 0 5px; display: grid; place-items: center; border-radius: 13px; font-size: 15px; font-weight: 800; line-height: 1; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a, 0 2px 5px rgba(10, 4, 2, 0.5); font-variant-numeric: tabular-nums; }
 .purse { display: flex; align-items: center; gap: 5px; }
-.hud .gain { display: block; position: absolute; left: 50%; top: -34px; translate: -50% 0; font-family: var(--serif); font-size: 26px; font-weight: 900; color: #ffe27a; text-shadow: 0 0 4px #3b1c06, 0 2px 0 #3b1c06; animation: gain-up 1.2s both; pointer-events: none; }
-.hud .purse .gain { left: 74%; top: 30px; }
 .hud .purse { position: relative; }
-@keyframes gain-up { 0% { opacity: 0; transform: translateY(18px) scale(0.5); } 18%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-16px); } }
+/* 得了什么：背囊上方一样一行，银两写在钱袋旁边 */
+.hud-icons > .gains { right: 0; bottom: calc(100% + 10px); }
+.hud .purse > .gains { left: calc(100% + 12px); top: 50%; translate: 0 -50%; }
 .purse img { width: 27px; height: 27px; filter: drop-shadow(0 2px 3px rgba(10, 4, 2, 0.6)); }
 .money { font-size: 20px; font-weight: 800; color: #ffe9b0; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; font-variant-numeric: tabular-nums; }
 
@@ -23,6 +23,11 @@
 .goals { left: calc(var(--edge) + 5px); top: calc(var(--edge) + 86px); display: grid; gap: 24px; }
 .goals .goal-disc { animation: goal-in 0.42s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .goal-disc.side { --g: 48px; margin-left: 6px; }
+/* 头像旁一行：去哪、为什么。深底向右淡出，不框起来 */
+.goal-line { position: absolute; left: calc(100% + 1px); top: 50%; translate: 0 -50%; padding: 4px 34px 5px 11px; white-space: nowrap; text-align: left; font-size: 18px; font-weight: 700; line-height: 1.35; color: #fff0cc; text-shadow: 0 0 3px #1a0d06, 0 1px 2px #1a0d06; background: linear-gradient(90deg, rgba(24, 13, 9, 0.8), rgba(24, 13, 9, 0.62) 62%, rgba(24, 13, 9, 0)); border-radius: 6px 0 0 6px; }
+.goal-disc.side .goal-line { left: calc(100% + 9px); font-size: 14px; font-weight: 600; color: #e9d7ae; }
+.goal-disc.flash .goal-line { animation: goal-flash 1.5s; }
+@keyframes goal-flash { 0%, 100% { filter: none; } 18%, 62% { filter: brightness(1.5) drop-shadow(0 0 7px rgba(255, 214, 120, 0.9)); } 40% { filter: brightness(1.1); } }
 .goal-disc.side .face { border-color: #86d3c6; box-shadow: 0 0 0 1px #0b3f3a, 0 2px 6px rgba(0, 0, 0, 0.5); }
 .beads { position: absolute; inset: -8px; pointer-events: none; }
 .beads i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #1f1109; box-shadow: 0 0 0 1px rgba(159, 224, 210, 0.75); transform: rotate(calc(var(--i) * 36deg)) translateY(calc(var(--g) / -2 - 5px)); }
@@ -32,8 +37,9 @@
 .minimap canvas { display: block; width: 100%; height: 100%; border-radius: 8px; cursor: pointer; box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 3.5px #c99d54, 0 0 0 4.5px #4a2a10, 0 6px 16px rgba(10, 4, 2, 0.5); }
 
 /* 右下几枚圆牌，与战斗里同一副样子 */
-.hud-icons { right: var(--edge); bottom: calc(var(--edge) + var(--safe-b)); display: flex; gap: 15px; }
-#app:has(#overlay > .mask:not(.clear)) .hud-icons { opacity: 0; visibility: hidden; }
+.hud-icons { right: var(--edge); bottom: calc(var(--edge) + 18px + var(--safe-b)); display: flex; gap: 15px; }
+.hud-name { position: absolute; left: 50%; top: calc(100% + 5px); translate: -50% 0; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 1.2; color: #fff0cc; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+#app:has(#overlay > .mask:not(.clear)) :is(.hud-icons, .goals) { opacity: 0; visibility: hidden; }
 .hud-icon { position: relative; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 50% 34%, #7a4433, #35190f 62%, #1c0d08); box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 3.5px #d9ac5e, 0 0 0 4.5px #4a2a10, 0 6px 14px rgba(10, 4, 2, 0.55), inset 0 2px 3px rgba(255, 226, 170, 0.4); transition: transform 0.14s, filter 0.14s; }
 .hud-icon img { width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(10, 4, 2, 0.7)); }
 .hud-icon:hover { transform: translateY(-3px); filter: brightness(1.18); }
@@ -41,17 +47,19 @@
 .hud-icon:not(.due) > .bead { display: none; }
 
 .place-name { position: absolute; left: 50%; top: 27%; translate: -50% 0; z-index: 6; padding-left: 0.36em; font-family: var(--kai); font-size: clamp(38px, 5vw, 60px); letter-spacing: 0.36em; white-space: nowrap; color: #fff3d0; text-shadow: 0 0 4px #1c0d06, 0 2px 14px rgba(28, 13, 6, 0.95), 0 0 34px rgba(28, 13, 6, 0.8); pointer-events: none; animation: place-in 2.2s both; }
+/* 地图上人多站在画面中段：地名抬到他们头上去，竖屏上头是目标两行，就落到脚下空地 */
+.world > .place-name { top: 8%; } @media (max-width: 700px) { .world > .place-name { top: 67%; } .world > .place-name.low { top: 27%; } }
 @keyframes place-in { 0% { opacity: 0; letter-spacing: 0.7em; } 20%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes goal-in { from { opacity: 0; transform: scale(0.4); } }
 
 /* 去处上摆着的两样：拿一样 */
 .mask.spot-pick { background: radial-gradient(circle at 50% 50%, rgba(15, 9, 5, 0.1), rgba(15, 9, 5, 0.42)); cursor: pointer; }
-.spot-items { position: absolute; display: flex; gap: 22px; translate: -50% -50%; }
+.spot-items { position: absolute; display: flex; gap: 58px; translate: -50% -50%; }
+#app:has(#overlay > .spot-pick) .goals .side { visibility: hidden; }
 .opt.spot-item { position: relative; display: block; width: 78px; height: 78px; padding: 0; border-radius: 50%; border: 0; background: #2a1712; box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 4px #e0b566, 0 0 0 5px #4a2a10, 0 10px 20px rgba(10, 4, 2, 0.6); animation: goal-in 0.26s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 .spot-item img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.spot-item em { position: absolute; right: -6px; bottom: -4px; min-width: 28px; height: 26px; padding: 0 6px; display: grid; place-items: center; border-radius: 13px; font-style: normal; font-size: 16px; font-weight: 800; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a; }
 .opt.spot-item.sel { transform: scale(1.18); box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 5px #ffe29a, 0 0 26px rgba(255, 206, 110, 0.75); }
-.spot-items:has(.sel) .spot-item:not(.sel) { filter: brightness(0.55); }
+.spot-items:has(.sel) .spot-item:not(.sel) > img { filter: brightness(0.6); }
 
 @media (max-width: 700px), (max-height: 440px) {
   .hud { --edge: 8px; --g: 54px; }
@@ -64,9 +72,13 @@
   .hud-hero { gap: 10px; }
   .goals { left: var(--edge); top: calc(var(--edge) + 66px); gap: 20px; }
   .goal-disc.side { --g: 44px; }
-  .hud-icons { gap: 13px; right: 12px; bottom: calc(12px + var(--safe-b)); }
+  .hud-icons { gap: 13px; right: 12px; bottom: calc(30px + var(--safe-b)); }
   .hud-icon { width: 48px; height: 48px; }
+  .hud-name { font-size: 13px; }
+  .goal-line { font-size: 15px; padding: 3px 22px 4px 8px; }
+  .goal-disc.side .goal-line { font-size: 13px; }
 }
+@media (max-height: 440px) { .hud-icons { bottom: calc(24px + var(--safe-b)); } .hud-name { top: calc(100% + 3px); } }
 
 /* ---------- 标题 ---------- */
 .title { background: #e9c79c; }
@@ -92,6 +104,7 @@
 .title-new b { font-family: var(--kai); font-size: 23px; letter-spacing: 0.18em; text-indent: 0.18em; display: block; white-space: nowrap; }
 .title-menu .knob { width: 54px; height: 54px; }
 .title-menu .knob img { width: 74%; height: 74%; }
+.title-menu .knob { position: relative; } .title-menu .knob > b { position: absolute; left: 50%; top: calc(100% + 5px); translate: -50% 0; font-family: var(--kai); font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06; }
 .title-menu button:focus-visible { outline: 3px solid #fff3b8; outline-offset: 6px; }
 .title.leaving .title-main { opacity: 0; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 16px; background: #17110c; color: #f3d994; font-family: var(--kai); font-size: 22px; letter-spacing: 0.4em; z-index: 95; }
@@ -154,9 +167,12 @@
 
 /* 谁探路：指着谁，谁就把那一手演一遍 */
 .guides { display: flex; gap: 34px; align-items: flex-end; }
-.guide { position: relative; width: 280px; display: grid; justify-items: center; gap: 14px; transition: transform 0.18s, filter 0.18s; filter: brightness(0.66) saturate(0.8); }
-.guide .who { height: min(430px, 56vh); max-width: 300px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)); }
-.guide:is(.sel, :hover, :focus-visible) { filter: none; transform: translateY(-6px); }
+.guides-ask { position: fixed; left: 50%; top: 7%; translate: -50% 0; font-family: var(--kai); font-size: 26px; font-weight: 800; letter-spacing: 0.08em; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.guide-text { display: grid; justify-items: center; gap: 3px; } .guide-text > b { font-family: var(--kai); font-size: 20px; font-weight: 800; line-height: 1.2; color: #fff3d8; } .guide-text > span { font-size: 15px; font-weight: 600; line-height: 1.35; white-space: nowrap; color: #e9d7ae; }
+.guide { position: relative; width: 280px; display: grid; justify-items: center; gap: 14px; transition: transform 0.18s; }
+.guide > :is(.who, .demo) { transition: filter 0.18s; } .guide:not(.sel, :hover, :focus-visible) > :is(.who, .demo) { filter: brightness(0.76) saturate(0.85); } /* 没挑中的只暗人与画，字照样读得清 */
+.guide .who { height: min(390px, 45vh); max-width: 300px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)); }
+.guide:is(.sel, :hover, :focus-visible) { transform: translateY(-6px); }
 .guide:focus-visible { outline: none; } .guide:focus-visible .demo { box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 4.5px #fff3b8, 0 0 26px rgba(255, 196, 90, 0.6); }
 .demo { display: grid; grid-template-columns: repeat(3, 74px); gap: 6px; padding: 9px; border-radius: 9px; background: rgba(20, 9, 5, 0.86); box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 3.5px #a37f45, 0 8px 20px rgba(0, 0, 0, 0.5); }
 .guide.sel .demo { box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 4.5px #ffe29a, 0 0 26px rgba(255, 196, 90, 0.5); }
@@ -164,7 +180,7 @@
 .shade { position: absolute; inset: 13%; border-radius: 50%; filter: brightness(0.8) contrast(1.15); mask: radial-gradient(closest-side, #000 62%, transparent); }
 .guide.sel .shade { animation: shade-on 1.5s 2 both; }
 .lid { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, rgba(255, 206, 104, 0.85), rgba(20, 9, 5, 0.95) 76%); display: grid; place-items: center; }
-.lid img { width: 76%; }
+.lid { font-style: normal; } .lid img { width: 76%; } .seen .lid > img { translate: 0 -10%; width: 66%; } .lid > b { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 15px; font-weight: 700; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
 .seen { transition: opacity 0.24s; } .seen.off { opacity: 0; } .seen .lid { animation: lid-peek 1.1s calc(0.35s + var(--i) * 0.4s) both; }
 @keyframes lid-peek { 0%, 100% { opacity: 0; } 25%, 72% { opacity: 1; } }
 .guide.sel .lid { animation: lid-off 1.7s 2 both; } .guide.sel .lid.next { animation-delay: 0.4s; }
@@ -191,6 +207,8 @@
 @keyframes pounce { 40% { scale: 1.7; } }
 .imp { width: 44px; height: 44px; border-color: #86d3c6; margin-right: 6px; }
 .fx-ready { margin-right: 8px; } .fx-ready .fx, .fx-ready .fx > img { height: 40px; } .fx-ready .fx > img { width: 40px; } .fx-ready .fx > .fx-over { width: 26px; height: 26px; left: 18px; top: 16px; }
+.hunt-stat { display: grid; justify-items: center; gap: 4px; } .hunt-count { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #f4e2ba; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.hunt-count.cry { color: #ffb48c; animation: fade-in 0.2s; } .cry + .hunt-count { display: none; }
 .sticks { display: flex; gap: 9px; }
 .stick { z-index: 4; width: 12px; height: 54px; border-radius: 3px 3px 5px 5px; background: linear-gradient(90deg, #8a5a2a, #e3b16a 38%, #a56d33 80%); box-shadow: 0 0 0 1.5px #2a1408, 0 4px 8px rgba(0, 0, 0, 0.5); position: relative; transition: opacity 0.3s, translate 0.3s; }
 .stick::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 13px; border-radius: 3px 3px 0 0; background: #b8382c; }
@@ -201,16 +219,18 @@
 .tile:not(:disabled):is(:hover, :focus-visible) { transform: translateY(-4px); filter: brightness(1.24); }
 .tile:focus-visible { outline: 3px solid #fff3b8; outline-offset: 2px; }
 /* 指着一块：砖掀起一条缝，底下可能是什么（一样，或两样各半）从缝里露出来 */
-.maybe { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 46%; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 6px; background: linear-gradient(rgba(16, 6, 3, 0.55), rgba(16, 6, 3, 0.94)); box-shadow: 0 0 0 1px rgba(255, 206, 110, 0.55); opacity: 0; translate: 0 8px; transition: opacity 0.14s, translate 0.14s; }
-.maybe img { width: auto; height: 78%; max-width: 44%; object-fit: contain; } .maybe img[src*="/items/"] { border-radius: 50%; }
-.maybe > .pit { width: 30px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, #050201 40%, #3b2115); box-shadow: 0 0 0 1.5px rgba(255, 226, 170, 0.6); }
-.maybe > .ico { width: 20px; height: 20px; color: #ffe2a0; stroke-width: 3.6; } .maybe > .gem { width: 20px; height: 20px; }
-.maybe > .pit.lit { background: radial-gradient(closest-side, #ffd98a 20%, #5a3216); }
-.maybe > .or { width: 2px; height: 56%; rotate: 16deg; border-radius: 2px; background: rgba(255, 226, 170, 0.7); }
-.tile > img { transition: translate 0.14s; }
-.tile:not(:disabled):is(.sel, :hover, :focus-visible) > .maybe { opacity: 1; translate: 0 0; } .tile:not(:disabled):is(.sel, :hover, :focus-visible) > img { translate: 0 -34%; }
-.tile.sel:not(:disabled) { transform: translateY(-4px); filter: brightness(1.12); box-shadow: 0 4px 0 #170b07, 0 0 0 3px #ffe29a, 0 7px 12px rgba(0, 0, 0, 0.5); }
-@media (hover: none) { .tile:not(:disabled):not(.sel):not(:focus-visible):hover > .maybe { opacity: 0; } .tile:not(:disabled):not(.sel):not(:focus-visible):hover > img { translate: none; } }
+/* 砖下沿那行字：底下可能是什么。只写在还没翻的砖上 */
+.brick-name { position: absolute; left: 4px; right: 4px; bottom: 7px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em; white-space: nowrap; color: #f0dcb4; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.tile > img { translate: 0 -10%; }
+.tile.open > img, .tile .shade { translate: none; }
+.hunt-grid:has(.tile:not(.open):enabled) .tile:disabled .brick-name { opacity: 0.6; }
+/* 从砖上冒的一句 */
+.hunt-pop { position: absolute; z-index: 6; translate: -50% -50%; font-size: 18px; font-weight: 800; line-height: 1.3; white-space: nowrap; color: #ffefc6; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 9px #1a0d06; pointer-events: none; animation: hunt-pop 1.4s both; }
+@keyframes hunt-pop { 0% { opacity: 0; transform: translateY(14px); } 12%, 82% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-30px); } }
+.ablaze .brick-name { opacity: 0 !important; }
+.hunt-lost { padding: 5px 20px 7px; border-radius: 10px; background: rgba(40, 10, 4, 0.72); position: absolute; left: 50%; top: 44%; translate: -50% 0; z-index: 7; font-size: 24px; font-weight: 800; white-space: nowrap; color: #ffe0c4; text-shadow: 0 0 4px #3a0a02, 0 0 9px #3a0a02, 0 0 16px #3a0a02; animation: fade-in 0.3s; }
+.tug { position: absolute; z-index: 2; width: 26px; height: 26px; display: grid; place-items: center; font-size: 17px; border-radius: 50%; color: #fff6d8; background: #2f7d77; box-shadow: 0 0 0 1.5px #d9f3e6, 0 2px 5px rgba(10, 4, 2, 0.6); pointer-events: none; }
+.tug[data-to="left"] { left: -15px; top: calc(50% - 13px); rotate: 180deg; } .tug[data-to="right"] { right: -15px; top: calc(50% - 13px); } .tug[data-to="up"] { top: -15px; left: calc(50% - 13px); rotate: -90deg; } .tug[data-to="down"] { bottom: -15px; left: calc(50% - 13px); rotate: 90deg; }
 .tile .shade { inset: 6%; animation: fade-in 0.8s; }
 .tile.marked > img { opacity: 0; }
 .tile.marked { box-shadow: 0 4px 0 #170b07, inset 0 0 22px 4px rgba(255, 70, 24, 0.75); }
@@ -233,7 +253,7 @@
 /* 探路的人在左，行囊在右：收好的在袋上，深处的还摊在袋外 */
 .hunt-who { position: absolute; left: max(2vw, calc(50% - 600px)); bottom: 4%; height: min(560px, 74vh); }
 .hunt-who img { height: 100%; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.6)); }
-.hunt-haul { position: absolute; right: max(3vw, calc(50% - 560px)); bottom: 7%; width: 230px; display: grid; justify-items: center; gap: 12px; }
+.hunt-haul { position: absolute; right: max(3vw, calc(50% - 560px)); bottom: 7%; width: 230px; display: grid; justify-items: center; gap: 12px; pointer-events: none; } /* 行囊只给看，矮屏上挨着砖也不挡点 */
 .sack-seat { display: grid; justify-items: center; }
 .hunt-sack { width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)); }
 .loot { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; min-height: 50px; }
@@ -254,11 +274,11 @@
 .way { --bw: max(100vw, 160vh); --ih: calc(var(--bw) / 1.6); --y0: calc((100vh - var(--ih)) * 0.45); position: absolute; top: 0; bottom: 0; width: 50%; background: #1a0f0b url(../assets/bg/hunt-ways.webp) var(--x0) var(--y0) / var(--bw) auto no-repeat; overflow: hidden; }
 .way::before { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--shade), rgba(14, 6, 3, 0.5) 58%, rgba(14, 6, 3, 0)); transition: opacity 0.25s; } /* 两半的暗在柱子上收住，不露一道直边 */
 .way.settle { --shade: 90deg; left: 0; --x0: calc(50vw - var(--bw) / 2); } .way.deep { --shade: 270deg; right: 0; --x0: calc(var(--bw) / -2); }
-.way:is(:hover, :focus-visible, .taken) { outline: none; } .way:is(:hover, :focus-visible, .taken)::before { opacity: 0; }
+.way:is(:hover, :focus-visible, .sel, .taken) { outline: none; } .way:is(:hover, :focus-visible, .sel, .taken)::before { opacity: 0; }
 .lamp { position: absolute; width: calc(var(--bw) * 0.3); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 .settle .lamp { left: calc(var(--x0) + var(--bw) * 0.23); top: calc(var(--y0) + var(--ih) * 0.32); background: radial-gradient(closest-side, rgba(255, 250, 225, 0.65), rgba(255, 246, 214, 0)); }
 .deep .lamp { left: calc(var(--x0) + var(--bw) * 0.777); top: calc(var(--y0) + var(--ih) * 0.6); background: radial-gradient(closest-side, rgba(255, 150, 50, 0.7), rgba(255, 90, 20, 0)); }
-.way:is(:hover, :focus-visible) .lamp { opacity: 1; }
+.way:is(:hover, :focus-visible, .sel) .lamp { opacity: 1; }
 .way.taken { animation: go-way 0.72s ease-in both; } .way.settle.taken { animation-duration: 1.5s; } .way.settle { transform-origin: 46% 36%; } .way.deep { transform-origin: 55% 62%; }
 @keyframes go-way { 40% { filter: brightness(1.2); } 100% { filter: brightness(1.7); scale: 1.12; } }
 .way-mark { position: absolute; display: flex; align-items: center; gap: 12px; translate: -50% -50%; }
@@ -274,64 +294,51 @@
 /* 收场：行囊敞着，这一趟的东西一样样摆开；残简化成金珠，进探路人的身上 */
 .tally { display: grid; justify-items: center; gap: 26px; cursor: pointer; animation: fade-in 0.3s; }
 .tally .hunt-sack { animation: goal-in 0.34s; }
-.tally-loot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 22px; max-width: min(760px, 90vw); }
+.tally-loot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 36px 26px; max-width: min(760px, 90vw); }
 .tally-loot > span { position: relative; width: 104px; height: 104px; border-radius: 50%; box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 4.5px #e0b566, 0 9px 20px rgba(10, 4, 2, 0.6); animation: goal-in 0.32s calc(var(--i) * 0.12s) backwards; }
 .tally-loot img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.tally-loot b, .tally-grow b { position: absolute; right: -6px; bottom: -4px; min-width: 32px; height: 32px; padding: 0 7px; display: grid; place-items: center; border-radius: 16px; font-size: 19px; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a; }
-.tally-grow { display: flex; align-items: center; gap: 18px; }
+.tally-loot em, .tally-got em { font-style: normal; font-size: 16px; font-weight: 700; line-height: 1.3; white-space: nowrap; color: #ffe9b8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.tally-loot em { position: absolute; left: 50%; top: calc(100% + 10px); translate: -50% 0; } .tally-loot { padding-bottom: 26px; }
+.tally-grow b { position: absolute; right: -6px; bottom: -4px; min-width: 32px; height: 32px; padding: 0 7px; display: grid; place-items: center; border-radius: 16px; font-size: 19px; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a; }
+.tally-grow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 18px; max-width: 94vw; } .tally-grow > .tally-got { flex: 1 0 100%; display: flex; justify-content: center; gap: 22px; }
 .tally-grow > span:first-child { position: relative; } .tally-grow > span:first-child img { width: 74px; height: 74px; object-fit: contain; }
 .tally-grow > .ico { width: 30px; height: 30px; color: #ffe2a0; stroke-width: 3.4; }
 .tally-grow > .face { width: 84px; height: 84px; border-width: 3px; }
 .tally-grow .bead-row { gap: 9px; } .tally-grow .gem { width: 24px; height: 24px; }
-.way > b { position: absolute; left: 0; right: 0; bottom: 9%; font-family: var(--kai); font-size: clamp(26px, 3.2vw, 42px); letter-spacing: 0.2em; text-indent: 0.2em; color: #fff3d0; text-shadow: 0 0 4px #1c0d06, 0 2px 12px #1c0d06, 0 0 26px #1c0d06; }
+.way > b { position: absolute; left: 0; right: 0; bottom: 100px; font-family: var(--kai); font-size: 30px; letter-spacing: 0.16em; text-indent: 0.16em; color: #fff3d0; text-shadow: 0 0 4px #1c0d06, 0 2px 12px #1c0d06, 0 0 26px #1c0d06; }
+.way-note { position: absolute; left: 12px; right: 12px; top: calc(100% - 92px); display: grid; justify-items: center; gap: 2px; font-size: 16px; font-weight: 600; line-height: 1.4; color: #f0dfba; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 9px #1a0d06; }
 
 @media (max-aspect-ratio: 1 / 1) {
   .guides { flex-direction: column; gap: 14px; align-items: stretch; width: min(360px, 92vw); }
-  .guide { width: auto; grid-template-columns: 108px 1fr; align-items: center; gap: 12px; }
-  .guide .who { height: min(196px, 25dvh); max-width: 124px; }
-  .demo { justify-self: end; grid-template-columns: repeat(3, 62px); } .demo .brick { height: 62px; }
+  .guides-ask { font-size: 20px; top: 3.5%; }
+  .guide { width: auto; grid-template-columns: 124px 1fr; align-items: center; gap: 6px 12px; }
+  .guide .who { grid-row: 1 / 3; height: min(196px, 25dvh); max-width: 124px; } .demo { align-self: end; } .guide-text { align-self: start; justify-self: center; gap: 1px; } .guide-text > b { font-size: 17px; } .guide-text > span { font-size: 14px; }
+  .demo { justify-self: end; grid-template-columns: repeat(3, min(62px, 15.6vw)); } .demo .brick { height: min(62px, 15.6vw); }
   .hunt-board { --t: min(108px, 28vw); margin-top: -13dvh; }
-  .hunt-top { min-height: 52px; } .flame { width: 40px; height: 40px; } .threat { gap: 5px; } .stick { height: 44px; }
+  .hunt-top { min-height: 68px; } .hunt-count { font-size: 13px; } .brick-name { font-size: 13px; bottom: 4px; } .lid > b { font-size: 13px; } .hunt-pop { font-size: 16px; } .hunt-lost { font-size: 20px; } .flame { width: 40px; height: 40px; } .threat { gap: 5px; } .stick { height: 44px; }
   .hunt-who { left: 0; height: 27dvh; bottom: 1%; }
   .hunt-haul { right: 14px; bottom: 3%; width: 190px; } .hunt-sack { width: 112px; height: 112px; }
   .way { --hw: max(100vw, 40vh); --bw: calc(var(--hw) * 2); --y0: calc((50vh - var(--ih)) * 0.52); width: 100%; height: 50%; }
   .way.settle { --shade: 180deg; top: 0; bottom: auto; --x0: calc((100vw - var(--hw)) / 2); } .way.deep { top: auto; bottom: 0; --x0: calc((100vw - var(--hw)) / 2 - var(--hw)); }
-  .way-mark .full { width: 100px; height: 100px; } .way > b { font-size: 28px; bottom: 6%; } .kept { width: 62px; height: 62px; }
-  .waker { width: 42px; height: 42px; margin-left: 0; } .tally-loot > span { width: 84px; height: 84px; } .tally-grow { gap: 12px; } .tally-grow > .face { width: 68px; height: 68px; }
+  .deep .way-mark { top: calc(var(--y0) + var(--ih) * 0.6); }
+  .way-mark .full { width: 100px; height: 100px; } .way > b { font-size: 24px; bottom: 84px; } .way-note { font-size: 14px; top: calc(100% - 78px); } .kept { width: 62px; height: 62px; }
+  .waker { width: 42px; height: 42px; margin-left: 0; } .tally-loot > span { width: 84px; height: 84px; } .tally-grow { gap: 10px; } .tally-grow .bead-row { gap: 6px; } .tally-grow .gem { width: 20px; height: 20px; } .tally-grow > .face { width: 68px; height: 68px; }
 }
+@media (max-aspect-ratio: 1 / 1) and (max-height: 720px) { .way-mark { translate: -50% calc(-50% - 46px); } .hunt-haul { bottom: 1%; gap: 4px; } .hunt-sack { width: 84px; height: 84px; } .loot { min-height: 0; } .loot span { width: 36px; height: 36px; } } /* 短手机：东西抬高，不与底下的名字叠 */
+@media (max-width: 380px) { .tally-grow { gap: 10px 6px; } .tally-grow > span:first-child img { width: 58px; height: 58px; } .tally-grow > .ico { width: 20px; height: 20px; } .tally-grow > .face { width: 58px; height: 58px; } }
 @media (max-height: 440px) {
-  .guides { gap: 26px; } .guide { width: 220px; gap: 6px; } .guide .who { height: 54vh; } .demo { grid-template-columns: repeat(3, 58px); padding: 6px; } .demo .brick { height: 58px; }
-  .hunt-board { --t: min(96px, calc((100dvh - 96px) / 3)); gap: 6px; } .hunt-top { min-height: 44px; } .hunt-grid { gap: 6px; padding: 8px; }
+  .guides { gap: 26px; } .guide { width: 220px; gap: 6px; } .guide .who { height: 42vh; } .guide-text { gap: 0; } .guide-text > b { font-size: 16px; } .guide-text > span { font-size: 13px; } .guides-ask { font-size: 18px; top: 2%; } .demo { grid-template-columns: repeat(3, 58px); padding: 6px; } .demo .brick { height: 58px; }
+  .hunt-board { --t: min(90px, calc((100dvh - 118px) / 3)); gap: 5px; } .hunt-top { min-height: 58px; } .hunt-stat { gap: 2px; } .hunt-count { font-size: 13px; }
+  .brick-name { font-size: 12px; letter-spacing: 0; bottom: 3px; } .tile > img { width: 46%; } .lid > b { font-size: 12px; bottom: 2px; } .hunt-pop { font-size: 15px; } .hunt-lost { font-size: 20px; }
+  .hunt-pops { position: absolute; right: 14px; top: 26%; display: grid; justify-items: end; gap: 4px; } .hunt-pops > .hunt-pop { position: static; translate: none; } .hunt-grid { gap: 6px; padding: 8px; }
   .flame { width: 34px; height: 34px; } .threat { gap: 4px; } .stick { height: 36px; width: 10px; } .imp { width: 34px; height: 34px; }
   .hunt-haul { width: 180px; bottom: 5%; gap: 4px; } .hunt-sack { width: 96px; height: 96px; } .loot { min-height: 40px; } .loot span { width: 40px; height: 40px; }
   .waker { width: 36px; height: 36px; } .tally .hunt-sack { height: 82px; } .kept { width: 54px; height: 54px; } .tally { gap: 18px; } .tally-loot > span { width: 80px; height: 80px; } .tally-grow > .face { width: 62px; height: 62px; } .tally-grow > span:first-child img { width: 58px; height: 58px; }
-  .way-mark .full { width: 86px; height: 86px; } .way-mark .extra { width: 46px; height: 46px; } .way > b { bottom: 5%; font-size: 24px; }
+  .deep .way-mark { top: calc(var(--y0) + var(--ih) * 0.58); }
+  .way-mark .full { width: 86px; height: 86px; } .way-mark .extra { width: 46px; height: 46px; } .way > b { bottom: 64px; font-size: 21px; } .way-note { font-size: 13px; top: calc(100% - 60px); }
 }
 
-/* ---------- 结局 ---------- */
-.ending { background: #120b06; }
-.ending-bg { position: absolute; inset: -2%; background: center / cover no-repeat; transition: opacity 2.2s ease-in-out; }
-.ending-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ending-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ending-haze { position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 45%, rgba(150, 140, 128, 0.62), rgba(96, 88, 80, 0.5) 70%); transition: opacity 2.4s ease-in-out; pointer-events: none; }
-.ending-end { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 20px; padding: 16px; background: rgba(14, 8, 4, 0.34); animation: fade-in 1.2s; cursor: default; }
-/* 两本册子：一本金栏朱印，一本草纸麻线，都是画的。天上那本三行竖写，庄上那本一笔笔画出来 */
-.ledgers { --bh: min(74vh, 620px); display: flex; justify-content: center; gap: clamp(8px, 2.6vw, 34px); filter: drop-shadow(0 18px 26px rgba(10, 4, 2, 0.5)); }
-.ledger { position: relative; height: var(--bh); aspect-ratio: 512 / 640; background: url(../assets/story/ledger-paper.webp) 0 0 / 200% 100% no-repeat; }
-.ledger.village { background-position: 100% 0; }
-.ledger.heaven { display: flex; flex-direction: row-reverse; justify-content: center; gap: 5%; padding: calc(var(--bh) * 0.17) 0 0; }
-.ledger p { margin: 0; writing-mode: vertical-rl; font-family: var(--kai); font-size: calc(var(--bh) * 0.054); line-height: 1.2; letter-spacing: 0.12em; color: #3a2014; white-space: nowrap; }
-.ledger.village { --ink: calc(var(--bh) * 0.29); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 calc(var(--bh) * 0.02); padding: calc(var(--bh) * 0.02) calc(var(--bh) * 0.04) calc(var(--bh) * 0.02) calc(var(--bh) * 0.12); }
-.ledger.village[data-n="1"] { --ink: calc(var(--bh) * 0.52); }
-.ledger.village[data-n="2"] { --ink: calc(var(--bh) * 0.42); }
-.ledger.village:is([data-n="3"], [data-n="4"]) { --ink: calc(var(--bh) * 0.32); gap: calc(var(--bh) * 0.04) 0; }
-.sketch { flex: none; width: var(--ink); height: var(--ink); margin: 0; display: grid; justify-items: center; }
-.sketch > i { grid-area: 1 / 1; width: 100%; height: 100%; background: url(../assets/story/ledger-ink.webp) 0 0 / 500% 300% no-repeat; animation: ink-draw 0.6s calc(0.9s + var(--i) * 0.7s) both linear; }
-.sketch:has(figcaption) > i { width: 88%; height: 88%; }
-.sketch figcaption { grid-area: 1 / 1; align-self: end; font-family: var(--kai); font-size: max(14px, calc(var(--bh) * 0.034)); line-height: 1; color: #3a2014; white-space: nowrap; animation: fade-in 0.5s calc(1.5s + var(--i) * 0.7s) both; }
-@keyframes ink-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.ending-end .row { display: flex; gap: 14px; align-items: center; justify-content: center; }
-
+/* ---------- 试扇 ---------- */
 .trial { cursor: pointer; }
 .trial-stage, .trial-still { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.42s; }
 .trial-still .glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 24% 78%, rgba(255, 170, 70, 0.7), rgba(255, 90, 20, 0.35) 45%, rgba(255, 90, 20, 0) 80%); opacity: 0; transition: opacity 0.4s; }
@@ -342,36 +349,8 @@
 .trial[data-beat="swing"] .raise, .trial:not([data-beat="swing"]) .sweep { visibility: hidden; }
 .trial[data-beat="surge"] .raise { left: 52%; }
 
-/* 连扇四十九扇：火与人都在 .ending-stage 画布里；.fire-root 只记着七处火根的位置与熄没熄 */
-.fire-roots { position: absolute; inset: 0; pointer-events: none; }
-.fire-root { position: absolute; width: 0; height: 0; }
-.ending.fanning { touch-action: none; }
-.fan-count { position: absolute; left: 50%; top: 7%; translate: -50% 0; padding-left: 0.12em; font-family: var(--kai); font-size: clamp(46px, 7.4vw, 92px); letter-spacing: 0.12em; color: #fff6e0; text-shadow: 0 0 26px rgba(20, 8, 4, 0.9), 0 3px 0 rgba(40, 16, 8, 0.7); pointer-events: none; white-space: nowrap; }
-/* 画布不可用时才有图：举扇、横扫两张立绘轮着换 */
-.fan-hand { position: absolute; inset: auto 0 6% 0; height: 74%; pointer-events: none; }
-.fan-hand img { position: absolute; bottom: 0; left: 46%; height: 100%; }
-.ending.painted .fan-hand img { display: none; }
-.fan-hand img.sweep { height: 66%; left: 18%; }
-.fan-hand[data-pose="raise"] .sweep, .fan-hand[data-pose="sweep"] .raise { visibility: hidden; }
-/* 指点挨着扇数，头几扇就在眼前；按住了便收起 */
 @media (max-aspect-ratio: 1/1) {
-  .fan-hand { height: 48%; bottom: 20%; }
-  .fan-hand img { left: 38%; }
-  .fan-hand img.sweep { left: -7%; }
   .trial-still img { bottom: 20%; left: 38%; height: 46%; }
   .trial-still .sweep { height: 30%; left: -7%; }
   .trial[data-beat="surge"] .raise { left: 44%; }
-}
-@media (max-width: 700px) {
-  .ending-end { padding: 8px 10px; gap: 10px; }
-  .ledgers { --bh: min(43vh, 112vw); flex-direction: column; align-items: center; gap: 6px; }
-}
-/* 竖屏只看得见还扇图的一段：先对准罗刹女与扇子，末句移到走远的师徒 */
-@media (max-aspect-ratio: 1 / 1) {
-  .ending-bg[data-layer="farewell"] { background-position: 88% center; } /* 两张脸与那把扇子都在框里 */
-  .ending-bg[data-layer="west"] { background-position: 17% center; } /* 送行的土地与走远的四人 */
-}
-@media (max-height: 420px) {
-  .ending-end { padding: 6px 12px; gap: 8px; }
-  .ledgers { --bh: 80vh; }
 }
