@@ -3,11 +3,9 @@
 import { h, clear } from '../core/dom.js';
 import { uiArt, itemArt, faceStyle, placeArt } from '../data/art.js';
 import { MAP_SIZE } from '../data/maps.js';
-import { settings, saveSettings } from '../core/store.js';
 import { goalDisc, peekable, hand } from '../ui/kit.js';
 
 const ICONS = { hero: '角色', pet: '召唤兽', bag: '背囊', settings: '设置' };
-const NAMED = ['hero', 'bag', 'settings']; // 头一段路上刚到一处、还没迈步时底下写着名字，各点过两次就再也不写
 const place = (scene) => ({ backgroundImage: `url(${placeArt(scene)})`, backgroundSize: 'cover' });
 const FAN = itemArt('truefan'), FIRE = uiArt('element-fire'), FIGHT = uiArt('attack');
 
@@ -36,15 +34,9 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
   });
 
   const icons = h('div.hud-icons', { data: { ui: 'icons' } }), els = {};
-  let naming = false;
-  const uses = (key) => Number(settings.seen[`icon-${key}`] ?? 0);
-  const nameIcons = () => { for (const key of NAMED) els[key].classList.toggle('named', naming && uses(key) < 2); };
   const NOTE = { hero: '加点、修炼、兵甲、阵型', pet: '加点与上阵', bag: '东西与法宝', settings: '声音、快慢、存档' };
   for (const [key, label] of Object.entries(ICONS)) {
-    const b = h('button.hud-icon', { type: 'button', data: { icon: key }, 'aria-label': label, onclick: () => {
-      if (NAMED.includes(key)) { settings.seen[`icon-${key}`] = uses(key) + 1; saveSettings(); nameIcons(); }
-      onIcon(key);
-    } }, h('img', { src: uiArt(key), alt: '' }), NAMED.includes(key) && h('b', {}, label), h('i.bead'));
+    const b = h('button.hud-icon', { type: 'button', data: { icon: key }, 'aria-label': label, onclick: () => onIcon(key) }, h('img', { src: uiArt(key), alt: '' }), h('i.bead'));
     peekable(b, `icon-${key}`, () => ({ pic: uiArt(key), name: label, say: NOTE[key] }));
     els[key] = b;
     icons.append(b);
@@ -94,7 +86,6 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
     // 有点数可分：图标上一粒金珠
     beads(on) { for (const [key, n] of Object.entries(on)) els[key].classList.toggle('due', n > 0); },
     pets(any) { els.pet.classList.toggle('hidden', !any); },
-    names(on) { if (on !== naming) { naming = on; nameIcons(); } },
     // 头一回到这张图：地名在中间亮两秒
     place(name) { const el = h('div.place-name', { role: 'status' }, name); root.append(el); setTimeout(() => el.remove(), 2200); },
     at: (key) => (key === 'bag' || key === 'hero' ? els[key] : key === 'purse' ? purse : discs[key]?.el),

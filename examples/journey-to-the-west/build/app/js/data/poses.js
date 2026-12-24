@@ -6,7 +6,7 @@
 
 // 原图朝向。悟空的原图朝左，其余朝右：站在画面右侧、要面向左边敌人的队伍里，
 // 只有悟空不需要镜像。
-export const FACING = { wukong: 'left', bajie: 'right', sha: 'right', luosha: 'right', niumowang: 'right', whitebull: 'right', mob_fire1: 'right', huobao: 'right', mob_fire2: 'right', yaojiang: 'right', yumian: 'right', tudi: 'right' };
+export const FACING = { wukong: 'left', bajie: 'right', sha: 'right', luosha: 'right', niumowang: 'right', whitebull: 'right', mob_fire1: 'right', huobao: 'right', mob_fire2: 'right', yaojiang: 'right', yumian: 'right', tudi: 'right', patrol: 'left' };
 
 export const POSES = {
   wukong: {
@@ -19,6 +19,9 @@ export const POSES = {
     fanup: { src: 'assets/units/wukong_fanup.webp', w: 933, h: 997, footX: 374, footY: 975, bodyH: 1065, gripX: 535, gripY: 8, gripTilt: -28.8 },
     fanout: { src: 'assets/units/wukong_fanout.webp', w: 1162, h: 894, footX: 652, footY: 874, bodyH: 1065, gripX: 200, gripY: 250, gripTilt: 80 },
     cheer: { src: 'assets/units/wukong_cheer.webp', w: 651, h: 946, footX: 365, footY: 933, bodyH: 820 },
+    low: { src: 'assets/units/wukong_low.webp', w: 600, h: 900, footX: 280, footY: 856, bodyH: 820 },
+    reach: { src: 'assets/units/wukong_reach.webp', w: 537, h: 621, footX: 251, footY: 607, bodyH: 820 }, // 弯腰伸手扶人
+    away: { src: 'assets/units/wukong_away.webp', w: 269, h: 791, footX: 144, footY: 780, bodyH: 820 }, // 背影，头扭向右
   },
   bajie: {
     cheer: { src: 'assets/units/bajie_cheer.webp', w: 609, h: 920, footX: 308, footY: 906, bodyH: 802 },
@@ -28,6 +31,7 @@ export const POSES = {
     hit: { src: 'assets/units/bajie_hit.webp', w: 592, h: 881, footX: 260, footY: 866, bodyH: 802 },
     down: { src: 'assets/units/bajie_down.webp', w: 734, h: 430, footX: 405, footY: 420, bodyH: 802 },
     cast: { src: 'assets/units/bajie_cast.webp', w: 626, h: 918, footX: 285, footY: 902, bodyH: 802 },
+    reach: { src: 'assets/units/bajie_reach.webp', w: 581, h: 711, footX: 366, footY: 702, bodyH: 802 }, // 伸手要扇，身上没有钉耙：只给假的那个用
   },
   sha: {
     cheer: { src: 'assets/units/sha_cheer.webp', w: 562, h: 1049, footX: 290, footY: 1033, bodyH: 827 },
@@ -47,6 +51,10 @@ export const POSES = {
     cast: { src: 'assets/units/luosha_cast.webp', w: 738, h: 1085, footX: 270, footY: 1069, bodyH: 882 },
     fanup: { src: 'assets/units/luosha_fanup.webp', w: 719, h: 875, footX: 266, footY: 862, bodyH: 882, gripX: 519, gripY: 126, gripTilt: 17.5 },
     weary: { src: 'assets/units/luosha_weary.webp', w: 538, h: 718, footX: 235, footY: 706, bodyH: 882 }, // 扇子已画在图里，不再接扇叶
+    home: { src: 'assets/units/luosha_home.webp', w: 600, h: 900, footX: 300, footY: 876, bodyH: 872 }, // 收了双剑，两手空着
+    give: { src: 'assets/units/luosha_give.webp', w: 600, h: 900, footX: 300, footY: 880, bodyH: 872 }, // 两手空着的那身，扇子捧在手里
+    bow: { src: 'assets/units/luosha_bow.webp', w: 784, h: 562, footX: 349, footY: 548, bodyH: 882 },
+    plead: { src: 'assets/units/luosha_plead.webp', w: 667, h: 888, footX: 330, footY: 872, bodyH: 882 }, // 左手往下按住铁棍，右手朝前拦着
   },
   niumowang: {
     idle: { src: 'assets/units/niumowang.webp', w: 600, h: 900, footX: 300, footY: 880, bodyH: 845 },
@@ -55,6 +63,7 @@ export const POSES = {
     hit: { src: 'assets/units/niumowang_hit.webp', w: 602, h: 764, footX: 231, footY: 752, bodyH: 845 },
     down: { src: 'assets/units/niumowang_down.webp', w: 771, h: 433, footX: 395, footY: 422, bodyH: 845 },
     cast: { src: 'assets/units/niumowang_cast.webp', w: 676, h: 912, footX: 341, footY: 899, bodyH: 845 },
+    ride: { src: 'assets/units/niumowang_ride.webp', w: 1062, h: 792, footX: 516, footY: 776, bodyH: 650 },
   },
   whitebull: {
     idle: { src: 'assets/units/whitebull.webp', w: 600, h: 900, footX: 320, footY: 838, bodyH: 833 },
@@ -84,31 +93,27 @@ export const POSES = {
     idle: { src: 'assets/units/yaojiang.webp', w: 600, h: 900, footX: 320, footY: 862, bodyH: 841 },
     strike: { src: 'assets/units/yaojiang_strike.webp', w: 894, h: 561, footX: 315, footY: 548, bodyH: 841 },
     hit: { src: 'assets/units/yaojiang_hit.webp', w: 592, h: 836, footX: 212, footY: 824, bodyH: 841 },
+    down: { src: 'assets/units/yaojiang_down.webp', w: 754, h: 409, footX: 302, footY: 337, bodyH: 841 },
   },
   yumian: {
     idle: { src: 'assets/units/yumian.webp', w: 600, h: 900, footX: 345, footY: 868, bodyH: 827 },
     strike: { src: 'assets/units/yumian_strike.webp', w: 926, h: 534, footX: 411, footY: 518, bodyH: 827 },
     hit: { src: 'assets/units/yumian_hit.webp', w: 618, h: 768, footX: 344, footY: 751, bodyH: 827 },
   },
-  // 土地不上阵：伏地与垂首两张给对话用，按待机图的比例摆
+  // 土地不上阵：伏地与垂首两张给剧情用，按待机图的比例摆
   tudi: {
     idle: { src: 'assets/units/tudi.webp', w: 600, h: 900, footX: 330, footY: 862, bodyH: 821 },
     bow: { src: 'assets/units/tudi_bow.webp', w: 832, h: 498, footX: 392, footY: 460, bodyH: 821 },
     low: { src: 'assets/units/tudi_low.webp', w: 600, h: 900, footX: 342, footY: 850, bodyH: 821 },
   },
-};
-
-// 对白里换用的姿势：说的话与身段对得上。战斗不用，不随上阵的姿势一起载。没列出来的照待机图站着
-export const TALK_POSES = {
-  wukong: { low: { src: 'assets/units/wukong_low.webp', w: 600, h: 900 } },
-  bajie: { hit: POSES.bajie.hit },
-  luosha: {
-    home: { src: 'assets/units/luosha_home.webp', w: 600, h: 900 }, give: { src: 'assets/units/luosha_give.webp', w: 600, h: 900 },
-    down: POSES.luosha.down, hit: POSES.luosha.hit,
+  nezha: {
+    idle: { src: 'assets/units/nezha.webp', w: 600, h: 900, footX: 240, footY: 880, bodyH: 805 },
+    book: { src: 'assets/units/nezha_book.webp', w: 581, h: 927, footX: 290, footY: 921, bodyH: 892 }, // 摊着一本册子
   },
-  luosha_home: { give: { src: 'assets/units/luosha_give.webp', w: 600, h: 900 } },
-  niumowang: { down: POSES.niumowang.down },
-  tudi: { bow: POSES.tudi.bow, low: POSES.tudi.low },
+  // 碧波潭的两张横图，不是 600×900 的立绘，按 stand 这一格摆
+  patrol: { stand: { src: 'assets/units/patrol.webp', w: 1000, h: 619, footX: 260, footY: 545, bodyH: 500 } },
+  pixie: { down: { src: 'assets/units/pixie_down.webp', w: 868, h: 291, footX: 428, footY: 255, bodyH: 833 } }, // 只有倒下这一姿另画，待机还是原图
+  pixie_ride: { stand: { src: 'assets/units/pixie_ride.webp', w: 1000, h: 618, footX: 500, footY: 532, bodyH: 500 } },
 };
 
 // 芭蕉扇：扇叶单独一层，柄朝下、面向右，gripX/gripY 是柄与手相接处。人物举扇的姿势（fanup、fanout）

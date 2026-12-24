@@ -64,6 +64,8 @@ const GLYPH = {
   mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5', note: 'M9 17.5V5.5l10-2v12M9 17.5a2.6 2.6 0 1 1-1.2-2.2M19 15.5a2.6 2.6 0 1 1-1.2-2.2',
   home: 'M3.5 11.5L12 4l8.5 7.5M6 9.8V20h12V9.8M10 20v-5.5h4V20', crack: 'M13.5 2.5l-3.6 6.2 3.8 3-3.6 4.6 2.2 5.2M13.7 11.7l4.3 1.4M10.1 16.3L6.4 15',
   shake: 'M8 5h8v14H8zM4.5 8.5l-2 3.5 2 3.5M19.5 8.5l2 3.5-2 3.5', save: 'M6.5 3.5h11V20L12 15.8 6.5 20zM9.5 8h5', keys: 'M9 3.5h6v6H9zM2.5 13h6v6h-6zM9 13h6v6H9zM15.5 13h6v6h-6z',
+  arrows: 'M10.5 12H3.5M7 8.5L3.5 12 7 15.5M13.5 12h7M17 8.5l3.5 3.5-3.5 3.5',
+  ask: 'M8 8.6a4.2 4.2 0 1 1 6 3.8c-1.4.8-2 1.5-2 3.2M12 19.4v.2',
   flag: 'M6 21V3.5M6 4.5h11l-2.8 3.6L17 11.7H6', enter: 'M19 5v7H6M10 8l-4 4 4 4',
 };
 export const glyph = (name) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); s.setAttribute('class', 'ico'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', GLYPH[name]); s.append(p); return s; };
@@ -76,7 +78,7 @@ const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`);
 export { fmt };
 
 // 新出现的可点层（战斗指令台、结算卡、章节卡）：刚出现的一小会儿不认点击与回车；
-// 指针点击还要求「按下」发生在可点之后——连点上一段对白的那一下，落不到新出现的按钮上。
+// 指针点击还要求「按下」发生在可点之后——连点上一句话的那一下，落不到新出现的按钮上。
 export function armGuard(el, delay) {
   const at = performance.now() + delay;
   let downOk = false;

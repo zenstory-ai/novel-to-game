@@ -51,7 +51,7 @@ export const SCENES = {
     spawn: [258, 1375],
     npcs: {
       luosha: { art: 'luosha', name: '罗刹女', title: '铁扇仙', at: [1765, 469], h: 140 },
-      fakeBajie: { art: 'bajie', name: '猪八戒', title: '从山下赶来', at: [1535, 850], h: 126 },
+      fakeBajie: { art: 'bajie', name: '猪八戒', title: '从山下赶来', at: [1535, 850], h: 126, meet: 330 },
     },
     portals: { village: { to: 'village', at: [94, 1344], label: '火焰山庄' } },
     arrivals: { village: [258, 1375], cave: [1718, 600] },
@@ -102,6 +102,7 @@ export const WALK_ART = {
   wukong: { ax: 0.516, ay: 0.875, top: 0.077 },
   tang: { ax: 0.465, ay: 0.882, top: 0.081, left: true },
   bajie: { ax: 0.613, ay: 0.891, top: 0.206 },
+  bajie_reach: { ax: 0.63, ay: 0.987, top: -0.141 },
   sha: { ax: 0.56, ay: 0.895, top: 0.098 },
   tudi: { ax: 0.545, ay: 0.892, top: 0.124 },
   luosha: { ax: 0.486, ay: 0.873, top: 0.038 },
@@ -137,7 +138,7 @@ export const BARKS_AFTER = {
 };
 export const TUDI_PARDONED = '旧日守炉道人';
 
-// 支路上的八处去处：四处二选一补给，东西就摆在地上；两处只看，看到什么由画面演；供簿与残砖有话说
+// 支路上的八处去处：四处二选一补给，东西就摆在地上；两处只看，看到什么由画面演；供簿摊开来看，残砖让人把脚踩上去
 export const LANDMARKS = {
   village_well: {
     scene: 'village',
@@ -147,16 +148,12 @@ export const LANDMARKS = {
     ],
   },
   village_fields: {
-    scene: 'village', title: '求扇供簿', decide: true,
-    intro: '田头石案上一本供簿，十年一页：四猪四羊、花红表里。末一页的羊只画了三只。',
-    revisit: '末页的羊仍是三只。',
+    scene: 'village', decide: true, // 摊开的簿子与画上去的那只羊见 game/field.js
     options: [
-      { key: 'sheep', label: '添一只羊', note: '六十两银子', cost: 60, reward: {}, result: '悟空画上一只羊，把银子压在簿下。' },
-      { key: 'close', label: '合上簿子', reward: {}, result: '风把末一页又翻了回来。' },
+      { key: 'sheep', label: '添一只羊', cost: 60, reward: {} },
+      { key: 'close', label: '合上簿子', reward: {} },
     ],
-    sheep: '末页四只羊，齐了。',
     burntName: '焦角供簿',
-    burnt: '供簿焦了一角。末页新添一行：东头两户，烧了棚。',
   },
   cuiyun_grove: {
     scene: 'cuiyun', show: 'gust',
@@ -170,10 +167,8 @@ export const LANDMARKS = {
     ],
   },
   huokou_bricks: {
-    scene: 'huokou', title: '火口残砖',
-    intro: '焦黑巨砖上凹着一只脚印。',
-    revisit: '脚印还在，砖仍烫手。',
-    options: [{ key: 'look', label: '踩上去', reward: {}, result: '悟空把脚放上去，分毫不差。' }],
+    scene: 'huokou', show: 'step', // 把脚拖上去，见 game/closeups.js
+    options: [{ key: 'look', label: '踩上去', reward: {} }],
   },
   huokou_shelter: {
     scene: 'huokou',

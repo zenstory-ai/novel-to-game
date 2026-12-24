@@ -8,7 +8,7 @@ import { createNav, pathLength } from '../js/rules/nav.js';
 import { readMs, holdFor, pace } from '../js/core/dom.js';
 import { createHunt, haulText } from '../js/rules/treasure.js';
 import { createBattle } from '../js/rules/battle.js';
-import { STORY, SPEAKERS, CHOICES, CHAPTERS, LEDGER, endingScene } from '../js/data/story.js';
+import { STORY, SPEAKERS, CHOICES, CHAPTERS, LEDGER, ENDING } from '../js/data/story.js';
 import { BRIEF } from '../js/data/brief.js';
 import { retryTip } from '../js/rules/campaign.js';
 import { PARTY, ENEMIES, FORMS, ITEMS, EQUIPS, TREASURES, BATTLES, SKILLS, STUNTS, BUFF_INFO } from '../js/data/combat.js';
@@ -66,12 +66,11 @@ test('走不得的地方点上去，会落到最近的可走处；方向键贴�
   assert.deepEqual(nav.slide(...near, inside[0] - near[0], inside[1] - near[1]).length, 2);
 });
 
-test('每处支路去处都落在自己那张图上：有话的有重访的说法，二选一的两样都有图，只演的不留话', () => {
+test('每处支路去处都落在自己那张图上：二选一的两样都有图，只演的与供簿不留字', () => {
   for (const [id, def] of Object.entries(LANDMARKS)) {
     assert.ok(SCENES[def.scene].landmarks[id], `${id} 不在 ${def.scene}`);
     assert.ok(def.options.length >= 1);
-    if (def.show) { assert.ok(!def.intro && !def.revisit, `${id} 只看画面，不该再有字`); continue; }
-    if (def.intro) { assert.ok(def.revisit); for (const o of def.options) assert.ok(o.result); continue; }
+    if (def.show || def.decide) { assert.ok(!def.intro && !def.revisit && !def.title && !def.options.some((o) => o.note || o.result), `${id} 只看画面，不该再有字`); continue; }
     assert.equal(def.options.length, 2, `${id} 该是二选一`);
     for (const o of def.options) {
       const [item] = Object.keys(o.reward.items ?? {});
@@ -89,7 +88,7 @@ test('走路时的图都在：四处地方的圆画、三门营生的招牌、�
   for (const s of Object.values(SCENES)) for (const p of Object.values(s.portals)) assert.ok([...p.label].length <= 5, p.label);
 });
 
-test('对白里的说话人都登记过，立绘与头像取景都在', () => {
+test('台词里的说话人都登记过，立绘与头像取景都在', () => {
   const walk = (node) => {
     if (Array.isArray(node)) return node.forEach(walk);
     if (node && typeof node === 'object') {
@@ -139,10 +138,10 @@ test('上屏文案不带策划词、内部键名与提前的剧透', () => {
   assert.equal(ITEMS.fakefan.name, '芭蕉扇');
   assert.ok(!/假|伪/.test(ITEMS.fakefan.desc), '没识破前不能在说明里点破假扇');
   const early = [...STORY.prologue, ...STORY.tudi, ...STORY.luoshaPre1, ...STORY.gotFan].map((l) => l.text).join('');
-  assert.ok(!/假扇|假的/.test(early), '拿到扇子之前的对白不该提假扇');
+  assert.ok(!/假扇|假的/.test(early), '拿到扇子之前的话不该提假扇');
 });
 
-test('火的来历不提前漏：求赦之前的闲话、对白、去处、妖名与封妖令都不提炉砖来历，说出口只在赦他那一支', () => {
+test('火的来历不提前漏：求赦之前的闲话、台词、去处、妖名与封妖令都不提炉砖来历，说出口只在赦他那一支', () => {
   const flat = (node) => (typeof node === 'string' ? [node] : node && typeof node === 'object' ? Object.values(node).flatMap(flat) : []);
   const leak = /八卦炉|丹炉|炉砖|旧炉|兜率|老君|守炉|看炉|道人/;
   const { guilt, ...rest } = STORY;
@@ -154,48 +153,34 @@ test('火的来历不提前漏：求赦之前的闲话、对白、去处、妖�
   assert.match(flat(guilt.pardon).join(''), /大圣放的/);
   assert.ok(!leak.test(flat(guilt.press).join('')));
   assert.ok(STORY.guiltAsk.at(-1).text.includes('赦小神之罪'));
-  assert.ok(STORY.fanWhere[0].text.includes('摩云洞'), '两条路都给出真扇下落');
-  // 真相落地要停一拍：悟空的动作收在他那一支末尾，两支各有各的接话人
-  assert.equal(guilt.pardon.at(-1).who, null);
-  assert.notEqual(STORY.huntLead.pardon[0].who, STORY.huntLead.press[0].who);
-  for (const l of [STORY.guiltAsk.at(-1), ...guilt.pardon, ...guilt.press]) if (l.who === 'tudi') assert.equal(l.pose, 'bow', `伏地说的话不配站着的立绘：${l.text}`);
+  // 逼他的那一支没人说出口，话头落在脚上：沙僧看见了
+  assert.match(guilt.press.at(-1).text, /脚/);
+  assert.equal(guilt.press.at(-1).who, 'sha');
 });
 
-test('悟空不拿百姓说教，也不演悔过；结局八句，还扇时罗刹女先谢后问', () => {
+test('悟空不拿百姓说教，也不演悔过', () => {
   const said = [];
   const walk = (n) => { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (/^wukong/.test(n.who ?? '')) said.push(n.text); Object.values(n).forEach(walk); } };
   walk(STORY);
-  for (const t of said) assert.ok(!/百姓|生民|庄稼|赎罪|悔|对不住|俺错了/.test(t), t);
-  assert.equal(STORY.ending.length, 8);
-  const back = STORY.ending.at(-2).text;
-  assert.ok(back.indexOf('谢') > 0 && back.indexOf('谢') < back.indexOf('他几时来'));
-  assert.match(STORY.ending.find((l) => l.roots).roots.text, /四十九扇/);
+  assert.ok(said.length >= 3);
+  for (const t of [...said, ...CHOICES.vow.options.map((o) => o.say ?? '')]) assert.ok(!/百姓|生民|庄稼|赎罪|悔|对不住|俺错了/.test(t), t);
 });
 
-test('结局图文一致：字幕写火已退、灰烬被吹走、落雨时，画面不能还是满山烈火；每层地景都有图', () => {
-  const scenes = STORY.ending.map((_, i) => endingScene(i));
-  STORY.ending.forEach((line, i) => {
-    if (/退去|灰烬|落雨|无火|雨后/.test(line.text)) assert.notEqual(scenes[i], 'fire', `第 ${i + 1} 句「${line.text.slice(0, 12)}…」画面仍是烈火`);
-    if (/灰烬/.test(line.text)) assert.equal(scenes[i], 'wind', '灰烬被风卷走那一句要看得见风吹开的西路');
-    if (/落雨|雨脚/.test(line.text)) assert.equal(scenes[i], 'rain');
-  });
-  assert.deepEqual(scenes.slice(-2), ['farewell', 'west'], '还扇与西行各一张图');
-  const first = STORY.ending.findIndex((l) => l.fan === 1);
-  assert.equal(scenes[first], 'ash', '一扇息火那一句就换成火灭后的灰烬地景');
-  for (const key of ['huoyan', 'huoyan-ash', 'huoyan-rain', 'ending', 'ending-west']) assert.ok(has(bgArt(key)), `结局底景 ${key}`);
+test('结局的地景跟着演到哪里走：头一扇之后不再是满山烈火，各层地景都有图', () => {
+  const scene = Object.fromEntries(ENDING.map((e) => [e.step, e.scene]));
+  assert.deepEqual([scene.refuse, scene.fan1, scene.fan2, scene.fan3], ['fire', 'ash', 'wind', 'rain']);
+  const lit = ENDING.map((e) => e.scene).lastIndexOf('fire');
+  assert.ok(lit < ENDING.findIndex((e) => e.fan === 1), '扇过之后画面不能还是满山烈火');
+  assert.equal(ENDING.at(-1).scene, 'west');
+  for (const key of ['huoyan', 'huoyan-ash', 'huoyan-rain', 'ending', 'ending-west', 'ending-west-tall']) assert.ok(has(bgArt(key)), `结局底景 ${key}`);
 });
 
-test('交扇与试扇的话对得上画面：骗扇时罗刹女不持剑，真扇先递还再借出，试扇小字不提前说穿', () => {
-  const home = [...STORY.trickFan, ...Object.values(STORY.vow).flat()].filter((l) => /^luosha/.test(l.who ?? ''));
-  assert.ok(home.length && home.every((l) => l.who === 'luoshaHome'));
-  assert.match(STORY.ending[0].text, /递还罗刹女/);
-  assert.ok(!/假|伪|有异|\d/.test(CHOICES.fanTrial.options.map((o) => o.note).join('')));
-  for (const c of Object.values(CHOICES)) if (c.figure) assert.ok(SPEAKERS[c.figure.who]);
+test('试扇的读屏话不提前说穿：没扇之前不写假', () => {
+  assert.ok(!/假|伪|有异|\d/.test(CHOICES.fanTrial.options.map((o) => o.label).join('')));
 });
 
-test('蓄力与接力的文案和结算一致：不再写「八戒与土地从侧翼杀到」，被盯上时盾牌说得出护着人', () => {
-  assert.ok(!/八戒与土地从侧翼杀到/.test(STORY.phase2.map((l) => l.text).join('')));
-  assert.match(STORY.phase2.map((l) => l.text).join(''), /土地/);
+test('蓄力与接力的文案和结算一致：不写谁从侧翼杀到，被盯上时盾牌说得出护着人', () => {
+  assert.ok(!/侧翼/.test(JSON.stringify([STORY, BRIEF])));
   assert.match(BRIEF.defend, /减伤.*保护/);
   assert.match(BATTLES.niumowang.retryHint, /锁定/);
 });

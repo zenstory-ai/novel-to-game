@@ -13,6 +13,7 @@ import { runEnding } from './game/ending.js';
 import { confirmBox, wipe, toast } from './ui/dialogue.js';
 import { createTitleScene } from './ui/title-scene.js';
 import { playOpening } from './ui/opening.js';
+import { recap } from './ui/recap.js';
 import { openSettings } from './ui/panels.js';
 
 const params = new URLSearchParams(location.search);
@@ -67,7 +68,7 @@ async function startNew(onCovered = dropTitle) {
 async function resume(saved) {
   titleScene?.push(1300);
   await wipe('close');
-  await loadCast();
+  await Promise.all([loadCast(), recap(saved.stage)]);
   setup(saved);
   const owed = pendingScene(saved);
   if (owed === 'aftermath') { game.screen = 'world'; await game.story.aftermath(); return; }

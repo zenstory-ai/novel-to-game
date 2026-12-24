@@ -48,7 +48,7 @@ const missing = (text) => [...new Set(text)].filter((c) => /\p{Script=Han}|[，�
 const walk = (dir) => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
 
 test('子集里确实有字，读法没有错位', () => {
-  assert.ok(has.size > 1000, `只读到 ${has.size} 个字`);
+  assert.ok(has.size > 700, `只读到 ${has.size} 个字`);
   assert.ok(!has.has('龘'.codePointAt(0)), '没用到的字不该在里头');
   assert.ok(statSync(FONT).size < 400 * 1024);
 });

@@ -1,7 +1,7 @@
 // 共用的画面词汇：说话气泡、图画气泡、长按牌、引路手、飞入、效果小图、目标牌、图卡。
 // 能让画面自己说的，一律走这里，不再写字。全挂在 #overlay 上；画布里的名字与记号在 js/world/labels.js，动手在 gesture.js。
 
-import { h, glyph, holdFor, waitReal, armGuard, calm, ms } from '../core/dom.js';
+import { h, glyph, holdFor, waitReal, armGuard, calm, ms, pace } from '../core/dom.js';
 import { uiArt, faceStyle, ELEMENT_ICON } from '../data/art.js';
 import { settings, saveSettings } from '../core/store.js';
 
@@ -28,11 +28,8 @@ export function fx(kind, { dir = '', n = null, loop = false, over = null } = {})
 export const goalDisc = (face, matter, { label = '', onclick = null, tick = false } = {}) => h('button.goal-disc', { type: 'button', 'aria-label': label, onclick, data: { ui: 'goal-disc' } },
   h('span.face', { style: typeof face === 'string' ? faceStyle(face) : face }), h('span.matter', {}, matter.map((src) => h(`img${src.includes('/items/') ? '.round' : ''}`, { src, alt: '' })), tick && glyph('check')));
 
-// 图卡：一张画加效果小图。鼠标指到就选中、点了就定；手指先选中再点一次才定；左右键选，回车定。
+// 几样摆在眼前的东西挑一样。鼠标指到就选中、点了就定；手指先选中再点一次才定；左右键选，回车定。
 // 鼠标没挪过地方、东西自己出现在它底下的，头一下也只算选中：连点上一段话的那一下，不替玩家拿主意
-export function picCard({ key, art, el = null, effects = [], label = '' }) {
-  return h('button.pic-card', { type: 'button', 'aria-label': label, data: { key } }, h('span.pic', { data: { pic: '' }, style: { backgroundImage: `url(${art})` } }), el && h('span.el', { data: { el } }, el), effects.length > 0 && h('span.fx-row', {}, effects));
-}
 export function pickCards(cards, { onPick, onSelect = () => {} }) {
   let sel = -1, fresh = performance.now();
   const select = (i) => { if (i === sel) return; sel = i; cards.forEach((c, k) => c.classList.toggle('sel', k === i)); onSelect(cards[i]?.dataset.key ?? null); };
@@ -54,17 +51,17 @@ export function pickCards(cards, { onPick, onSelect = () => {} }) {
 
 // ---------- 气泡 ----------
 // anchor 给说话人头顶那一点（元素、点或函数，函数每帧重问，人走泡跟）。
-// 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。
+// 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。pin：点它也不收，等 close。name 只给读屏。
 const bubbles = new Set();
-export function bubble(anchor, what, { wait = false, who = '', hold = 700 } = {}) {
+export function bubble(anchor, what, { wait = false, who = '', name = '', hold = 700, pin = false } = {}) {
   for (const b of [...bubbles]) b.close();
   const pics = what?.pics ?? null;
   const body = pics
-    ? h('div.bubble-pics', {}, pics.map((p) => (p === 'arrow' ? glyph('next') : p === 'cross' ? h('i.bubble-cross', {}, glyph('close')) : p === 'check' ? h('i.bubble-check', {}, glyph('check')) : p instanceof Element ? p : h('img', { src: p, alt: '' }))))
+    ? h('div.bubble-pics', {}, pics.map((p) => (p === 'arrow' ? glyph('next') : p === 'cross' ? h('i.bubble-cross', {}, glyph('close')) : p === 'ask' ? h('i.bubble-ask', {}, glyph('ask')) : p === 'check' ? h('i.bubble-check', {}, glyph('check')) : p instanceof Element ? p : h('img', { src: p, alt: '' }))))
     : h('p', {}, what);
-  const el = h(`div.bubble${pics ? '.pics' : ''}`, { role: 'status', data: { ui: 'bubble', who, ...(wait ? { wait: '1' } : {}) } }, body, wait && h('i.bubble-dot'));
+  const el = h(`div.bubble${pics ? '.pics' : ''}`, { role: 'status', 'aria-label': name && !pics ? `${name}：${what}` : null, data: { ui: 'bubble', who, ...(wait ? { wait: '1' } : {}) } }, body, wait && h('i.bubble-dot'));
   // 等着点的那种，点哪里、按空格都算；只亮一会儿的，点它自己才提前收
-  const root = wait ? h('div.bubble-stop', { data: { ui: 'acted' } }, el) : el;
+  const root = wait ? h('div.bubble-stop', {}, el) : el;
   let raf = 0, sig = '', gone = false, finish;
   const done = new Promise((r) => { finish = r; });
   const place = () => {
@@ -79,16 +76,29 @@ export function bubble(anchor, what, { wait = false, who = '', hold = 700 } = {}
     el.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, p.x - x))}px`);
     el.classList.toggle('under', !above);
   };
+  // 折成两行时，泡只留到最长那一行宽；手机转了向重新量
+  const line = el.querySelector('p');
+  function fit() {
+    if (!line) return;
+    line.style.width = '';
+    const r = document.createRange(); r.selectNodeContents(line);
+    line.style.width = `${Math.ceil(r.getBoundingClientRect().width * (line.offsetWidth / line.getBoundingClientRect().width)) + 1}px`;
+  }
   const guard = armGuard(root, 260);
-  const me = { done, el, close() { if (gone) return; gone = true; cancelAnimationFrame(raf); guard.off(); window.removeEventListener('keydown', key, true); bubbles.delete(me); root.remove(); finish(); } };
+  const me = { done, el, close() { if (gone) return; gone = true; cancelAnimationFrame(raf); guard.off(); window.removeEventListener('resize', fit); window.removeEventListener('keydown', key, true); bubbles.delete(me); root.remove(); finish(); } };
   const key = (e) => { if ((e.key === ' ' || e.key === 'Enter') && guard.ready()) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) me.close(); } };
-  root.addEventListener('click', (e) => { e.stopPropagation(); me.close(); });
-  if (wait) window.addEventListener('keydown', key, true); else waitReal(holdFor(hold, pics ? '' : what)).then(finish);
+  root.addEventListener('click', (e) => { e.stopPropagation(); if (!pin) me.close(); });
+  if (wait) window.addEventListener('keydown', key, true); else waitReal(holdFor(hold, pics ? '' : what) + (pics ? 0 : 600 * pace.base)).then(finish);
   bubbles.add(me);
   layer().append(root);
+  fit();
+  window.addEventListener('resize', fit);
   place();
   return me;
 }
+
+// 一幅要紧的画停在那里等他看完：下缘一枚往前的小圆点，点哪里、按空格都算看过了
+export const linger = (el) => bubble(() => { const r = el.getBoundingClientRect(); return { x: r.right - 34, y: r.bottom + 4 }; }, { pics: ['arrow'] }, { wait: true }).done;
 
 // ---------- 长按牌 ----------
 // 指着 0.35 秒或按住 0.4 秒出，松手收，并吃掉这次点击。全局一个节点。
@@ -116,7 +126,7 @@ function showPeek(el) {
   peekEl.style.top = `${y}px`;
   peekPoll = setInterval(() => { if (!el.isConnected || !el.getClientRects().length) hidePeek(); }, 160); // 指着的东西没了，牌跟着收
 }
-let rest = { x: -1, y: -1 }; // 鼠标停在哪：没动，是东西自己挪到它底下的，不算指着
+let rest = { x: -1, y: -1 }; // 鼠标停在哪：没动，是东西自己挪到它底下的，不算指着；真动了，就是放下键盘改用鼠标
 const trigger = (t) => t?.closest?.('[data-peek]') ?? null;
 window.addEventListener('pointerover', (e) => {
   if (e.pointerType !== 'mouse') return;
@@ -125,7 +135,7 @@ window.addEventListener('pointerover', (e) => {
   hidePeek();
   if (el && !e.buttons && (e.clientX !== rest.x || e.clientY !== rest.y)) peekTimer = setTimeout(() => showPeek(el), 350);
 }, true);
-window.addEventListener('pointermove', (e) => { if (e.clientX !== rest.x || e.clientY !== rest.y) input.moved = performance.now(); rest = { x: e.clientX, y: e.clientY }; }, true);
+window.addEventListener('pointermove', (e) => { if (e.clientX !== rest.x || e.clientY !== rest.y) { input.moved = performance.now(); if (e.pointerType === 'mouse') input.keys = false; } rest = { x: e.clientX, y: e.clientY }; }, true);
 window.addEventListener('pointerdown', (e) => {
   hidePeek();
   const el = trigger(e.target);
@@ -150,14 +160,16 @@ window.addEventListener('keydown', (e) => { if (e.key !== 'Tab') hidePeek(); }, 
 window.addEventListener('contextmenu', (e) => { if (trigger(e.target)) e.preventDefault(); }, true);
 
 // ---------- 引路手 ----------
-// 把一个动作做给人看：path() 给一点是点，给两点是拖。没动静 1.5 秒后出，演三下就停；再要 8 秒没动静才出第二回。
-// 玩家做到了就调 stop(true)，这个动作以后不再教。键盘操作过，换成键帽图。
-export function hand(id, path, { glyph: key = 'enter' } = {}) {
-  const seen = `hand-${id}`;
-  if (settings.seen[seen]) return { stop() {} };
-  let el = null, timer = 0, off = false, turn = 0, rounds = 0;
-  const kill = () => { el?.remove(); el = null; };
-  const born = performance.now();
+// 把一个动作做给人看：path() 给一点是点，给几点是拖（另画一道虚线，手走开了也看得出往哪儿去）；hold 是按住不放，手底下一圈慢慢涨满。
+// 没动静 1.5 秒后出，演三下就停；再要 8 秒没动静才出第二回。玩家做到了就调 stop(true)，这个动作以后不再教。
+// again 的（剧情停在那里等他动手）来得勤：0.7 秒就出，歇 2.6 秒再来，碰了没用的也马上再演一遍；做过一回的等 2.5 秒，免得抢在他前头。
+// 键盘操作过，换成键帽图；glyph 是哪个键，也可以是函数，按眼下该按哪个键来答。
+export function hand(id, path, { glyph: key = 'enter', again = false, hold = false } = {}) {
+  const seen = `hand-${id}`, knows = settings.seen[seen];
+  if (knows && !again) return { stop() {} };
+  let el = null, way = null, timer = 0, off = false, turn = 0, rounds = 0;
+  const kill = () => { el?.remove(); way?.remove(); el = null; way = null; };
+  const wake = again ? (knows ? 2500 : 700) : 1500, pause = again ? 2600 : 8000;
   async function play() {
     const mine = turn;
     rounds += 1;
@@ -166,30 +178,44 @@ export function hand(id, path, { glyph: key = 'enter' } = {}) {
       if (!p?.length || p.some((q) => !Number.isFinite(q.x))) return;
       kill();
       const a = p[0], b = p[p.length - 1], drag = p.length > 1;
-      el = input.keys ? h('div.guide-hand.keycap', {}, glyph(key)) : h('div.guide-hand', { data: { ui: 'hand' } }, h('img', { src: uiArt('hand'), alt: '' }));
+      if (drag && !input.keys) { way = trail(p); layer().append(way); }
+      el = input.keys ? h('div.guide-hand.keycap', {}, glyph(typeof key === 'function' ? key() : key)) : h('div.guide-hand', { data: { ui: 'hand' } }, h('img', { src: uiArt('hand'), alt: '' }), hold && h('i.hand-hold'));
       layer().append(el);
       const go = (q, s, o) => ({ transform: `translate(${q.x}px, ${q.y}px) scale(${s})`, opacity: o });
       const off0 = { x: a.x + 26, y: a.y + 30 };
-      const k = drag ? [{ ...go(off0, 1, 0), offset: 0 }, { ...go(a, 1, 1), offset: 0.2 }, { ...go(a, 0.86, 1), offset: 0.3 }, { ...go(b, 0.86, 1), offset: 0.76 }, { ...go(b, 1, 1), offset: 0.84 }, { ...go({ x: b.x + 14, y: b.y + 18 }, 1, 0), offset: 1 }]
+      const legs = p.slice(1).map((q, i) => Math.hypot(q.x - p[i].x, q.y - p[i].y)), far = legs.reduce((s, l) => s + l, 0) || 1;
+      const along = p.slice(1).map((q, i) => ({ ...go(q, 0.86, 1), offset: 0.3 + (0.46 * legs.slice(0, i + 1).reduce((s, l) => s + l, 0)) / far })); // 拐弯的路照着拐
+      const k = drag ? [{ ...go(off0, 1, 0), offset: 0 }, { ...go(a, 1, 1), offset: 0.2 }, { ...go(a, 0.86, 1), offset: 0.3 }, ...along, { ...go(b, 1, 1), offset: 0.84 }, { ...go({ x: b.x + 14, y: b.y + 18 }, 1, 0), offset: 1 }]
+        : hold ? [{ ...go(off0, 1, 0), offset: 0 }, { ...go(a, 1, 1), offset: 0.14 }, { ...go(a, 0.82, 1), offset: 0.22 }, { ...go(a, 0.82, 1), offset: 0.86 }, { ...go(off0, 1, 0), offset: 1 }]
         : [{ ...go(off0, 1, 0), offset: 0 }, { ...go(a, 1, 1), offset: 0.36 }, { ...go(a, 0.82, 1), offset: 0.5 }, { ...go(a, 1, 1), offset: 0.64 }, { ...go(off0, 1, 0), offset: 1 }];
-      await el.animate(calm() ? [go(a, 1, 1), go(a, 1, 1)] : k, { duration: drag ? 1500 : 1150, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {});
+      await el.animate(calm() ? [go(a, 1, 1), go(a, 1, 1)] : k, { duration: hold ? 2600 : drag ? 1500 : 1150, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {});
     }
     if (mine !== turn) return;
     kill();
-    if (rounds < 2 && !off) timer = setTimeout(play, 8000);
+    if (!off && (again || rounds < 2)) timer = setTimeout(play, pause);
   }
-  const arm = (late) => { clearTimeout(timer); turn += 1; kill(); if (!off) timer = setTimeout(play, late ? 8000 : 1500); };
-  const poke = () => arm(performance.now() - born > 400);
-  for (const n of ['pointerdown', 'keydown']) window.addEventListener(n, poke, true);
-  arm(false);
+  // 头一回按 wake 等，往后每碰一下重新等一会儿；不勤的那种照旧要等 8 秒
+  const arm = (late) => { clearTimeout(timer); turn += 1; kill(); if (!off) timer = setTimeout(play, late && !again ? pause : wake); };
+  const born = performance.now(), poke = () => arm(performance.now() - born > 400);
+  const POKES = ['pointerdown', 'pointerup', 'keydown']; // 从最后一次松手算起，按着的时候不算没动静
+  for (const n of POKES) window.addEventListener(n, poke, true);
+  arm(!!knows);
   return {
     stop(learnt = false) {
       if (off) return;
       off = true; clearTimeout(timer); turn += 1; kill();
-      for (const n of ['pointerdown', 'keydown']) window.removeEventListener(n, poke, true);
+      for (const n of POKES) window.removeEventListener(n, poke, true);
       if (learnt) { settings.seen[seen] = true; saveSettings(); }
     },
   };
+}
+// 要拖的那条路：一道虚线，尽头一个圈
+function trail(p) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), put = (tag, at) => { const n = document.createElementNS(svg.namespaceURI, tag); for (const [k, v] of Object.entries(at)) n.setAttribute(k, v); svg.append(n); };
+  svg.setAttribute('class', 'guide-way'); svg.setAttribute('aria-hidden', 'true');
+  const d = p.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(''), end = p[p.length - 1];
+  for (const cls of ['under', 'top']) { put('path', { class: cls, d }); put('circle', { class: cls, cx: end.x.toFixed(1), cy: end.y.toFixed(1), r: 11 }); }
+  return svg;
 }
 
 // ---------- 飞入 ----------

@@ -1,6 +1,7 @@
 // 连扇四十九扇的输入与节拍。节奏规则在 rules/fans.js；悟空怎么举、怎么扫，火线怎么由近及远熄，在 ending-stage.js。
 
-import { h, han, pace, calm } from '../core/dom.js';
+import { h, han, pace, calm, glyph } from '../core/dom.js';
+import { hand } from '../ui/kit.js';
 import { FANS, ROOTS, createFanning, fansLeft, press, release, step, rootHeat } from '../rules/fans.js';
 import { ENDING_FIGURE } from '../data/poses.js';
 import { audio } from '../core/audio.js';
@@ -30,28 +31,30 @@ export function createFireRoots(host, scene, fireLayer) {
   return api;
 }
 
-export function runFanning(root, { roots, scene, fx, hint, text, canSkip }) {
+// where：引路手指在哪里（他握扇的地方）
+export function runFanning(root, { roots, scene, fx, canSkip, where }) {
   return new Promise((resolve) => {
     const still = calm();
     const f = createFanning(pace.base); // 只随测试用的 fast 压缩：设置里的「加速」管演出，不替玩家少出力
     const count = h('div.fan-count', { role: 'status', data: { ui: 'fan-count' } }, han(FANS.total));
     const fan = h('div.fan-hand', { data: { ui: 'fan-hand', pose: 'raise' } }, ['raise', 'sweep'].map((k) => h(`img.${k}`, { src: ENDING_FIGURE[k].src, alt: '' }))); // 画布在时藏着，画布半路没了就由它顶上
-    const skip = canSkip && h('button.btn.small.fan-skip', { type: 'button', data: { act: 'skip-fans' }, onclick: () => { f.count = FANS.total; roots.paint(f); finish(); } }, '跳过');
-    root.querySelector('.ending-veil').before(fan); // 垫在字幕下面，腿脚不压字
-    root.append(count, ...(skip ? [skip] : []));
+    const skip = canSkip && h('button.ghost-btn.gesture-skip', { type: 'button', 'aria-label': '跳过', data: { act: 'skip-fans' }, onclick: () => { f.count = FANS.total; roots.paint(f); finish(); } }, glyph('skip'));
+    const pad = h('div.gesture.fan49', { tabindex: '-1', role: 'button', 'aria-label': '按住连扇', data: { ui: 'gesture', gesture: 'fan49' } }, skip);
+    root.append(fan, count);
+    document.getElementById('overlay').append(pad);
+    // 没人动就只亮引路手；他一直按着就不出来
+    const guide = hand('gesture-fan49', () => (f.holding ? null : [where()]), { again: true, hold: true });
     root.classList.add('fanning');
     root.classList.toggle('still', still);
-    hint.replaceChildren('按住连扇', h('span.kbd-only', {}, '（空格亦可）'));
     roots.glow();
     roots.paint(f);
     root.dataset.left = String(FANS.total);
-    let raf = 0, over = false, back = 0, heldAt = 0;
+    let raf = 0, over = false, back = 0, by = null;
 
     function wave(e) {
       count.textContent = e.left ? han(e.left) : '';
       root.dataset.left = String(e.left);
       roots.paint(f);
-      if (e.n === FANS.perRoot) text.replaceChildren(); // 头一处熄了，话就收起
       audio.sfx('fan2', { volume: 0.3 + e.root * 0.06, rate: 1.25 - e.root * 0.09 });
       // 越扇越沉：摆幅渐大、收势渐长
       scene?.wave(e);
@@ -73,8 +76,6 @@ export function runFanning(root, { roots, scene, fx, hint, text, canSkip }) {
       // 手一松，剩下的火就抬头；接着扇才压得住
       const slack = f.count > 0 && !f.holding && now > f.readyAt + 260;
       root.classList.toggle('slack', slack);
-      // 按住了就收起指点；松手停下来再亮
-      if (f.holding) { heldAt ||= now; if (now - heldAt > 420) root.classList.add('held'); } else { heldAt = 0; if (slack && now > f.readyAt + 900) root.classList.remove('held'); }
       scene?.slack(slack); scene?.hold(f.holding);
       raf = requestAnimationFrame(loop);
     }
@@ -84,28 +85,25 @@ export function runFanning(root, { roots, scene, fx, hint, text, canSkip }) {
       cancelAnimationFrame(raf);
       clearTimeout(back);
       scene?.slack(false); scene?.hold(false);
-      root.removeEventListener('pointerdown', down);
-      root.removeEventListener('contextmenu', noMenu);
-      root.removeEventListener('click', tap);
+      guide.stop(true); pad.remove();
       for (const n of ['pointerup', 'pointercancel', 'blur']) window.removeEventListener(n, up);
       window.removeEventListener('keydown', keyDown, true);
       window.removeEventListener('keyup', keyUp, true);
-      skip?.remove?.();
-      text.replaceChildren(); count.remove();
+      count.remove();
       if (!still) fx.weather('rain', 4);
-      setTimeout(() => { fan.remove(); root.classList.remove('fanning', 'still', 'slack', 'held'); delete root.dataset.left; resolve(); }, after);
+      setTimeout(() => { fan.remove(); root.classList.remove('fanning', 'still', 'slack'); delete root.dataset.left; resolve(); }, after);
     }
 
-    const down = (e) => { if (e.button > 0 || e.target.closest('button')) return; press(f); };
-    const up = () => release(f);
+    const down = (e) => { if (by != null || e.button > 0 || e.target.closest('button')) return; by = e.pointerId; press(f); };
+    const up = (e) => { if (e.type !== 'blur' && e.pointerId !== by) return; by = null; release(f); }; // 只认按着的那一根手指
     const noMenu = (e) => e.preventDefault(); // 触屏长按不弹菜单
     const tap = (e) => { if (e.detail === 0 && !e.target.closest('button')) { press(f); release(f); } }; // 读屏与开关设备只发 click
     const isKey = (e) => e.key === ' ' || e.key === 'Enter';
     const keyDown = (e) => { if (!isKey(e) || e.target.closest?.('button')) return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) press(f); };
     const keyUp = (e) => { if (isKey(e)) release(f); };
-    root.addEventListener('pointerdown', down);
-    root.addEventListener('contextmenu', noMenu);
-    root.addEventListener('click', tap);
+    pad.addEventListener('pointerdown', down);
+    pad.addEventListener('contextmenu', noMenu);
+    pad.addEventListener('click', tap);
     for (const n of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(n, up);
     window.addEventListener('keydown', keyDown, true);
     window.addEventListener('keyup', keyUp, true);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "note": "生成式美术资产的来源记录。此文件不是 build/asset-ledger.json（那份有严格 schema，只在 graybox 以上要求）；这里只诚实记录法宝二选一用的两张物件图与盲玩返工补做的小须弥山底景是怎么来的、由什么条件出来的、以及可否复现。",
+  "note": "生成式美术资产的来源记录。此文件不是 build/asset-ledger.json（那份有严格 schema，只在 graybox 以上要求）；这里逐张记录 2026-08 起由图像模型生成的成品是怎么来的、由什么条件出来的、以及可否复现；更早的与整体做法见 build/ASSET_NOTES.md。",
   "generatedAt": "2026-08-11",
   "generator": {
     "tool": "codex-cli built-in imagegen skill",
@@ -685,6 +685,652 @@
         128
       ],
       "postProcessing": "缩到 128×128，圆角透明度取自现有道具卡"
+    },
+    {
+      "path": "app/assets/story/scroll.webp",
+      "use": "问路画卷",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "展开的空画卷，两端朱漆金轴",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 80726,
+      "size": [
+        1440,
+        677
+      ],
+      "postProcessing": "抠去蓝底，裁边"
+    },
+    {
+      "path": "app/assets/story/scroll-rod.webp",
+      "use": "问路画卷的右轴",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "朱漆金轴与绿绳朱穗",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 25466,
+      "size": [
+        168,
+        677
+      ],
+      "postProcessing": "从画卷同一张图裁出"
+    },
+    {
+      "path": "app/assets/story/scroll-cells.webp",
+      "use": "画卷五格",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "同一座山：起火、一扇火伏、落雨丰收、火又回来与十道刻痕；女子握蕉扇",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 155724,
+      "size": [
+        1600,
+        320
+      ],
+      "postProcessing": "六格一次出图，取五格；刻痕由九道改为十道"
+    },
+    {
+      "path": "app/assets/story/family.webp",
+      "use": "全家福",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "牛首父亲、母亲、凳上的孩子",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 92740,
+      "size": [
+        700,
+        560
+      ],
+      "postProcessing": "裁切缩放"
+    },
+    {
+      "path": "app/assets/story/family-gap.webp",
+      "use": "少了孩子的全家福",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "同一张画，凳子空着",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 70726,
+      "size": [
+        700,
+        560
+      ],
+      "postProcessing": "在全家福上改一处，再逐像素对齐"
+    },
+    {
+      "path": "app/assets/story/lotus.webp",
+      "use": "孩子被接走",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "莲座上的孩子、垂下的白袖、礁石上的猴形剪影",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 87998,
+      "size": [
+        640,
+        640
+      ],
+      "postProcessing": "缩放"
+    },
+    {
+      "path": "app/assets/story/grip-hold.webp",
+      "use": "扇柄特写",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "两手攥紧扇柄",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 50392,
+      "size": [
+        768,
+        512
+      ],
+      "postProcessing": "缩放"
+    },
+    {
+      "path": "app/assets/story/grip-strain.webp",
+      "use": "扇柄特写",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "猴臂往左拉，两手不放",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 52570,
+      "size": [
+        768,
+        512
+      ],
+      "postProcessing": "缩放"
+    },
+    {
+      "path": "app/assets/story/grip-free.webp",
+      "use": "扇柄特写",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "两手摊开，扇柄滑落",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 52596,
+      "size": [
+        768,
+        512
+      ],
+      "postProcessing": "缩放"
+    },
+    {
+      "path": "app/assets/story/palm.webp",
+      "use": "糕与毛",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "少年空着的手掌",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 35532,
+      "size": [
+        640,
+        480
+      ],
+      "postProcessing": "在有毛的那张上改一处，对齐后只取掌心"
+    },
+    {
+      "path": "app/assets/story/palm-hair.webp",
+      "use": "糕与毛",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "一根金色猴毛",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 3752,
+      "size": [
+        249,
+        75
+      ],
+      "postProcessing": "两张手掌相减取出"
+    },
+    {
+      "path": "app/assets/story/furnace.webp",
+      "use": "炉倒砖落的底景",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "上有云台，下有红山",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 61036,
+      "size": [
+        1024,
+        640
+      ],
+      "postProcessing": "栏柱花纹抹成素面"
+    },
+    {
+      "path": "app/assets/story/furnace-pot.webp",
+      "use": "炉倒砖落",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "翻倒的八角铜炉",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 31972,
+      "size": [
+        412,
+        435
+      ],
+      "postProcessing": "一次出图后按件切开，抠去绿底"
+    },
+    {
+      "path": "app/assets/story/furnace-kick.webp",
+      "use": "炉倒砖落",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "悟空踢炉",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 35926,
+      "size": [
+        492,
+        410
+      ],
+      "postProcessing": "同上"
+    },
+    {
+      "path": "app/assets/story/furnace-sleeve.webp",
+      "use": "炉倒砖落",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "白袖老者指向下方的手",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 6568,
+      "size": [
+        256,
+        180
+      ],
+      "postProcessing": "同上"
+    },
+    {
+      "path": "app/assets/story/furnace-keeper.webp",
+      "use": "炉倒砖落",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "跌落的看炉人，土地年轻时的脸",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 26658,
+      "size": [
+        363,
+        338
+      ],
+      "postProcessing": "同上"
+    },
+    {
+      "path": "app/assets/story/furnace-bricks.webp",
+      "use": "炉倒砖落",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "六块带火的炉砖",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 36270,
+      "size": [
+        1152,
+        240
+      ],
+      "postProcessing": "同上，打成一行六格"
+    },
+    {
+      "path": "app/assets/story/footprint.webp",
+      "use": "脚印",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "炉砖上的旧脚印",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 79784,
+      "size": [
+        832,
+        624
+      ],
+      "postProcessing": "以脚的图为参考生成，裁切缩放"
+    },
+    {
+      "path": "app/assets/story/foot.webp",
+      "use": "脚印",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "俯视的左脚",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 52188,
+      "size": [
+        267,
+        595
+      ],
+      "postProcessing": "抠去绿底，按脚印缩放"
+    },
+    {
+      "path": "app/assets/story/offering.webp",
+      "use": "供簿",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "四猪三羊一空格",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 136902,
+      "size": [
+        1024,
+        640
+      ],
+      "postProcessing": "第四只羊的格子取自改过的一张"
+    },
+    {
+      "path": "app/assets/story/offering-burnt.webp",
+      "use": "烧过棚的供簿",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "左页两间着火的棚，左下角焦了",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 143338,
+      "size": [
+        1024,
+        640
+      ],
+      "postProcessing": "只取左页，右页与供簿相同"
+    },
+    {
+      "path": "app/assets/story/offering-sheep.webp",
+      "use": "供簿",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "第四只羊",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 12172,
+      "size": [
+        177,
+        140
+      ],
+      "postProcessing": "两张供簿相减取出"
+    },
+    {
+      "path": "app/assets/stage/sheds.webp",
+      "use": "试扇草棚",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "两间完好草棚",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 52114,
+      "size": [
+        640,
+        291
+      ],
+      "postProcessing": "抠去蓝底，裁边"
+    },
+    {
+      "path": "app/assets/stage/hens.webp",
+      "use": "试扇的鸡",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "三只跑开的母鸡",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 20890,
+      "size": [
+        480,
+        128
+      ],
+      "postProcessing": "与草棚同一次出图，打成一行三格"
+    },
+    {
+      "path": "app/assets/items/invite.webp",
+      "use": "请帖与酒盏",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "压着酒杯的请帖；酒盏",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 33068,
+      "size": [
+        512,
+        256
+      ],
+      "postProcessing": "抠去蓝底，两格"
+    },
+    {
+      "path": "app/assets/story/ledger-ink.webp",
+      "use": "末页墨画",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "十三幅墨画",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 133894,
+      "size": [
+        1400,
+        840
+      ],
+      "postProcessing": "三次出图，白底转透明，打成五列三行"
+    },
+    {
+      "path": "app/assets/story/ledger-paper.webp",
+      "use": "末页册子",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "金栏朱印的册页；草纸麻线的册页",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 82344,
+      "size": [
+        1024,
+        640
+      ],
+      "postProcessing": "抠去蓝底，左右各半"
+    },
+    {
+      "path": "app/assets/units/luosha_bow.webp",
+      "use": "结局",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "罗刹女深拜",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 58664,
+      "size": [
+        784,
+        562
+      ],
+      "postProcessing": "抠图，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/luosha_plead.webp",
+      "use": "劝降",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "罗刹女拦在两人中间",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 96422,
+      "size": [
+        667,
+        888
+      ],
+      "postProcessing": "抠图，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/wukong_reach.webp",
+      "use": "求赦",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "悟空弯腰伸手扶人",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 55926,
+      "size": [
+        537,
+        621
+      ],
+      "postProcessing": "抠图，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/wukong_away.webp",
+      "use": "劝降与结局",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "悟空背过身",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 48340,
+      "size": [
+        269,
+        791
+      ],
+      "postProcessing": "抠图，毛色拉回待机图"
+    },
+    {
+      "path": "app/assets/units/bajie_reach.webp",
+      "use": "假八戒",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "两手伸来要扇，没带钉耙",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 49378,
+      "size": [
+        581,
+        711
+      ],
+      "postProcessing": "抠图，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/niumowang_ride.webp",
+      "use": "会牛",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "牛魔王骑辟水金睛兽",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 145150,
+      "size": [
+        1062,
+        792
+      ],
+      "postProcessing": "抠图，去品红残色"
+    },
+    {
+      "path": "app/assets/units/nezha_book.webp",
+      "use": "收场",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "哪吒翻开册子，只有一张牛首像",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 103232,
+      "size": [
+        581,
+        927
+      ],
+      "postProcessing": "抠图，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/tail.webp",
+      "use": "骗扇",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "猴尾",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 7592,
+      "size": [
+        118,
+        214
+      ],
+      "postProcessing": "从弯腰扶人那张裁出"
+    },
+    {
+      "path": "app/assets/world/bajie_reach.webp",
+      "use": "假八戒在地图上迎面跑来",
+      "generatedAt": "2026-12-22",
+      "reason": "用画面代替剧情里的文字",
+      "reference": "本作已有的立绘、底景与图标",
+      "subject": "两手伸来要扇，没带钉耙",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 42226,
+      "size": [
+        343,
+        420
+      ],
+      "postProcessing": "由 units/bajie_reach.webp 缩小，没有另行生成"
+    },
+    {
+      "path": "app/assets/units/yaojiang_down.webp",
+      "use": "摩云洞妖将败阵伏地",
+      "generatedAt": "2026-12-23",
+      "reason": "原先借受击或站立那张歪着放，看不出是败了",
+      "reference": "本作已有的立绘与倒地姿势图",
+      "subject": "双膝跪倒，一手撑地，刀横在身前",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 70724,
+      "size": [
+        754,
+        409
+      ],
+      "postProcessing": "洋红底闭式抠图，清去边上的品红，按头身比例缩放"
+    },
+    {
+      "path": "app/assets/units/pixie_down.webp",
+      "use": "辟水金睛兽倒下",
+      "generatedAt": "2026-12-23",
+      "reason": "原先借受击或站立那张歪着放，看不出是败了",
+      "reference": "本作已有的立绘与倒地姿势图",
+      "subject": "四足收拢伏地，头颈贴着地面",
+      "forbidden": [
+        "文字、印章、水印"
+      ],
+      "bytes": 68194,
+      "size": [
+        868,
+        291
+      ],
+      "postProcessing": "洋红底闭式抠图，清去边上的品红，按头身比例缩放"
     }
   ],
   "postProcessing": {

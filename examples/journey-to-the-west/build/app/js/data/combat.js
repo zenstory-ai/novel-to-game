@@ -1,6 +1,5 @@
 // 战斗数据表。规则引擎只读这些表：加角色、敌人、招式只改这里。
 
-export const ELEMENTS = ['金', '木', '土', '水', '火'];
 // 金克木、木克土、土克水、水克火、火克金
 export const BEATS = { 金: '木', 木: '土', 土: '水', 水: '火', 火: '金' };
 export const ELEMENT_COEF = { ke: 1.5, beike: 0.66, none: 1 };

@@ -42,7 +42,6 @@ export function create2D(canvas) {
         const iw = fr.img.width, ih = fr.img.height;
         if (u.gray > 0.3 || u.flashA > 0.3) x.filter = `grayscale(${u.gray}) brightness(${1 + u.flashA * 1.5 - u.gray * 0.35})`;
         x.drawImage(fr.img, uv[0] * iw, uv[1] * ih, uv[2] * iw, uv[3] * ih, -fr.fx * k, -fr.fy * k, fr.w * k, fr.h * k);
-        if (u.echo > 0.01 && u.echoFrame && u.pose === 'idle') { const e = u.echoFrame, q = e.mpp * u.size * s; x.globalAlpha = u.echo * u.alpha; x.drawImage(e.img, -e.fx * q, -e.fy * q, e.w * q, e.h * q); }
         if (u.bladeA && fr.blades) { x.filter = 'none'; x.globalAlpha = Math.min(1, Math.abs(u.bladeA)) * u.alpha * 0.55; x.globalCompositeOperation = u.bladeA > 0 ? 'lighter' : 'source-over'; x.strokeStyle = u.bladeA > 0 ? `rgb(${u.bladeCol.map((v) => Math.round(v * 255)).join(',')})` : '#26242a'; x.lineCap = 'round'; x.lineWidth = 0.07 * s; for (const [a1, b1, a2, b2] of fr.blades) { x.beginPath(); x.moveTo((a1 - fr.fx) * k, (b1 - fr.fy) * k); x.lineTo((a2 - fr.fx) * k, (b2 - fr.fy) * k); x.stroke(); } }
         x.restore();
       }

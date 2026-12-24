@@ -1,11 +1,12 @@
 // 火脉残图：火口边九块刻砖，翻开看底下压着什么。规则在 rules/treasure.js；翻出什么、妖气涨没涨，都由画面自己演。
 
-import { h, clear, wait, armGuard, glyph } from '../core/dom.js';
+import { h, clear, wait, armGuard, glyph, ms, calm } from '../core/dom.js';
 import { firstTime } from '../core/store.js';
 import { GUIDES, HUNT, createHunt, dig, settleSafe, goDeep, finishDeep, view, haulText } from '../rules/treasure.js';
 import { PARTY } from '../data/combat.js';
 import { uiArt, unitArt, itemArt, bgArt, faceStyle, attackArt, TILE_ICON } from '../data/art.js';
-import { fly, pickCards, hand, fx, input } from '../ui/kit.js';
+import { fly, pickCards, hand, fx, input, peekable } from '../ui/kit.js';
+import { beat } from './acts.js';
 import { audio } from '../core/audio.js';
 
 const FIRE = uiArt('element-fire'), RELIC = uiArt('tile-relic');
@@ -19,7 +20,8 @@ const TAG = { 金: '多半是残简', 木: '盘根，会带开旁边', 水: '药
 const img = (src, cls = '') => h(`img${cls}`, { src, alt: '', draggable: false });
 const brick = (i, ...kids) => h('span.brick', { style: { '--bx': `${(i % 3) * 50}%`, '--by': `${Math.floor(i / 3) * 50}%` } }, kids);
 
-// 三人各有一手，挑人的时候先演给人看
+// 三人各有一手，挑人的时候先演给人看；还不明白的指着、按住，牌上有一句
+const KNACK = { wukong: '认得出深处妖穴', bajie: '头一块带开旁边', sha: '头一朵火他压灭' };
 const DEMO = {
   wukong: () => [brick(0, h('i.shade', { style: faceStyle('mob_fire2') })), brick(1), brick(5, h('i.shade', { style: faceStyle('mob_fire1') }))],
   bajie: () => [brick(3, h('i.lid.first', {}, img(attackArt('bajie')))), brick(4, h('i.lid.next', {}, img(RELIC))), brick(8)],
@@ -40,7 +42,7 @@ export function runHunt(stage, { seed, clue }) {
       if (!d || busy) return;
       e.preventDefault();
       input.keys = true;
-      if (!state) { picks.step(d[0] + d[1]); return; }
+      if (!state) { picks?.step(d[0] + d[1]); return; }
       const list = [...root.querySelectorAll('.tile, .way')], cols = root.dataset.step === 'ways' ? 1 : 3, here = list.indexOf(document.activeElement);
       if (cols === 1) { list[d[0] + d[1] > 0 ? 1 : 0].focus(); return; }
       if (here >= 0) at = here;
@@ -49,12 +51,23 @@ export function runHunt(stage, { seed, clue }) {
     };
     window.addEventListener('keydown', onKey);
 
+    // 先看清要翻的是什么：九块砖摆在地上，缝里依次一亮，有残简、有药、也有火，随即又合上。看明白了，三个人才上来等着点
+    async function peekUnder() {
+      const seen = { 1: RELIC, 3: itemArt('jinchuang'), 8: FIRE }, order = [1, 3, 8];
+      const board = h('div.hunt-board.seen', { 'aria-hidden': 'true' }, h('div.hunt-grid', {}, Array.from({ length: 9 }, (_, i) => brick(i, seen[i] && h('i.lid', { style: { '--i': order.indexOf(i) } }, img(seen[i]))))));
+      root.append(board);
+      await beat('bricks', async () => { audio.sfx('thud', { volume: 0.5 }); await wait(2300); });
+      board.classList.add('off');
+      await wait(260);
+      board.remove();
+    }
     function pickGuide() {
-      const cards = Object.values(GUIDES).map((g) => h('button.guide', { type: 'button', data: { guide: g.key, key: g.key }, 'aria-label': `${g.name}：${g.desc}` }, img(unitArt(PARTY[g.key].art), '.who'), h('span.demo', {}, DEMO[g.key]())));
+      const cards = Object.values(GUIDES).map((g) => peekable(h('button.guide', { type: 'button', data: { guide: g.key, key: g.key }, 'aria-label': `${g.name}：${g.desc}` }, img(unitArt(PARTY[g.key].art), '.who'), h('span.demo', {}, DEMO[g.key]())), `guide-${g.key}`, () => ({ name: PARTY[g.key].name, say: KNACK[g.key] })));
       const row = h('div.guides', {}, cards);
-      picks = pickCards(cards, { onPick: (key) => { audio.sfx('quest'); state = createHunt(seed, key, { clue }); bricks(); } });
+      picks = pickCards(cards, { onPick: (key) => { audio.sfx('quest'); guideHand?.stop(true); guideHand = null; state = createHunt(seed, key, { clue }); bricks(); } });
       root.append(row);
       cards[0].focus({ preventScroll: true });
+      guideHand = hand('hunt-guide', () => (state ? null : [cards[1].querySelector('.who')]), { again: true });
     }
 
     // ---------- 翻砖 ----------
@@ -77,7 +90,7 @@ export function runHunt(stage, { seed, clue }) {
       clear(root).append(news,
         h('div.hunt-who', { 'aria-hidden': 'true' }, img(unitArt(who))),
         h('div.hunt-board', {},
-          h('div.hunt-top', {}, h('div.sticks', { role: 'img', data: { ui: 'digs' } }, sticks), h('div.threat', { role: 'img', data: { ui: 'threat' } }, el.imp, el.sha, flames, el.waker)),
+          h('div.hunt-top', {}, peekable(h('div.sticks', { role: 'img', data: { ui: 'digs' } }, sticks), 'digs', () => ({ name: '撬棍', say: '撬一块，少一根' })), peekable(h('div.threat', { role: 'img', data: { ui: 'threat' } }, el.imp, el.sha, flames, el.waker), 'threat', () => ({ name: '妖气', say: '火点满了，妖就扑来' }))),
           h('div.hunt-grid', { class: deep ? 'deep' : '' }, tiles)),
         h('div.hunt-haul', { data: { ui: 'haul' } }, el.risk, h('div.sack-seat', {}, el.sack, el.safe)));
       sync();
@@ -133,6 +146,14 @@ export function runHunt(stage, { seed, clue }) {
       by.remove();
     }
 
+    // 一根撬棍飞过去，插进砖缝一别：撬一块就少一根
+    async function pry(stick, tile) {
+      if (!stick) return;
+      const a = stick.getBoundingClientRect(), b = tile.getBoundingClientRect(), to = `translate(${b.left + b.width * 0.5 - a.left}px, ${b.bottom - a.height * 0.8 - a.top}px)`;
+      if (!calm()) await stick.animate([{ transform: 'none' }, { transform: `${to} rotate(-28deg)`, offset: 0.62 }, { transform: `${to} rotate(-28deg)`, offset: 0.74 }, { transform: `${to} rotate(34deg)` }], { duration: Math.max(1, ms(430)), easing: 'ease-in-out' }).finished.catch(() => {});
+      stick.classList.add('used');
+    }
+
     async function onDig(index) {
       if (busy) return;
       const was = view(state).threat, events = dig(state, index);
@@ -140,7 +161,7 @@ export function runHunt(stage, { seed, clue }) {
       guideHand?.stop(true); guideHand = null;
       busy = true;
       el.tiles.forEach((b) => { b.disabled = true; });
-      el.sticks[view(state).digLimit - view(state).digs]?.classList.add('used');
+      await pry(el.sticks[view(state).digLimit - view(state).digs], el.tiles[index]);
       let lit = was;
       const to = view(state).layer === 'deep' ? el.risk : el.sack;
       for (const e of events) {
@@ -198,7 +219,7 @@ export function runHunt(stage, { seed, clue }) {
       bricks();
     }
 
-    // 收场：东西摆开看一眼，残简当着面化成探路人身上的金珠。点一下或过两秒半就走
+    // 收场：东西摆开看一眼，残简当着面化成探路人身上的金珠。点一下或过四秒就走
     async function leave() {
       const r = state.result, items = Object.entries(r.items);
       if (items.length || r.potential || r.skillPoint) {
@@ -209,14 +230,14 @@ export function runHunt(stage, { seed, clue }) {
         const page = h('div.tally', { role: 'status', 'aria-label': `带走：${haulText(r.items, r.relics)}` }, img(uiArt('bag'), '.hunt-sack'), loot.length > 0 && h('div.tally-loot', {}, loot), grow);
         const guard = armGuard(page, 350);
         clear(root).append(h('div.hunt-who', { 'aria-hidden': 'true' }, img(unitArt(PARTY[r.guide].art))), page);
-        await new Promise((past) => { page.addEventListener('click', past, { once: true }); wait(2500).then(past); });
+        await new Promise((past) => { page.addEventListener('click', past, { once: true }); wait(4200).then(past); });
         guard.off();
       }
       root.dataset.step = 'done';
       resolve(r);
     }
 
-    pickGuide();
+    peekUnder().then(pickGuide);
   });
   return { done, close: () => { guideHand?.stop(); window.removeEventListener('keydown', onKey); root.remove(); } };
 }

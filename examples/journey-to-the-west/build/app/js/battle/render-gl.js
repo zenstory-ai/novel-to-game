@@ -359,7 +359,6 @@ export function createGL(canvas) {
         if (u.add) gl.blendFunc(gl.ONE, gl.ONE);
         for (const g of u.ghosts ?? []) drawUnit(u, 0, U, { X: g.X, d: g.d, z: g.z, rot: g.rot, alpha: g.a, smearA: Math.max(0.5, u.smear), bright: 1.15 });
         drawUnit(u, 0, U);
-        if (u.echo > 0.01 && u.echoFrame && u.pose === 'idle') drawUnit(u, 0, U, { frame: u.echoFrame, alpha: u.echo * (0.86 + 0.14 * Math.sin(S.t * 3)), bright: 1.3 });
         if (u.add) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       }
       // 6 风与雨

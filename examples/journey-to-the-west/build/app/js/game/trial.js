@@ -1,4 +1,4 @@
-// 试扇一幕：悟空举扇一挥，火头一点没低，吃了风反蹿起来，把人逼退。旁人的话在这之后才说。
+// 试扇一幕：悟空举扇一挥，火头一点没低，吃了风反蹿起来，把人逼退。盖在火口那一幕上演，演完撤掉。
 // 直扇火口烧的是整道山脚火墙；先试边火只是路旁一簇。与结局三扇同一套画法，拿不到 WebGL2 就摆静止的图。
 
 import { h, wait, pace, calm } from '../core/dom.js';
@@ -24,7 +24,7 @@ const FRAMES = {
   },
 };
 
-// 演完留下底景给接着的对白用；返回的 Promise 在演完或玩家点过之后落定
+// done 在演完或玩家点过之后落定，close 撤台
 export function playTrial(host, kind) {
   const root = h('div.screen.backdrop.trial', { role: 'img', 'aria-label': '悟空举扇一挥，火不低，反蹿起来', data: { ui: 'trial', kind, beat: 'raise' }, style: { backgroundImage: `url(${bgArt('huoyan')})` } });
   host.append(root);
@@ -40,9 +40,6 @@ export function playTrial(host, kind) {
     window.removeEventListener('keydown', onKey, true);
     root.dataset.beat = 'done';
     finish();
-    // 画布化进底景，人物交给立绘
-    canvas.classList.add('off'); root.querySelector('.trial-still')?.classList.add('off');
-    setTimeout(() => { loop?.stop(); paint?.destroy(); canvas.remove(); root.querySelector('.trial-still')?.remove(); }, 460 * pace.base + 60);
   };
   const bornAt = performance.now(), ready = () => performance.now() - bornAt > 500 * pace.base;
   const onKey = (e) => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); if (!e.repeat && ready()) end(); };
@@ -51,7 +48,7 @@ export function playTrial(host, kind) {
   const cue = (n, at, beat, name, opt) => { if (rung === n && clock >= at) { rung += 1; root.dataset.beat = beat; audio.sfx(name, opt); } };
 
   function draw(t, dt) {
-    if (!paint.alive || over) return;
+    if (!paint.alive) return;
     if (started) clock += dt / pace.base;
     const T = still ? (clock < 1.1 ? TRIAL.swing + 0.4 : TRIAL.peak + 0.3) : clock, w = paint.w, hh = paint.h, F = frames[w / hh > 1 ? 'wide' : 'tall'];
     cue(0, TRIAL.swing, 'swing', 'fan1'); cue(1, TRIAL.turn - 0.05, 'surge', 'firefx', { volume: 1, rate: 0.8 }); cue(2, TRIAL.peak - 0.1, 'back', 'heavy', { volume: 0.7 });
@@ -79,7 +76,7 @@ export function playTrial(host, kind) {
     const put = (pose, turn, a = 1) => { const m = ENDING_FIGURE[pose]; paint.layer(pose, [fx - m.footX * k, fy - m.footY * k, m.w * k, m.h * k], { a, turn: [turn, fx, fy], tint: [1 + warm, 1, 1 - warm * 0.7] }); };
     if (T < TRIAL.swing) put('raise', Math.max(0, T - TRIAL.swing + 0.3) * 0.3);
     else if (T < TRIAL.peak - 0.05) { const s = Math.min(1, (T - TRIAL.swing) / 0.3), out = 1 - (1 - s) ** 3; if (s < 0.7) put('sweep', 0.42 * (1 - out), 0.35); put('sweep', 0.22 * (1 - out) - 0.04); } else put('raise', 0.16 * hit * (1 - ease((T - TRIAL.peak - 0.4) / 0.8)) + 0.03);
-    if (clock >= (still ? 2.6 : TRIAL.end)) end();
+    if (!over && clock >= (still ? 2.6 : TRIAL.end)) end();
   }
 
   // 没有画布：两张立绘换一换，火色跟着亮起来
@@ -100,5 +97,5 @@ export function playTrial(host, kind) {
     for (const key of ['bajie', 'sha']) { list[`${key}-idle`] = unitArt(key); list[`${key}-hit`] = POSES[key].hit.src; }
     loaded = paint.load(list, { wrapX: ['blaze'] }).then(() => { if (!over && paint.alive) loop = runLoop(draw); }).catch(() => { paint.destroy(); if (!over) stills(); });
   } else stills();
-  return { root, done, begin: () => begin(), loaded: loaded };
+  return { root, done, begin: () => begin(), loaded, close() { loop?.stop(); paint?.destroy(); root.remove(); } };
 }

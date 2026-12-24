@@ -39,7 +39,9 @@ export function createFx(canvas, { due = pacer() } = {}) {
   const fx = {
     resize,
     setView(v) { view = v; },
+    get busy() { return parts.length > 0 || shapes.length > 0 || !!weather; },
     setScale(k) { K = k; },
+    burst,
     // 尾迹：飞虫、火星一路洒下的亮点
     trail(x, y, colors = PALETTE.金, count = 3, k = 1) { for (let i = 0; i < count; i += 1) spawn({ x: x + rand(-5, 5), y: y + rand(-5, 5), vx: rand(-30, 30), vy: rand(-20, 60), life: rand(0.35, 0.8), size: rand(1.5, 4) * k, color: colors[i % colors.length], shape: 'dot', drag: 0.96, add: false }); },
     // 落地扬尘：贴着地面向两侧铺开

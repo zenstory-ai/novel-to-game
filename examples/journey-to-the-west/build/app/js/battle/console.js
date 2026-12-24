@@ -92,15 +92,14 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
   function setAuto(on) { autoAll = on; audio.sfx('click'); refresh(); if (on) live?.autoAll(); else live?.redraw(); }
 
   // ---------- 摆在哪 ----------
-  // 圆牌跟着当前这位左右走，高矮由样式定死；竖屏放不下五枚加左右挪，就居中
+  // 圆牌守在我方脚下同一处，换人、换层都不挪窝，手才记得住哪枚在哪；轮到谁，看他脚下那圈光。竖屏居中
   let foot = null;
   function place() {
     if (!foot) return;
-    const W = root.clientWidth, tall = stage.camera.view.tall, u = stage.unit(foot);
-    if (!u) return;
-    const m = stage.camera.matrix(), p = stage.camera.toBase(stage.camera.at(u.hx, u.hd)), x = p.x * m.z + m.tx;
+    const W = root.clientWidth, tall = stage.camera.view.tall, m = stage.camera.matrix(), team = state.units.filter((u) => u.side === 'party').map((u) => stage.unit(u.id));
+    const x = team.reduce((n, u) => n + stage.camera.toBase(stage.camera.at(u.hx, u.hd)).x, 0) / team.length * m.z + m.tx;
     const fit = (el, extra = 0) => { const half = el.offsetWidth / 2; return Math.round(tall ? W / 2 : Math.max(half + 14, Math.min(W - half - 14 - extra, x))); };
-    const cx = fit(row, repeat.offsetWidth + 18); // 「沿用」在不在都给它留着位置：圆牌一回合与下一回合不挪窝
+    const cx = fit(row, 70); // 「沿用」在不在都给它留着位置
     deck.style.setProperty('--cx', `${cx}px`); deck.style.setProperty('--lx', `${fit(layer)}px`);
     deck.style.setProperty('--rx', `${cx + row.offsetWidth / 2 + 16}px`);
     placeTag();
@@ -343,7 +342,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
         b.addEventListener('focus', () => { if (input.keys) { sel = i; look(i); } });
         const s = o.skill, buff = s?.buff ?? o.item?.buff;
         return peekable(b, o.key, () => (hands.length ? null : { pic: opPic(o.kind, o.key), name: o.name, say: BRIEF[o.brief ?? o.key], num: o.n ?? null,
-          effects: [aimMark(o.to), s?.mul > 0 && heft(s.mul), buff && buffFx(buff.id), o.mp > 0 && fx('spirit', { n: o.mp }), o.sp && fx('rage', { n: o.sp > u.sp ? `${u.sp}/${o.sp}` : o.sp })].filter(Boolean) }));
+          effects: [aimMark(o.to), s?.mul > 0 && heft(s.mul), buff && buffFx(buff.id), o.mp > 0 && fx('spirit', { n: o.off ? `${u.mp}/${o.mp}` : o.mp }), o.sp && fx('rage', { n: o.sp > u.sp ? `${u.sp}/${o.sp}` : o.sp })].filter(Boolean) }));
       }
       function openLayer(kind, list) {
         untaught(kind === 'skills' ? 'skill' : '');
@@ -373,7 +372,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
         // 还办不成：晃一下，亮出这一招的牌，差多少写在上头
         if (o.off) { const b = layer.children[i + 1]; b.animate(calm() ? [] : [{ translate: '0' }, { translate: '-5px' }, { translate: '5px' }, { translate: '0' }], { duration: 200 }); if (!input.keys) glance(b); return; }
         if (MANY.has(o.to)) {
-          if (finger && tapped !== o.key) { tapped = o.key; return; } // 手指第一下只看，第二下才出
+          if (finger && tapped !== o.key) { tapped = o.key; teach('use', () => { const n = layer.children[sel + 1]; return n ? [n] : null; }); return; } // 手指第一下只看，第二下才出
           commit(o.make(o.to === 'self' && o.kind === 'stunt' ? u.id : undefined), o.key === 'jiuchipaba' ? 'skill-pick' : '');
           return;
         }
@@ -397,10 +396,14 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
       const back = () => { if (mode === 'main' || mode === 'sent') { if (trail.length) retract(trail[trail.length - 1]); return; } if (mode === 'target' && from !== 'main') { setMode(from); tapped = null; look(sel); if (input.keys) layer.children[sel + 1]?.focus({ preventScroll: true }); return; } showMain(); };
 
       // 场上的点击：眼下瞄着什么，就对他出什么
-      const unitAt = (e) => { const n = e.target.closest?.('.unit-hit'); return n ? n.parentNode.dataset.id : null; };
+      // 头顶的箭头也算他身上：手指常照着箭头点
+      const unitAt = (e) => { const n = e.target.closest?.('.unit-hit, .pick-arrow'); return n ? n.parentNode.dataset.id : null; };
       function onField(e) {
         const id = unitAt(e);
-        if (!id || !live) return;
+        if (!live) return;
+        // 真扇这类不挑人的：选定以后点场上哪里都是用它，不必回头再找那张图
+        if (!sealing && mode !== 'main' && aimed?.to === 'none' && !opts[sel]?.off && (id || tapped === aimed.key)) { choose(sel, e); return; }
+        if (!id) return;
         const el = els.get(id), t = unitById(state, id);
         if (!el.hit.dataset.target) { if (t.side === 'party' && cmds[id]) retract(id); return; }
         if (sealing) return;

@@ -24,6 +24,10 @@ input which previously passed belongs under `Changed`, not `Fixed`.
   - 战斗改为有统一机位、地面投影与受光的彩绘舞台，主要角色各有蓄力、出手、受击、倒地等姿势，芭蕉扇真的挥得动（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-painted-stage.md)）。
   - 行走地图里的人物按场景受光，能走到树和屋檐后面，水、火与旗会动（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-figures-in-painting.md)）。
   - 标题、开场、对白、假扇试火与结局重新设计，横竖屏各自构图（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-front-of-house.md)）。
+- **《西游记 · 三借芭蕉扇》改成用画面和动作讲故事**（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-pictures-for-words.md)）：
+  - 对话框、选择卡、旁白、战斗指令台、任务与阵型面板全部取消。人物站在画里演，话是头顶的一句气泡，选项贴在人与东西旁边；说明只在指着或按住时出现。
+  - 一局有 15 处由玩家亲手做：拉画卷、合脚印、敲鼓、割缰绳、拖扇柄、放下金箍棒等，鼠标、触屏、键盘都行，不限时。
+  - 一局剧情要读的字由 3876 减到 443，点着翻页与挑选由 128 次减到 26 次。规则、数值与抉择的后果不变。
 - **《金瓶梅 · 风月总账》画面重做**：立绘会呼吸、眨眼并受场景光影响，选门是一座真的夜院，护灯的进度就是光；手机上画面铺满竖屏且同框不挤脸；雨夜、夜谈、西厢、宴席等与正文相反的画面逐句改对。年龄确认与分级开关不变（[决策笔记](.agents/notes/implemented/feature/2026-12-22-jin-ping-mei-living-stage.md)）。
 
 ### Fixed

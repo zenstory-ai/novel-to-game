@@ -6,7 +6,7 @@ import { beginRound, resolveRound, alive, unitById, actionQueue, heavyTarget, ch
 import { STUNTS, SKILLS, FORMS, ITEMS, BUFF_INFO, ENEMIES } from '../data/combat.js';
 import { BOSS_KEYS, STAGES, project, ground, slotOf } from '../data/stages.js';
 import { h, clear, ms, wait, holdFor, waitReal, pacer, glyph } from '../core/dom.js';
-import { uiArt, faceStyle, skillSheet } from '../data/art.js';
+import { uiArt, itemArt, faceStyle, skillSheet } from '../data/art.js';
 import { image } from '../core/assets.js';
 import { createFx } from './fx.js';
 import { createStage } from './stage.js';
@@ -20,11 +20,11 @@ import { fx as sign, input, peekable } from '../ui/kit.js';
 
 export { resultCard, clueOf } from './finale.js';
 
-const YIELDS = new Set(['luosha', 'niumowang', 'whitebull']);
+const YIELDS = new Set(['luosha', 'niumowang', 'whitebull', 'yumian', 'yaojiang']); // 后头还要露面的，败了只是伏下，不化墨散去
 const IMPACT = new Set(['damage', 'miss', 'ward', 'heal', 'mp', 'buff', 'resist', 'immune']);
 const RESULT = new Set([...IMPACT, 'death', 'phase', 'relief', 'summon', 'field_break', 'revive', 'caught', 'catch_fail', 'rout']);
-// 第一次登场要报名的三位，全局各一次
-const NAMED = new Set(['luosha', 'yumian', 'niumowang']);
+// 第一次登场要报名的几位，全局各一次
+const NAMED = { ...Object.fromEntries(['luosha', 'yumian', 'niumowang'].map((k) => [k, ENEMIES[k].name])), nezha: '哪吒' };
 // 五行施法阵的两色（0–1）
 const EL_RGB = {
   金: [[1, 0.95, 0.68], [0.95, 0.74, 0.22]], 木: [[0.85, 1, 0.72], [0.38, 0.8, 0.4]], 水: [[0.86, 0.96, 1], [0.32, 0.68, 0.98]],
@@ -33,7 +33,7 @@ const EL_RGB = {
 // 耗法重、耗怒的招算大招：给镜头
 const BIG_SKILLS = new Set([...Object.values(SKILLS).filter((s) => (s.mp ?? 0) >= 20).map((s) => s.name), ...Object.values(STUNTS).map((s) => s.name)]);
 
-export function runBattleView(host, { state, labels, tutorial = false, canAutoAll = true, onBeat = null }) {
+export function runBattleView(host, { state, labels, tutorial = false, canAutoAll = true, onBelly = null }) {
   state.trackSnap = true;
   const def = state.def;
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -168,7 +168,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     el.root.classList.toggle('defending', !!s.defending);
     el.root.classList.toggle('charging', !!s.charging);
     if (s.defending && s.alive) stage.tween(stage.ring(`def-${id}`, id, { kind: 2, c1: [1, 0.95, 0.7], c2: [0.96, 0.7, 0.22], sq: 0.86 }), { a: 1 }, 240); else stage.dropRing(`def-${id}`, 240);
-    if (s.charging && s.alive) { st.glowCol = [1, 0.2, 0.06]; if (st.glow < 0.5) stage.tween(st, { glow: 0.62 }, 400); stage.tween(stage.ring(`chg-${id}`, id, { kind: 3, c1: [1, 0.62, 0.36], c2: [0.95, 0.16, 0.06] }), { a: 0.95 }, 260); } else { if (st.glow > 0 && !s.charging) stage.tween(st, { glow: 0 }, 260); stage.dropRing(`chg-${id}`); }
+    if (s.charging && s.alive) { st.glowCol = [1, 0.2, 0.06]; if (st.glow < 0.15) stage.tween(st, { glow: u.key === 'whitebull' ? 0.2 : 0.62 }, 400); stage.tween(stage.ring(`chg-${id}`, id, { kind: 3, c1: [1, 0.62, 0.36], c2: [0.95, 0.16, 0.06] }), { a: 0.95 }, 260); } else { if (st.glow > 0 && !s.charging) stage.tween(st, { glow: 0 }, 260); stage.dropRing(`chg-${id}`); }
     const form = unmasked.has(id) ? null : s.form, art = form ? FORMS[form].art : s.art;
     if (art !== el.art) { el.art = art; stage.setArt(id, art); place1(u); }
     el.root.dataset.form = form ?? '';
@@ -210,8 +210,10 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     if (pair.length > 1) stage.cord(pair[0].id, pair[1].id, on);
     root.dataset.guard = on ? '1' : '';
   }
-  // 变了身的，一回合比一回合透出原形
-  function fadeForms() { for (const u of alive(state, 'party')) stage.echo(u.id, u.form ? u.art : null, u.form ? { 3: 0, 2: 0.24, 1: 0.5 }[u.form.turns] ?? 0 : 0); }
+  // 变了身的，血条底下几粒金点，一回合灭一粒，灭完就变回来
+  function countForms() { for (const u of state.units) if (u.side === 'party') els.get(u.id)?.root.style.setProperty('--form', u.alive && u.form ? u.form.turns : 0); }
+  // 收起架势，往来路退出画面
+  const runOff = (list) => { audio.sfx('step'); return Promise.all(list.map((u) => { const s = stage.unit(u.id); stage.pose(u.id, 'idle'); s.face = 1; return stage.tween(s, { X: s.hx + 7, alpha: 0 }, 560, 'in2'); })); };
   function setActive(id) {
     for (const [k, el] of els) el.root.classList.toggle('active', k === id);
     if (!id) { stage.dropRing('active'); return; }
@@ -324,10 +326,10 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       const el = els.get(e.unit);
       if (!el) return;
       for (const k of ['def', 'chg']) stage.dropRing(`${k}-${e.unit}`);
-      if (YIELDS.has(u.key) && u.side === 'enemy') {
+      if (YIELDS.has(u.key) && u.side === 'enemy' && !e.rout) {
         el.root.classList.add('yield');
         log(`${u.name}认输`);
-        if (marked) mark(null);
+        if (marked && e.unit === bossId) mark(null);
         await show.fall(e.unit, 'yield');
       } else if (e.rout) {
         // 主将认输，余众停手：人还站在原地，不倒也不散
@@ -363,7 +365,6 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       show.menace(e.unit);
       await wait(700);
       stage.wide(360);
-      await onBeat?.('phase');
     } else if (e.t === 'relief') {
       // 土地接力：土地拄杖现身在队伍身后，在场伙伴逐个回血飘字，再退场
       audio.sfx('quest');
@@ -427,11 +428,11 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     }
   }
 
-  // ---------- 题字：只有两处 ----------
-  // 首领头一回登场报个名，全局各一次
-  function nameplate(u) {
-    if (!u || !NAMED.has(u.key) || !firstTime(`name-${u.key}`)) return;
-    const el = h('div.nameplate', { data: { ui: 'nameplate', lettering: '' } }, ENEMIES[u.key].name), stay = holdFor(1300, ENEMIES[u.key].name);
+  // ---------- 题字：只有报名与三扇 ----------
+  // 首领头一回登场报个名，全局各一次；半路杀到的哪吒也报
+  function nameplate(key) {
+    if (!NAMED[key] || !firstTime(`name-${key}`)) return;
+    const el = h('div.nameplate', { data: { ui: 'nameplate', who: key, lettering: '' } }, NAMED[key]), stay = holdFor(1300, NAMED[key]);
     el.style.animationDuration = `${stay}ms`;
     root.append(el);
     setTimeout(() => el.remove(), stay);
@@ -580,11 +581,11 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       }
       case 'form_end': {
         const p = pt(e.unit); fx.smoke(p.x, p.y, { count: 14 }); audio.sfx('transform', { volume: 0.5 });
-        stage.echo(e.unit, null, 0); paintAll(e.snap); await wait(360); break;
+        els.get(e.unit).root.style.setProperty('--form', 0); paintAll(e.snap); await wait(360); break;
       }
       case 'finisher':
         setActive(null);
-        await solo(() => show.finisher(e.actor, e.target, () => wait(1300), () => { unmasked.add(e.actor); paint(e.actor, e.snap?.[e.actor]); }));
+        await solo(() => show.finisher(e.actor, e.target, (kick) => onBelly?.(kick, () => stage.crown(e.target)), () => { unmasked.add(e.actor); paint(e.actor, e.snap?.[e.actor]); }));
         break;
       case 'telegraph': {
         audio.sfx('telegraph');
@@ -602,9 +603,10 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
         Object.assign(g, stage.camera.view.tall ? { hx: boss.hx + 1.35, hd: boss.hd - 0.2, hz: 2.05, size: 1.05 } : { hx: g.hx + 0.4, hd: boss.hd + 0.2, hz: 0.66, size: 1.05 }); Object.assign(g, { X: g.hx + 1.6, d: g.hd, z: 4.4, alpha: 0 });
         stage.tween(g, { alpha: 1 }, 140); stage.tween(g, { X: g.hx, z: g.hz }, 420, 'out');
         musterTroops();
+        nameplate('nezha');
         log(`${e.name}助阵，天兵四面合围`);
-        await wait(1100);
-        await onBeat?.('assist');
+        if (motion) stage.focus(['assist'], 1.3, 520, { ease: 'out' }); // 来的是谁，先让人看清
+        await wait(1900);
         if (motion) { stage.focus([e.target], 1.24, 300, { ease: 'out' }); g.smear = 0.7; g.smearX = 0.14; g.smearY = -0.05; }
         await stage.tween(g, { X: boss.hx + 1.3, z: 0.9, d: boss.hd - 0.3, rot: 0.3 }, motion ? 240 : 10, 'in2');
         g.smear = 0; stage.hitStop(150); show.punch(0.1);
@@ -628,31 +630,38 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
         if (e.kind === 'blow') {
           const el = els.get(boss.id);
           if (!boss.alive) { el.root.classList.remove('yield', 'dead'); stage.unit(boss.id).dying = false; await show.rise(boss.id); }
-          await onBeat?.('blow');
           const hero = alive(state, 'party').find((u) => u.key === 'wukong') ?? alive(state, 'party')[0];
           if (hero) els.get(hero.id).root.classList.add('gone');
           await solo(() => show.blow(boss.id, hero?.id, () => wait(1000)));
         } else {
-          // 小妖从场外奔来传话，老牛撂下话再转身
-          const u = stage.unit(e.actor), imp = stage.addUnit({ id: 'runner', art: 'yaojiang', side: 'enemy', slot: 3 });
-          Object.assign(imp, { size: 0.72, X: u.hx - 4.2, hx: u.hx - 1.25, d: u.hd - 0.35, hd: u.hd - 0.35 });
-          if (motion) await stage.tween(imp, { X: imp.hx }, 620, 'out', { step: (_, k) => { imp.z = Math.abs(Math.sin(k * 9)) * 0.12; } }); else imp.X = imp.hx;
-          imp.z = 0;
-          await onBeat?.('retreat');
-          await waitReal(230); // 让位的人先站回来
+          // 正打着，一张压着酒杯的请帖飘到两人中间。他看一眼，收棍，跨上辟水金睛兽就走
+          const u = stage.unit(e.actor), hero = stage.unit((alive(state, 'party').find((p) => p.key === 'wukong') ?? alive(state, 'party')[0]).id), img = await image(itemArt('invite'));
+          const mid = { X: (u.X + hero.X) / 2, d: (u.d + hero.d) / 2 - 0.2 }, tall = stage.camera.view.tall ? 0.9 : 1.05;
+          const card = stage.sprite({ img, iw: img.width, ih: img.height, cols: 2, rows: 1 }, { h: tall, stand: tall, ay: 0.5, ...mid, X: mid.X + 2.6, z: 4.2, glow: 0.25, glowCol: [1, 0.86, 0.5] });
+          await stage.want(u.art, 'ride');
+          audio.sfx('step'); stage.focus([u, hero], 1.12, 900);
+          await stage.tween(card, { X: mid.X, z: 1.5 }, 1500, 'sine', { step: (_, k) => { card.rot = Math.sin(k * 9) * 0.34 * (1 - k * 0.7); } });
+          stage.tween(card, { z: 1.42, rot: 0.05 }, 700, 'sine');
+          await wait(620);
+          // 棍收了
+          if (motion) { await stage.tween(u, { sy: 0.95, sx: 1.03 }, 150, 'out'); await stage.tween(u, { sy: 1, sx: 1 }, 200, 'back'); }
+          await stage.tween(card, { X: u.X + u.face * 0.5, z: 1.4, size: 0.5, alpha: 0 }, 420, 'in2'); card.remove();
+          await wait(200);
+          audio.sfx('quest');
+          const p = pt(e.actor, 'feet'); fx.smoke(p.x, p.y - 30, { count: 26, color: '#cfeef2' });
+          stage.pose(e.actor, 'ride'); u.sy = 0.9; await stage.tween(u, { sy: 1 }, 260, 'back');
+          await wait(420);
           log('牛魔王罢战赴宴');
           els.get(e.actor).root.classList.add('gone');
-          u.face = -1; imp.face = -1;
-          stage.tween(imp, { X: imp.hx - 6, d: imp.hd + 2.6, alpha: 0 }, 900, 'in2');
-          await stage.tween(u, { X: u.hx - 7, d: u.hd + 3, alpha: 0 }, 1000, 'in2');
-          stage.removeUnit('runner');
+          u.face = -1;
+          await stage.tween(u, { X: u.hx - 8, d: u.hd + 1.6 }, 1150, 'in2', { step: (_, k) => { u.z = Math.abs(Math.sin(k * 13)) * 0.16; u.rot = Math.sin(k * 13) * 0.03; } });
+          u.alpha = 0;
         }
         break;
       }
       case 'flee': {
         if (e.ok) {
-          audio.sfx('step');
-          await Promise.all(alive(state, 'party').map((u) => { const s = stage.unit(u.id); s.face = 1; return stage.tween(s, { X: s.hx + 7, alpha: 0 }, 560, 'in2'); }));
+          await runOff(alive(state, 'party'));
         } else { float(e.unit, crossed(opPic('flee'))); await wait(460); }
         break;
       }
@@ -718,14 +727,14 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     stage.wide(700, 'out');
     await Promise.all(seq.map((u, i) => show.enter(u.id, i * 105, stage.unit(u.id).stand > 2.4)));
     root.classList.add('landed');
-    nameplate(unitById(state, bossId));
+    nameplate(unitById(state, bossId)?.key);
     for (const src of new Set([...state.units.filter((u) => u.side === 'party').flatMap((u) => [...u.skills, ...(u.hasTransform ? Object.values(FORMS).flatMap((f) => f.skills) : [])]), ...Object.keys(STUNTS)].map(skillSheet).filter(Boolean))) image(src).catch(() => {}); // 招式画等人落了地再取，不拖开场
     await wait(160);
     while (!state.over && !destroyed) {
       await play(beginRound(state));
       if (state.over || destroyed) break;
       root.dataset.phase = 'command';
-      fadeForms();
+      countForms();
       const boss = chargingBoss(state);
       mark(boss ? heavyTarget(state)?.id ?? null : null);
       buildOrder(actionQueue(state));
@@ -760,19 +769,32 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     ready,
     begin: () => beginNow(),
     // 先落账再演：gain 是这一战所得
-    victory: (gain) => celebrate({ root, marks, stage, state, gain, pt }),
-    // 有人就地开口：收起整套战斗界面，场上的人全都让开，不从两张立绘之间探出头来。
-    // arts 空着是旁白：打完以后照样收，打到一半的旁白配着场上的动作看，不收
-    aside(arts) {
-      const over = root.dataset.phase === 'over', faces = arts?.length > 0;
-      if (over && !arts) return; // 打完了就不再亮回来，等着撤场
-      root.classList.toggle('aside', over || faces);
-      for (const s of stage.units.values()) {
-        if (!!s.away === faces || els.get(s.id)?.root.classList.contains('gone')) continue;
-        if (faces && s.alpha < 0.5) continue; // 已经退场的不必再让，也不许再亮回来
-        s.away = faces; stage.tween(s, { alpha: faces ? 0 : 1 }, 260);
-      }
+    async victory(gain) {
+      // 倒下的伙伴先扶起来，一起欢呼
+      await Promise.all(state.units.filter((u) => u.side === 'party' && !u.alive).map((u) => { els.get(u.id).root.classList.remove('dead', 'fallen', 'gone'); return show.rise(u.id); }));
+      await celebrate({ root, marks, stage, state, gain, pt });
     },
+    // 剧情里谁开口，泡挂在场上这个人头顶
+    head(who) { const u = state.units.find((x) => x.key === who && stage.unit(x.id)?.alpha > 0.2) ?? (stage.unit(who) && { id: who }); return u ? stage.crown(u.id) : null; },
+    // 打完以后有人走到阵前来
+    async arrive(art) {
+      const u = stage.addUnit({ id: art, art, side: 'enemy', slot: 0 }), x = u.hx + (stage.camera.view.tall ? 0 : 0.9);
+      Object.assign(u, { X: x - 5, alpha: 0 });
+      const at = performance.now();
+      while (!u.frame && performance.now() - at < 3000) await waitReal(30);
+      u.alpha = 1;
+      for (const m of state.units) if (stage.unit(m.id)?.pose === 'cheer') stage.pose(m.id, 'idle'); // 来者不善，笑也收了
+      await stage.tween(u, { X: x }, 1100, 'sine', { step: (_, k) => { u.z = Math.abs(Math.sin(k * 5 * Math.PI)) * 0.07; } });
+      // 伏在地上的撑起来，躲到他背后去
+      const tall = stage.camera.view.tall;
+      await Promise.all(state.units.filter((m) => m.side === 'enemy').map(async (m, i) => {
+        const s = stage.unit(m.id); if (!s || s.alpha < 0.5) return;
+        await wait(i * 160); await show.rise(m.id);
+        s.face = -1; await stage.tween(s, { X: x - (tall ? 0.5 : 1.5) - i * (tall ? 0.3 : 0.9), d: u.hd + 0.7 + i * 0.3 }, 620, 'io', { step: (_, k) => { s.z = Math.abs(Math.sin(k * 4 * Math.PI)) * 0.06; } });
+        s.face = 1;
+      }));
+    },
+    retire: () => runOff(state.units.filter((u) => u.side === 'party')),
     destroy() { destroyed = true; beginNow(); ro.disconnect(); deck.destroy(); fx.destroy(); stage.destroy(); root.remove(); },
   };
 }

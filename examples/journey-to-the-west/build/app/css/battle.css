@@ -21,6 +21,8 @@
 .unit[data-side="enemy"] .unit-plate { width: 74px; }
 .unit-plate .bar { overflow: visible; height: 6px; border-radius: 3px; background: rgba(18, 8, 5, 0.78); box-shadow: 0 0 0 1px rgba(18, 8, 5, 0.75), 0 0 0 1.5px rgba(222, 178, 104, 0.42); }
 .unit-plate .bar > i { border-radius: 3px; }
+/* 变身还剩几回合：血条底下几粒金点 */
+.unit[data-side="party"] .unit-plate::after { content: ""; justify-self: center; width: calc(var(--form, 0) * 12px); height: 9px; background: radial-gradient(circle, #ffe08a 0 3px, #1a0d06 3.6px 4.4px, transparent 5px) 0 0 / 12px 9px; }
 .unit-plate .bar.mp { height: 3px; box-shadow: 0 0 0 1px rgba(18, 8, 5, 0.7); }
 /* 血量的数只给当前这位和指着的人 */
 .unit-plate .bar > b { inset: auto; left: 50%; top: 50%; translate: -50% -50%; font-family: var(--serif); font-size: 14px; font-weight: 800; letter-spacing: 0; white-space: nowrap; opacity: 0; text-shadow: 0 0 3px #1a0d06, 0 0 3px #1a0d06, 0 1px 2px #1a0d06; transition: opacity 0.12s; }
@@ -42,7 +44,7 @@
 .pick-arrow { position: absolute; z-index: 515; left: 0; bottom: calc(var(--h) * 1.02 + 38px); width: 30px; height: 26px; translate: -50% 0; opacity: 0; pointer-events: none; filter: drop-shadow(0 0 1px #2a0d06) drop-shadow(0 0 1px #2a0d06) drop-shadow(0 3px 5px rgba(20, 6, 2, 0.6)); }
 .pick-arrow::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#ffd98a, #f0592e 46%, #a81d0e); clip-path: polygon(0 0, 50% 24%, 100% 0, 50% 100%); }
 .unit[data-side="party"] .pick-arrow::before { background: linear-gradient(#eafff5, #4fc79b 46%, #1c7a5a); }
-.battle[data-phase="command"]:is([data-pick="target"], [data-pick="ally"]) .unit.targetable .pick-arrow { opacity: 1; animation: pick-hop 0.62s cubic-bezier(0.3, 0, 0.5, 1) 6 alternate; }
+.battle[data-phase="command"]:is([data-pick="target"], [data-pick="ally"]) .unit.targetable .pick-arrow { opacity: 1; pointer-events: auto; cursor: pointer; animation: pick-hop 0.62s cubic-bezier(0.3, 0, 0.5, 1) 6 alternate; }
 .unit:has(.unit-sign > *) .pick-arrow { visibility: hidden; } /* 头顶已经亮出预演的数，箭头让开 */
 /* 下过的令：头顶一枚小画，点它撤回 */
 .unit-pin { position: absolute; z-index: 510; left: 0; bottom: calc(var(--h) * 1.03); translate: -50% 0; pointer-events: none; transition: opacity 0.18s; }
@@ -180,14 +182,14 @@
 
 /* ---------- 题字 ---------- */
 .nameplate { position: absolute; left: 50%; top: 15%; translate: -50% 0; z-index: 40; pointer-events: none; font-family: var(--kai); font-size: 60px; font-weight: 800; letter-spacing: 0.24em; text-indent: 0.24em; white-space: nowrap; color: #fff1cf; text-shadow: 0 0 14px rgba(26, 8, 4, 0.95), 0 3px 0 #6b1c12, 0 0 30px rgba(150, 30, 14, 0.8); animation: lettering 1.4s both; }
+.nameplate[data-who='nezha'] { left: 64%; } /* 他从当中落下来，名字让到旁边 */
 .fan-card { position: absolute; left: 50%; top: 66px; translate: -50% 0; z-index: 41; width: 440px; pointer-events: none; animation: fan-card 1.8s both; }
 .fan-card img { display: block; width: 100%; border-radius: 6px; box-shadow: 0 0 0 3px #1b0d07, 0 0 0 5px #d9ac5e, 0 14px 34px rgba(10, 4, 2, 0.6); }
 .fan-card b { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-family: var(--kai); font-size: 40px; line-height: 1.1; letter-spacing: 0.2em; text-indent: 0.2em; color: #fff6dc; text-shadow: 0 0 8px #1a0d06, 0 0 14px #1a0d06, 0 2px 0 #3a1a0c; }
 
 /* 就地说话：战斗界面收起，画面压暗一层 */
-.battle-shake::after { content: ""; position: absolute; inset: 0; z-index: 4; background: rgba(22, 10, 6, 0.46); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-.battle.aside .battle-shake::after { opacity: 1; }
-.battle.aside :is(.order, .boss-bar, .battle-tools, .deck, .battle-field) { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+/* 分了胜负，指令台与首领血条都收起，场上只剩人 */
+.battle[data-phase="over"] :is(.order, .boss-bar, .battle-tools, .deck) { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
 
 /* ---------- 得胜与败北 ---------- */
 .battle.won :is(.order, .boss-bar, .battle-tools) { opacity: 0; transition: opacity 0.3s; }

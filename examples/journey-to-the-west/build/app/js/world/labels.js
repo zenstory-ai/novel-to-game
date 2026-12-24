@@ -5,7 +5,7 @@ const FONT = '"Songti SC", "Noto Serif SC", "Source Han Serif SC", serif';
 
 export function createLabels({ dpr = Math.min(window.devicePixelRatio || 1, 2) } = {}) {
   const cache = new Map(), pics = new Map();
-  let texts = [], count = 0;
+  let texts = [], count = 0, view = null;
   const pen = document.createElement('canvas').getContext('2d');
 
   function sheet(key, w, hgt, draw) {
@@ -87,11 +87,12 @@ export function createLabels({ dpr = Math.min(window.devicePixelRatio || 1, 2) }
 
   return {
     text, mark, medal, pic,
-    // 每帧开头清一次账
-    begin() { texts = []; count = 0; },
+    // 每帧开头清一次账；v 是画面大小 { w, h }，落在外头的不贴也不记
+    begin(v) { texts = []; count = 0; view = v; },
     // 中心对齐贴上去；s 是这张图上写着的字
     put(x, tag, cx, cy, { alpha = 1, scale = 1, s = null } = {}) {
       const w = tag.w * scale, hgt = tag.h * scale;
+      if (cx + w / 2 < 0 || cx - w / 2 > view.w || cy + hgt / 2 < 0 || cy - hgt / 2 > view.h) return;
       x.save(); x.globalAlpha *= alpha;
       x.drawImage(tag.img, cx - w / 2, cy - hgt / 2, w, hgt);
       x.restore();

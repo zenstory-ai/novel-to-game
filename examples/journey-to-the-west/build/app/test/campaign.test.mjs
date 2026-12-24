@@ -13,7 +13,7 @@ import { GROWTH, ECONOMY, PARTY, EQUIPS, SHOPS } from '../js/data/combat.js';
 import { createHunt, dig, atFork, settleSafe, goDeep, deepDone, finishDeep, view, HUNT } from '../js/rules/treasure.js';
 import { FANS, ROOTS, createFanning, fansLeft, fansDone, press, release, step, rootHeat } from '../js/rules/fans.js';
 import { LANDMARKS, SCENES, TUDI_PARDONED } from '../js/data/maps.js';
-import { LEDGER, STORY } from '../js/data/story.js';
+import { LEDGER } from '../js/data/story.js';
 
 // 不经界面把主线走到指定阶段
 function advance(c, to) {
@@ -276,8 +276,7 @@ test('火脉残图：同种子同地脉；收手得避火符，深入成功得�
   }
 });
 
-test('末页两本簿子：天上三行固定，庄上只写这一局做过的事、没了结的排前、至多五行；存档经 JSON 往返不走样', () => {
-  const V = LEDGER.village.lines;
+test('末页两本簿子：天上三行固定，庄上只写这一局做过的事、没了结的排前、至多五幅；存档经 JSON 往返不走样', () => {
   const c = newCampaign(77);
   c.money = 500;
   explore(c, 'village', 'village_fields', 'sheep');
@@ -288,17 +287,21 @@ test('末页两本簿子：天上三行固定，庄上只写这一局做过的�
   debts.roster(c, 'free');
   const book = ledger(c);
   assert.deepEqual(book.heaven, ['路阻火焰山四十七难', '求取芭蕉扇四十八难', '收缚魔王四十九难']);
-  assert.deepEqual(book.village, [V.pardon, V.son, V.free, V.sheep, V.hairPaid]);
-  assert.ok(!/定风丹|避火锦|识破|残图/.test(book.village.join('')), '不回读法宝、寻宝路线与识破假八戒');
+  assert.deepEqual(book.village, ['pardon', 'son', 'free', 'sheep', 'hairPaid']);
+  assert.ok(!/定风丹|避火锦|识破|残图/.test(Object.values(LEDGER.village).join('')), '不回读法宝、寻宝路线与识破假八戒');
+  // 每一幅都有给读屏的整行，写在纸上的只有罗刹女那四个字；添过羊的那一幅说的是四只
+  for (const k of [...book.village, 'press', 'leave', 'burnt', 'hair', 'hairTaken', 'hairShort', 'dealKeep', 'dealRelease']) assert.ok(LEDGER.village[k], k);
+  assert.deepEqual(LEDGER.note, { son: '善财，未见。' });
+  assert.match(LEDGER.village.sheep, /四只/);
   const copy = JSON.parse(JSON.stringify(c));
   assert.deepEqual(copy, c);
   assert.deepEqual(ledger(copy), book);
   assert.equal(TEAM.length, 3);
 
-  // 处处图省事的一局：六笔没了结的账只列五行
+  // 处处图省事的一局：六笔没了结的账只画五幅
   const d = newCampaign(78);
   debts.cake(d, 'hair'); debts.guilt(d, 'press'); story.setFanTrial(d, 'full'); story.setDeal(d, 'keep'); debts.roster(d, 'leave');
-  assert.deepEqual(ledger(d).village, [V.press, V.son, V.leave, V.burnt, V.hair]);
+  assert.deepEqual(ledger(d).village, ['press', 'son', 'leave', 'burnt', 'hair']);
 });
 
 test('求赦：赦了头衔与闲话都改，举棒只改口天火；选定后不能改，回应没演完读档还接得上', () => {
@@ -349,8 +352,7 @@ test('铜钱：十两当场付清；毫毛要等假扇败露后再进庄子才�
   debts.hair(f, 'pay');
   assert.equal(f.flags.hair, 'short', '不到糕价不算补上');
   assert.equal(f.money, 0);
-  assert.ok(ledger(f).village.includes(LEDGER.village.lines.hairShort));
-  assert.ok(STORY.hair.short.length && STORY.hair.pay.length && STORY.hair.take.length);
+  assert.ok(ledger(f).village.includes('hairShort'));
   // 从哪条路进庄子，他都迎在落脚处跟前
   for (const [x, y] of Object.values(SCENES.village.arrivals)) {
     d.world = { scene: 'village', x, y };
@@ -371,14 +373,13 @@ test('供簿：不足六十两添不了羊也不落账；直扇火口后簿子�
   c.money = 60;
   assert.ok(explore(c, 'village', 'village_fields', 'sheep'));
   assert.equal(c.money, 0);
-  assert.match(landmarkLook(c, 'village', 'village_fields').revisit, /四只羊/);
+  assert.equal(c.explored.village_fields, 'sheep');
   story.setFanTrial(c, 'ember');
   assert.equal(landmarkLook(c, 'village', 'village_fields').done, true);
   story.setFanTrial(c, 'full');
   const look = landmarkLook(c, 'village', 'village_fields');
   assert.equal(look.done, false);
   assert.match(look.name, /焦角/);
-  assert.match(look.revisit, /烧了棚/);
   assert.match(barksFor(c, 'laozhe')[0], /东头两户/);
 });
 
@@ -422,11 +423,11 @@ test('旧存档没有新标记：不补问、不补演、不编造账目，也�
   assert.equal(pendingScene(c), null);
   assert.equal(fireQuenched(c), true);
   assert.equal(hairOwed(c), false);
-  assert.deepEqual(ledger(c).village, [LEDGER.village.lines.son]);
+  assert.deepEqual(ledger(c).village, ['son']);
   assert.equal(npcLook(c, 'village', 'tudi').title, '火焰山土地');
   const look = landmarkLook(c, 'village', 'village_fields');
   assert.equal(look.done, true);
-  assert.ok(look.revisit);
+  assert.equal(look.name, '求扇供簿');
 });
 
 test('连扇四十九扇：按住约十八秒扇完，每七扇熄一处火根，越扇越慢；一下一下按同样算数', () => {
@@ -478,26 +479,21 @@ test('五场剧情战按规则实打：对症指令能一路打到决战', () =>
   assert.ok(first.units.find((u) => u.key === 'wukong').buffs !== undefined);
 });
 
-test('灵吉授宝的底景是小须弥山专图，不借任何一场战斗或行走场景的背景', async () => {
-  const { STORY_BG } = await import('../js/data/story.js');
+test('灵吉授宝的底景是小须弥山专图，不借任何一场战斗的背景', async () => {
   const { BATTLES } = await import('../js/data/combat.js');
-  const { existsSync } = await import('node:fs');
   const { bgArt } = await import('../js/data/art.js');
-  const key = STORY_BG.lingji;
+  const [, key] = readFileSync(new URL('../js/game/gate.js', import.meta.url), 'utf8').match(/const openXumi = [\s\S]*?openAct\(host, '(\w+)'/);
+  assert.equal(key, 'xumi');
   assert.ok(existsSync(new URL(`../${bgArt(key)}`, import.meta.url)), '底图文件要在');
-  const used = new Set(Object.values(BATTLES).map((b) => b.bg));
-  assert.ok(!used.has(key), `小须弥山不能和战斗共用 ${key}`);
-  assert.notEqual(key, 'cuiyun');
+  assert.ok(!Object.values(BATTLES).some((b) => b.bg === key), `小须弥山不能和战斗共用 ${key}`);
 });
 
-test('二借交扇：硬打到罗刹女认输不说化虫入腹的台词，化虫得手才喊「出来」', async () => {
-  const { fanHandover } = await import('../js/data/story.js');
-  const text = (lines) => lines.map((l) => l.text).join('\n');
-  const ko = text(fanHandover(false));
-  const belly = text(fanHandover(true));
-  for (const w of ['出来', '肚', '腹', '疼死', '叔叔快住手', '蟭蟟虫']) assert.ok(!ko.includes(w), `认输分支不该有「${w}」：${ko}`);
-  assert.ok(belly.includes('出来！扇子给你'));
-  assert.ok(ko.includes('扇子拿去'));
-  // 两条分支都接上同一段交扇，都还得到假扇的伏笔
-  for (const t of [ko, belly]) assert.ok(t.includes('手指仍扣着扇柄') && t.includes('扇子借到了'));
+test('二借交扇：变没变虫，罗刹女说的都是同一段，不提入腹；伏笔只在她最后那一句', async () => {
+  const { STORY } = await import('../js/data/story.js');
+  const text = STORY.gotFan.map((l) => l.text).join('');
+  assert.ok(!/出来|肚|腹|疼|虫/.test(text), text);
+  assert.ok(STORY.gotFan.every((l) => l.who === 'luosha'));
+  assert.match(STORY.gotFan[0].text, /马上送还/);
+  assert.match(STORY.gotFan.at(-1).text, /合不合你的心意/);
+  assert.ok(!/假/.test(text));
 });

@@ -20,6 +20,7 @@ const WALK_SPEED = 300; // 地图单位/秒
 const REACH = 96; // 走到离人这么近就算到了
 const TRAIL_GAP = 70;
 const FIGURE = 0.8; // 人物比例：按村里的门、翠云山的桥面与摊棚校准
+const TELL = [-0.36, -0.95, 0.7]; // 露馅的影子朝身前铺：落在背后会被身子挡住，头上那对角就认不出了
 const WHITE = { shade: 3, warm: 0, key: '30' };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const NAME_COLOR = { party: '#dff5d2', npc: '#ffe66b', foe: '#ff9a84', portal: '#d8f6ff', spot: '#fff0b0' };
@@ -55,6 +56,7 @@ export function createWorld(root, handlers) {
   const tall = (a) => a.h * FIGURE; // 身高，地图单位
   const keys = new Set();
   let inputLocked = false;
+  let cine = null, baseZoom = 1, bakeZoom = 1; // 剧情里镜头对准哪；平常的倍率；人物贴图按多大精缩
 
   function load(id, src) {
     if (!sprites.has(id)) { sprites.set(id, null); image(src).then((img) => sprites.set(id, img)).catch(() => {}); }
@@ -68,11 +70,13 @@ export function createWorld(root, handlers) {
   const cache = createFigureCache();
   const lab = createLabels();
 
+  const wantZoom = () => baseZoom * (cine?.zoom ?? 1);
   function resize() {
     view.dpr = Math.min(window.devicePixelRatio || 1, 2);
     view.w = Math.max(320, root.clientWidth); view.h = Math.max(320, root.clientHeight); // 不量外框：转场时整层在放大，量到的是放大后的
     canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
-    view.zoom = Math.max(0.6, Math.min(1.3, Math.max(view.w / 1300, view.h / 880)));
+    baseZoom = Math.max(0.6, Math.min(1.3, Math.max(view.w / 1300, view.h / 880)));
+    view.zoom = wantZoom(); bakeZoom = Math.max(baseZoom, view.zoom);
     cache.clear();
   }
 
@@ -105,6 +109,7 @@ export function createWorld(root, handlers) {
     scene = SCENES[sceneId];
     nav = navFor(sceneId);
     followerKeys = party;
+    cine = null; view.zoom = bakeZoom = baseZoom;
     map = null; cache.clear(); panelsAt = -1; shift = [0, 0];
     const start = nav.nearest(...(at ?? scene.spawn));
     placeParty(start[0], start[1]);
@@ -194,6 +199,7 @@ export function createWorld(root, handlers) {
   // 追上某个人：游走的人被点中就停步等着，悟空按他此刻的位置走过去
   function chase(a, then) {
     if (a.wander) { a.held = true; a.wanderTo = null; }
+    if (a.meet) return approach(a.x, a.y, then, a.meet); // 他自己会迎上来的，隔一段就站住
     const by = beside(a);
     return by ? approach(by[0], by[1], () => { face(a.x); then?.(); }, 6) : approach(a.x, a.y, then);
   }
@@ -215,7 +221,8 @@ export function createWorld(root, handlers) {
   function stepHero(dt) {
     let moved = false;
     const speed = WALK_SPEED * (pace.base < 1 ? 2.6 : 1);
-    if (!inputLocked && keys.size) {
+    if (hero.posted) moved = stepPath(hero, dt);
+    else if (!inputLocked && keys.size) {
       let dx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
       let dy = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
       if (dx || dy) {
@@ -254,6 +261,7 @@ export function createWorld(root, handlers) {
     restT = moved ? 0 : restT + dt;
     followers.forEach((f, i) => {
       let target, want = 0;
+      if (f.posted) { f.moving = stepPath(f, dt); return; }
       if (restT > 0.2) {
         if (!f.rest) {
           // 在悟空身边找一处走得到、不挤人、不藏在树后，也不出画面的空位
@@ -297,6 +305,19 @@ export function createWorld(root, handlers) {
     });
   }
 
+  // 剧情里走动的人：沿路走到地方为止；backing 是倒退着走，不转身
+  function stepPath(a, dt) {
+    if (!a.path?.length) return false;
+    let budget = ((a.pathSpeed ?? 150) * dt) / Math.max(0.15, pace.factor);
+    while (a.path.length && budget > 0) {
+      const [tx, ty] = a.path[0], d = Math.hypot(tx - a.x, ty - a.y);
+      if (!a.backing) heading(a, tx - a.x, ty - a.y);
+      if (d <= budget) { a.x = tx; a.y = ty; a.path.shift(); budget -= d; } else { a.x += ((tx - a.x) / d) * budget; a.y += ((ty - a.y) / d) * budget; budget = 0; }
+    }
+    if (!a.path.length) { a.away = false; a.backing = false; a.arrived?.(); a.arrived = null; }
+    return true;
+  }
+
   function stepActors(dt) {
     for (const a of actors) {
       a.appear = Math.min(1, a.appear + dt * 2.5);
@@ -320,20 +341,13 @@ export function createWorld(root, handlers) {
           }
         }
       } else if (a.path?.length) {
-        // 剧情里走开的人：沿路走到地方为止
-        let budget = 150 * (pace.base < 1 ? 2.6 : 1) * dt;
-        a.moving = true;
-        while (a.path.length && budget > 0) {
-          const [tx, ty] = a.path[0], d = Math.hypot(tx - a.x, ty - a.y);
-          if (Math.abs(tx - a.x) > 2) a.flip = tx < a.x;
-          if (d <= budget) { a.x = tx; a.y = ty; a.path.shift(); budget -= d; } else { a.x += ((tx - a.x) / d) * budget; a.y += ((ty - a.y) / d) * budget; budget = 0; }
-        }
-      } else if (a.kind !== 'foe' || !a.still) a.flip = hero.x < a.x;
+        a.moving = stepPath(a, dt);
+      } else if (!a.posted && (a.kind !== 'foe' || !a.still)) a.flip = hero.x < a.x;
     }
   }
 
   // ---------- 绘制 ----------
-  const nearest = () => view.zoom * depthScale(MAP_SIZE[1]) * view.dpr; // 站在最近处时的放大率：按它精缩，远处只再缩一点点
+  const nearest = () => bakeZoom * depthScale(MAP_SIZE[1]) * view.dpr; // 站在最近处时的放大率：按它精缩，远处只再缩一点点
   // 这一帧用哪张图、哪一格、锚在哪：影子与身子取同一份
   function frameOf(a) {
     const img = sprite(a.art), sheets = WALK_SHEETS[a.art], dir = a.away ? 'back' : 'front';
@@ -351,8 +365,9 @@ export function createWorld(root, handlers) {
 
   // 影子贴地：脚下一小块实影，再顺着画里的日头把身形斜铺在地上；站进树荫里，斜影就淡掉
   function drawShadow(a, f) {
+    if (a.shade) f = frameOf({ ...a, art: a.shade, moving: false }) ?? f; // 影子比人老实：变得再像，地上还是原形
     const [sx, sy] = toScreen(a.x, a.y), l = map ? lightAt(map.table, a.x, a.y) : { shade: 1, warm: 0 };
-    const [run, rise, depth] = map?.sun ?? [0.5, 0.2, 0.3], ink = map?.ink ?? '#1b120b', H = tall(a) * view.zoom * depthScale(a.y), show = a.appear ?? 1;
+    const [run, rise, depth] = a.shade ? TELL : map?.sun ?? [0.5, 0.2, 0.3], ink = map?.ink ?? '#1b120b', H = tall(a) * view.zoom * depthScale(a.y), show = a.appear ?? 1;
     ctx.save();
     ctx.fillStyle = ink;
     ctx.globalAlpha = 0.24 * show;
@@ -361,7 +376,7 @@ export function createWorld(root, handlers) {
     ctx.beginPath(); ctx.ellipse(sx + H * 0.02, sy + H * 0.004, H * 0.15, H * 0.045, 0, 0, 6.283); ctx.fill();
     if (f) {
       const s = cache.shade(f.img, f.bake, ink);
-      ctx.globalAlpha = depth * show * Math.max(0.25, Math.min(1, (l.shade - 0.6) / 0.32));
+      ctx.globalAlpha = depth * show * (a.shade ? 1 : Math.max(0.25, Math.min(1, (l.shade - 0.6) / 0.32)));
       ctx.transform(f.flip, 0, -run, rise, sx, sy - H * 0.01);
       ctx.drawImage(s.img, f.sx * s.k, 0, f.sw * s.k, f.sh * s.k, -f.ax * f.k, -f.ay * f.k, f.sw * f.k, f.sh * f.k);
     }
@@ -442,6 +457,7 @@ export function createWorld(root, handlers) {
   const beat = () => (calm.matches ? 0.65 : clock); // 减弱动效时光圈与记号停在一个亮的时刻
   // 头顶的记号：主线那位是金牌惊叹号；土地有令可接是卷轴、来复命是勾；摊主走近了才亮出他卖的东西
   function drawMark(a, pos) {
+    if (cine) return; // 正演着，谁头上都不挂记号
     const near = a.ware ? Math.max(0, Math.min(1, (SHOP_NEAR + 40 - Math.hypot(hero.x - a.x, hero.y - a.y)) / 40)) : 0;
     const tag = a.mark === '!' ? lab.mark('!') : a.mark ? lab.mark(a.mark, { tone: 'side', src: a.mark === 'scroll' ? uiArt('quest') : null }) : near > 0 ? lab.medal(a.ware, { size: 34, zoom: 1.16 }) : null;
     if (!tag) return;
@@ -531,7 +547,7 @@ export function createWorld(root, handlers) {
     ctx.restore();
   }
 
-  const person = (id) => (id === 'hero' ? hero : followers.find((f) => f.id === id) ?? actors.find((a) => a.id === id));
+  const person = (id) => (id === 'hero' ? hero : followers.find((f) => f.id === id || f.art === id) ?? actors.find((a) => a.id === id));
   // 头顶那一点（画布即整个画面），气泡跟着它走
   function headOf(id) {
     const who = person(id) ?? hero, [sx, sy] = toScreen(who.x, who.y);
@@ -551,7 +567,7 @@ export function createWorld(root, handlers) {
       l.x -= dt * (0.9 + l.s * 0.5) * k; l.y += dt * (0.16 + Math.sin(clock * 5 + l.p) * 0.12) * k; l.p += dt * 7;
       if (l.x < -0.06) { l.x = 1.06; l.y = Math.random() * 0.9; }
       ctx.save(); ctx.translate(l.x * view.w, l.y * view.h); ctx.rotate(-0.25 + Math.sin(l.p) * 0.5);
-      ctx.fillStyle = `rgba(${l.s > 0.6 ? '176,214,120' : '120,178,96'},${0.9 * k})`;
+      ctx.fillStyle = `rgba(${gale.hot ? (l.s > 0.6 ? '255,196,92' : '255,120,48') : l.s > 0.6 ? '176,214,120' : '120,178,96'},${0.9 * k})`;
       ctx.beginPath(); ctx.ellipse(0, 0, 17 * l.s + 6, 4.8 * l.s + 1.6, 0, 0, 6.283); ctx.fill(); ctx.restore();
     }
   }
@@ -611,8 +627,9 @@ export function createWorld(root, handlers) {
     ctx.fillStyle = '#2a2018'; ctx.fillRect(0, 0, view.w, view.h);
     if (!scene) return;
     // 镜头缓跟
-    const k = 1 - Math.exp(-dt * 6);
-    const tx = hero.x, ty = hero.y - 40, [nx, ny] = nudge(tx, ty), slow = 1 - Math.exp(-dt * 2.4);
+    const k = calm.matches && cine ? 1 : 1 - Math.exp(-dt * (cine ? 4.2 : 6));
+    if (Math.abs(wantZoom() - view.zoom) > 0.0005) view.zoom += (wantZoom() - view.zoom) * k;
+    const tx = cine ? cine.x + ((0.5 - cine.ox) * view.w) / view.zoom : hero.x, ty = cine ? cine.y + ((0.5 - cine.oy) * view.h) / view.zoom : hero.y - 40, [nx, ny] = cine ? [0, 0] : nudge(tx, ty), slow = 1 - Math.exp(-dt * 2.4);
     shift[0] += (nx - shift[0]) * slow; shift[1] += (ny - shift[1]) * slow;
     view.cx += (tx - shift[0] / view.zoom - view.cx) * k; view.cy += (ty - shift[1] / view.zoom - view.cy) * k;
     clampCamera();
@@ -623,18 +640,20 @@ export function createWorld(root, handlers) {
     }
     const alive = map && !calm.matches;
     if (alive) mapSpace(() => map.motion.draw(ctx, clock, sees));
-    lab.begin();
+    lab.begin(view);
     for (const p of portals) drawPortal(p);
     drawPrints();
     for (const s of spots) drawSpot(s);
     drawGuide();
     puffs = puffs.filter((p) => (p.t += dt) < 0.5);
-    for (const p of puffs) {
+    const drawPuff = (p) => {
       const [sx, sy] = toScreen(p.x, p.y);
       const t = p.t / 0.5;
-      ctx.fillStyle = `rgba(226,200,160,${0.4 * (1 - t)})`;
-      ctx.beginPath(); ctx.ellipse(sx, sy - t * 6, (6 + t * 12) * view.zoom, (3 + t * 5) * view.zoom, 0, 0, 6.283); ctx.fill();
-    }
+      const big = p.r ?? 1;
+      ctx.fillStyle = `rgba(226,200,160,${(p.r ? 0.75 : 0.4) * (1 - t)})`;
+      ctx.beginPath(); ctx.ellipse(sx, sy - t * 6 - (p.up ?? 0) * view.zoom, (6 + t * 12) * view.zoom * big, (3 + t * 5) * view.zoom * big * (p.r ? 1.9 : 1), 0, 0, 6.283); ctx.fill();
+    };
+    for (const p of puffs) if (!p.r) drawPuff(p);
     // 人与前景物按脚点、接地线排在一起：影子先铺在地上，再由远到近画
     const all = [hero, ...followers, ...actors], placed = [];
     for (const a of all) a.phase += dt * (a.moving ? (WALK_SHEETS[a.art] ? 9.5 : 11) : 1.8);
@@ -644,6 +663,7 @@ export function createWorld(root, handlers) {
       if (o.base != null) drawLayer(o, dt);
       else placed.push([o, drawFigure(o, frames.get(o), { dt, glow: hover === o ? 'rgba(255,236,150,.95)' : null })]);
     }
+    for (const p of puffs) if (p.r) drawPuff(p); // 变化时的一团烟，罩在人前头
     if (alive) mapSpace(() => map.motion.drawSmoke(ctx, clock, sees));
     for (const p of portals) drawMedal(p);
     for (const [a, p] of placed) drawMark(a, p);
@@ -653,7 +673,7 @@ export function createWorld(root, handlers) {
   }
 
   // 有人走动或镜头在跟时 60 帧，全场站定时 30 帧就够；高刷屏也不多画
-  const lively = () => route.length > 0 || keys.size > 0 || puffs.length > 0 || followers.some((f) => f.moving) || actors.some((a) => a.moving || a.appear < 1 || a.bow) || gale !== null || Math.hypot(view.cx - drawnAt[0], view.cy - drawnAt[1]) > 0.2;
+  const lively = () => route.length > 0 || keys.size > 0 || puffs.length > 0 || followers.some((f) => f.moving) || actors.some((a) => a.moving || a.appear < 1 || a.bow) || gale !== null || Math.abs(view.zoom - wantZoom()) > 0.002 || Math.hypot(view.cx - drawnAt[0], view.cy - drawnAt[1]) > 0.2;
   let drawnAt = [0, 0];
   function tick(now) {
     if (!running) return;
@@ -734,14 +754,30 @@ export function createWorld(root, handlers) {
   return {
     enter, setActors, setPortals, setSpots, walkTo, goTo, approach, chase, stop, headOf,
     send(id, x, y) { const a = person(id); if (a) a.path = nav.path([a.x, a.y], [x, y]); },
+    // ---------- 剧情里的走位 ----------
+    // 走到那一点站定，走到时 resolve；散场用 free 放开，徒弟各自归队。back 是倒退着走
+    go(id, x, y, { speed = 230, back = false } = {}) {
+      const a = person(id), path = a ? nav.path([a.x, a.y], [x, y]) : [];
+      if (!path.length) return Promise.resolve();
+      a.arrived?.();
+      Object.assign(a, { path, posted: true, pathSpeed: speed, backing: back });
+      return new Promise((done) => { a.arrived = done; });
+    },
+    turn(id, dir) { const a = person(id); if (a) { a.posted = true; a.away = false; a.flip = dir < 0; } },
+    at(id) { const a = person(id); return a && [a.x, a.y]; },
+    // 换一副样子；shade 是地上影子的原形
+    dress(id, art, shade = null) { const a = person(id); if (a) { a.art = art; a.shade = shade; sprite(art); if (shade) sprite(shade); } },
+    puff(id) { const a = person(id); if (a) for (let i = 0; i < 9; i += 1) puffs.push({ x: a.x + (Math.random() - 0.5) * 60, y: a.y + 2, up: Math.random() * 90, r: 2.2 + Math.random() * 1.6, t: -Math.random() * 0.12 }); },
+    look(x, y, { ox = 0.5, oy = 0.5, zoom = 1 } = {}) { cine = { x, y, ox, oy, zoom }; bakeZoom = Math.max(bakeZoom, wantZoom()); },
+    free() { cine = null; for (const a of [hero, ...followers, ...actors]) if (a?.posted) { a.posted = false; a.path = null; a.arrived?.(); a.arrived = null; } },
     get sceneId() { return scene?.id ?? null; },
     get moving() { return route.length > 0 || !!hero?.moving; }, // 点地与按键都算在走
     position: () => [Math.round(hero.x), Math.round(hero.y)],
     actor: (id) => actors.find((a) => a.id === id) ?? null,
     // 作个揖：身子朝前俯一回
     bow(id) { const a = person(id); if (a) a.bow = 1.2; },
-    // 芭蕉林起风、望台蹄印：画面自己演给人看
-    gust() { gale = { at: clock, leaves: Array.from({ length: 70 }, () => ({ x: Math.random() * 1.3, y: Math.random(), s: 0.25 + Math.random() * 0.75, p: Math.random() * 6 })) }; },
+    // 芭蕉林起风、望台蹄印：画面自己演给人看。hot 是火口吹来的热浪，卷的是火星
+    gust(hot = false) { gale = { at: clock, hot, leaves: Array.from({ length: 70 }, () => ({ x: Math.random() * 1.3, y: Math.random(), s: 0.25 + Math.random() * 0.75, p: Math.random() * 6 })) }; },
     trail(from, to, water, n = 9) {
       const turn = Math.atan2(to[1] - from[1], to[0] - from[0]), side = [-Math.sin(turn) * 13, Math.cos(turn) * 13];
       prints = { at: clock, water, at0: Array.from({ length: n }, (_, i) => { const k = i / (n - 1), d = i % 2 ? 1 : -1; return [from[0] + (to[0] - from[0]) * k + side[0] * d, from[1] + (to[1] - from[1]) * k + side[1] * d, turn]; }) };

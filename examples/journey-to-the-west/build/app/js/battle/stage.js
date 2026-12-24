@@ -17,7 +17,8 @@ export const EASE = {
 };
 const MASKS = new Set(['huoyan', 'cuiyun', 'moyundong']); // 火面、火光、水面的动态遮罩
 const mix = (a, b, t) => a + (b - a) * t;
-const LAZY = new Set(['cheer', 'weary']); // 用到时才取的姿势：喘息、得胜，不占开打前的下载
+// 用到时才取的姿势：喘息、得胜，以及只在剧情里摆的，不占开打前的下载
+const LAZY = new Set(['cheer', 'weary', 'low', 'give', 'reach', 'away', 'home', 'bow', 'plead', 'ride', 'book']);
 // 原图朝左的几位。舞台统一按「图朝右」算，朝左的先翻过来，免得在右侧队伍里背对敌人
 const LEFT = new Set([...Object.keys(FACING).filter((k) => FACING[k] === 'left'), 'form_chongzi', 'form_lieyuan', 'form_shenjiang', 'form_xuangui', 'crab']);
 function toRight(art, f) {
@@ -50,7 +51,8 @@ function findFeet(f) {
   return { list, x0: l.x, x1: r === l ? l.x + 1 : r.x, y0: l.y, y1: r.y };
 }
 
-export function createStage({ canvas, bg, motion = true, due = pacer() }) {
+// late：两笔隔多久才算掉帧，秒；有意画慢的（幕里都站定时）放宽
+export function createStage({ canvas, bg, motion = true, due = pacer(), late = () => 0.03 }) {
   let renderer = createGL(canvas);
   let cv = canvas;
   if (!renderer) { cv = freshCanvas(); renderer = create2D(cv); }
@@ -66,7 +68,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
   const tweens = new Set();
   const env = { blaze: 0, fire: 0, wet: 0, rain: 0, wind: 0, windDir: -1, dim: 0, punch: 0, sat: 1, grade: [1, 1, 1], unitGrade: [1, 1, 1], haze: [0.75, 0.78, 0.8], hazeA: 0, veil: [0, 0, 0, 0] };
   const spot = { x: 640, y: 480, rx: 200, ry: 220 };
-  let alive = true, raf = 0, last = 0, t = 0, freeze = 0, slow = 1, size = { w: 1280, h: 720 }, dpr = 1, quality = 1, slowFrames = 0, onFrame = null, plate = null, mask = null, blaze = null;
+  let alive = true, raf = 0, last = 0, t = 0, freeze = 0, slow = 1, size = { w: 1280, h: 720 }, dpr = 1, quality = 1, slowFrames = 0, coarser = false, onFrame = null, plate = null, mask = null, blaze = null;
   const stats = { n: 0, cpu: 0, worst: 0 };
 
   // ---------- 图 ----------
@@ -86,7 +88,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     return { img, w: p.w, h: p.h, fx: p.footX, fy: p.footY - (own ? (own.footY - b.foot[1]) * k * 0.6 : 0), mpp: own ? b.m / 900 / k : b.stand / p.bodyH, grip: p.gripX == null ? null : { x: p.gripX, y: p.gripY, tilt: (p.gripTilt * Math.PI) / 180 } };
   }
   function loadPoses(art) {
-    return Object.entries(POSES[art] ?? {}).filter(([k]) => k !== 'idle' && k !== 'stand' && !LAZY.has(k) && (fanned || !k.startsWith('fan'))).map(([pose]) => want(art, pose));
+    return lite ? [] : Object.entries(POSES[art] ?? {}).filter(([k]) => k !== 'idle' && k !== 'stand' && !LAZY.has(k) && (fanned || !k.startsWith('fan'))).map(([pose]) => want(art, pose));
   }
   const want = (art, name) => { const p = POSES[art]?.[name]; return p ? once(`${art}/${name}`, () => fetchImg(p.src).then((img) => later(() => keep(art, name, poseFrame(art, p, img))))) : Promise.resolve(); };
   const sheets = new Map();
@@ -94,8 +96,9 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
   const shrink = (img) => { if (!camera.view.tall) return img; const c = document.createElement('canvas'); c.width = img.width >> 1; c.height = img.height >> 1; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; };
   const loadSheet = (key, s) => fetchImg(s.src).then((img) => later(() => { const i = shrink(img); sheets.set(key, { ...s, img: i, iw: img.width, ih: img.height }); renderer.warm?.(i); })).catch(() => {});
   let fanned = false; // 本场用不用得上扇子：用不上就不取握扇的几张图
-  function load(arts, extra = [], { fan = false } = {}) {
-    fanned = fan;
+  let lite = false; // 剧情里一人只摆几个姿势，点名取，不整套载
+  function load(arts, extra = [], { fan = false, poses = true } = {}) {
+    fanned = fan; lite = !poses;
     const jobs = [fetchImg(bgArt(bg)).then((i) => { plate = i; renderer.warm?.(i); })];
     if (MASKS.has(bg)) jobs.push(image(`assets/stage/${bg}_mask.webp`).then((i) => { mask = i; renderer.warm?.(i); }).catch(() => {}));
     if (bg === 'leiji' || bg === 'huoyan') jobs.push(image('assets/stage/blaze.webp').then((i) => { blaze = i; renderer.warm?.(i); }).catch(() => {}));
@@ -109,13 +112,14 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
   }
 
   // ---------- 单位 ----------
-  function addUnit({ id, art, side, slot }) {
+  // at：不按战斗站位站的（剧情），给一个「取景 → 逻辑坐标」的函数；k 是额外放大几倍，也随取景问
+  function addUnit({ id, art, side, slot, at = null, k = null }) {
     const b = bodyOf(art);
     const u = {
-      id, art, side, slot, X: 0, d: 10, hx: 0, hd: 10, ox: 0, z: b.fly ? 0.12 : 0, sx: 1, sy: 1, rot: 0, lean: 0, size: 1, pivot: 0, face: side === 'party' ? -1 : 1,
+      id, art, side, slot, at, k, X: 0, d: 10, hx: 0, hd: 10, ox: 0, z: b.fly ? 0.12 : 0, sx: 1, sy: 1, rot: 0, lean: 0, size: 1, pivot: 0, face: side === 'party' ? -1 : 1,
       alpha: 1, gray: 0, dissolve: 0, flash: [1, 1, 1], flashA: 0, glow: 0, glowCol: [1, 0.25, 0.08], smear: 0, smearX: 0, smearY: 0, bright: 1, gust: 0,
       phase: Math.random() * 6.28, idle: 1, t: 0, lit: true, ghosts: [], stand: b.stand, half: b.w, fly: !!b.fly, pose: 'idle', frame: null,
-      stance: null, bladeCol: [1, 0.8, 0.3], bladeA: 0, eyeA: 0, echo: 0, echoFrame: null,
+      stance: null, bladeCol: [1, 0.8, 0.3], bladeA: 0, eyeA: 0,
     };
     units.set(id, u);
     home(u);
@@ -123,9 +127,10 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     return u;
   }
   function home(u) {
-    const [x, y] = slotOf(camera.view.tall, u.side, u.slot);
+    const [x, y] = u.at ? u.at(camera.view) : slotOf(camera.view.tall, u.side, u.slot);
     const g = ground(camera.view.rig, x, y);
-    u.hx = g.X + (camera.view.tall ? 0 : bodyOf(u.art).shift ?? 0); u.hd = g.d; u.X = u.hx; u.d = g.d;
+    if (u.k) u.size = u.k(camera.view);
+    u.hx = g.X + (camera.view.tall || u.at ? 0 : bodyOf(u.art).shift ?? 0); u.hd = g.d; u.X = u.hx; u.d = g.d;
   }
   function setArt(id, art) {
     const u = units.get(id);
@@ -271,8 +276,6 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     sp.size = c.k * H * (c.half ? 0.5 : 1); sp.face = u.face * (c.flip ? -1 : 1) * (c.turn ? -1 : 1);
     sp.alpha = u.alpha * w.k * (c.a ?? 1) * (u.dying || u.pose === 'down' || (c.at === 'eyes' && !bare) ? 0 : 1); sp.lit = u.lit; sp.bright = u.bright;
   }
-  // 变身以后原形透出来几分（0–1）：一回合比一回合清楚，快变回来了
-  function echo(id, art, k) { const u = units.get(id); if (!u) return; u.echoFrame = art ? frames.get(`${art}/idle`) ?? null : null; tween(u, { echo: u.echoFrame ? k : 0 }, 420); }
   // 两个人脚下连一道光索；lit 为假时断开
   function cord(a, b, on) { if (on) tween(ring('cord', a, { kind: 6, link: [a, b], fixed: true, c1: [1, 0.96, 0.72], c2: [0.96, 0.66, 0.2] }), { a: 0.95 }, 420); else dropRing('cord', 260); }
   // 脚下的一簇地火，烧着不走
@@ -334,6 +337,8 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     for (const r of rings.values()) {
       const u = units.get(r.id), v = r.link && units.get(r.link[1]);
       if (u && v) { const hx = (v.X - u.X) / 2, hd = (v.d - u.d) / 2; Object.assign(r, { X: u.X + hx, d: u.d + hd, r: Math.abs(hx) + 0.3, sq: (Math.abs(hd) + 0.3) / (Math.abs(hx) + 0.3), line: [hx, hd] }); } else if (u) { r.X = u.X + u.ox; r.d = u.d; if (!r.fixed) r.r = Math.max(0.5, u.half * u.size * 1.28); } }
+    // 换分辨率会清空画布，放在落笔之前，免得闪一下黑
+    if (coarser) { coarser = false; dpr = Math.min(window.devicePixelRatio || 1, 2) * quality; cv.width = Math.max(2, Math.round(size.w * dpr)); cv.height = Math.max(2, Math.round(size.h * dpr)); }
     const t0 = performance.now();
     onFrame?.(dt);
     renderer.render({
@@ -343,15 +348,15 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
     const cost = performance.now() - t0;
     stats.n += 1; stats.cpu += cost; stats.worst = Math.max(stats.worst, cost);
     // 连着一秒多掉帧就降一档渲染分辨率，保住节奏
-    if (real > 0.03) slowFrames += 1; else slowFrames = Math.max(0, slowFrames - 0.5);
-    if (slowFrames > 45 && quality > 0.6) { quality = Math.max(0.55, quality - 0.2); slowFrames = 0; dpr = Math.min(window.devicePixelRatio || 1, 2) * quality; cv.width = Math.max(2, Math.round(size.w * dpr)); cv.height = Math.max(2, Math.round(size.h * dpr)); }
+    if (real > late()) slowFrames += 1; else slowFrames = Math.max(0, slowFrames - 0.5);
+    if (slowFrames > 45 && quality > 0.6) { quality = Math.max(0.55, quality - 0.2); slowFrames = 0; coarser = true; }
   }
   raf = requestAnimationFrame(tick);
 
   return {
     camera, env, spot, units, rings, sprites, gusts, flames, stats, lights, info, motion,
     get kind() { return renderer.kind; }, get time() { return t; }, get canvas() { return cv; }, get quality() { return quality; },
-    load, want, addUnit, setArt, pose, stance, hasPose, wear, echo, cord, hearth, home, tween, sleep, resize, focus, wide, camTo, ring, dropRing, sprite, playSheet, setFlames,
+    load, want, addUnit, setArt, pose, stance, hasPose, wear, cord, hearth, home, tween, sleep, resize, focus, wide, camTo, ring, dropRing, sprite, playSheet, setFlames,
     hasSheet: (k) => sheets.has(k),
     // 出手图里兵器尖离脚多远（米）；没有出手图时返回 null
     reach: (id) => { const u = units.get(id), f = frames.get(`${u?.art}/strike`); return f ? f.reach * u.size : null; },
@@ -377,6 +382,15 @@ export function createStage({ canvas, bg, motion = true, due = pacer() }) {
       const k = part === 'feet' ? 0 : part === 'head' ? 0.95 : 0.55;
       return camera.toBase(project(camera.view.rig, u.X + u.ox, u.d, u.z + u.stand * u.size * k));
     },
+    // 头顶与脚下在屏幕上的位置（算上镜头）：气泡挂在这里。伏着、弯着的，头就到那张图的上缘
+    crown(id) {
+      const u = units.get(id);
+      if (!u) return null;
+      const top = u.frame ? Math.min(u.stand * 0.97, u.frame.fy * u.frame.mpp) : u.stand;
+      const a = camera.toCss(project(camera.view.rig, u.X + u.ox, u.d, u.z + top * u.size, camera.cam.dolly)), b = camera.toCss(project(camera.view.rig, u.X + u.ox, u.d, 0, camera.cam.dolly));
+      return { x: a.x, y: a.y, bottom: b.y, cy: (a.y + b.y) / 2 };
+    },
+    get stirring() { return tweens.size > 0 || freeze > 0; },
     // 握柄处现在在哪、柄指向哪：跟着身子的转角、倾斜、缩放一起算，扇叶每帧接上去
     grip(id) {
       const u = units.get(id), f = u?.frame, g = f?.grip;

@@ -2,7 +2,6 @@
 // 都不写字报账：账先由剧情那边落好，这里只演。
 
 import { h, clear, ms, wait, glyph, armGuard } from '../core/dom.js';
-import { alive } from '../rules/battle.js';
 import { PARTY, FORMS } from '../data/combat.js';
 import { audio } from '../core/audio.js';
 import { uiArt, itemArt, faceStyle, unitArt } from '../data/art.js';
@@ -26,7 +25,7 @@ export async function celebrate({ root, marks, stage, state, gain, pt }) {
   window.addEventListener('keydown', key, true);
   root.append(node);
   root.classList.add('won');
-  const team = alive(state, 'party'), calm = !stage.motion;
+  const team = state.units.filter((u) => u.side === 'party'), calm = !stage.motion;
   for (const u of state.units) stage.wear(u.id, []); // 打完了，身上的符与光都卸下
   const tokens = [];
   const hang = (id, el, up) => { const p = pt(id, 'feet'), s = stage.unit(id); el.style.left = `${p.x}px`; el.style.top = `${p.y - s.stand * s.size * stage.scaleAt(id) * up}px`; marks.append(el); tokens.push(el); };
