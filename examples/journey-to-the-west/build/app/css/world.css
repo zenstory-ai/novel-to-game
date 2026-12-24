@@ -164,8 +164,10 @@
 
 /* 谁探路：指着谁，谁就把那一手演一遍 */
 .guides { display: flex; gap: 34px; align-items: flex-end; }
-.guide { position: relative; width: 280px; display: grid; justify-items: center; gap: 14px; transition: transform 0.18s, filter 0.18s; filter: brightness(0.66) saturate(0.8); }
-.guide .who { height: min(430px, 56vh); max-width: 300px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)); }
+.guides-ask { position: fixed; left: 50%; top: 7%; translate: -50% 0; font-family: var(--kai); font-size: 26px; font-weight: 800; letter-spacing: 0.08em; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.guide-text { display: grid; justify-items: center; gap: 3px; } .guide-text > b { font-family: var(--kai); font-size: 20px; font-weight: 800; line-height: 1.2; color: #fff3d8; } .guide-text > span { font-size: 15px; font-weight: 600; line-height: 1.35; white-space: nowrap; color: #e9d7ae; }
+.guide { position: relative; width: 280px; display: grid; justify-items: center; gap: 14px; transition: transform 0.18s, filter 0.18s; filter: brightness(0.76) saturate(0.85); }
+.guide .who { height: min(390px, 45vh); max-width: 300px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)); }
 .guide:is(.sel, :hover, :focus-visible) { filter: none; transform: translateY(-6px); }
 .guide:focus-visible { outline: none; } .guide:focus-visible .demo { box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 4.5px #fff3b8, 0 0 26px rgba(255, 196, 90, 0.6); }
 .demo { display: grid; grid-template-columns: repeat(3, 74px); gap: 6px; padding: 9px; border-radius: 9px; background: rgba(20, 9, 5, 0.86); box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 3.5px #a37f45, 0 8px 20px rgba(0, 0, 0, 0.5); }
@@ -174,7 +176,7 @@
 .shade { position: absolute; inset: 13%; border-radius: 50%; filter: brightness(0.8) contrast(1.15); mask: radial-gradient(closest-side, #000 62%, transparent); }
 .guide.sel .shade { animation: shade-on 1.5s 2 both; }
 .lid { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 48%, rgba(255, 206, 104, 0.85), rgba(20, 9, 5, 0.95) 76%); display: grid; place-items: center; }
-.lid img { width: 76%; }
+.lid { font-style: normal; } .lid img { width: 76%; } .seen .lid > img { translate: 0 -10%; width: 66%; } .lid > b { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 15px; font-weight: 700; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
 .seen { transition: opacity 0.24s; } .seen.off { opacity: 0; } .seen .lid { animation: lid-peek 1.1s calc(0.35s + var(--i) * 0.4s) both; }
 @keyframes lid-peek { 0%, 100% { opacity: 0; } 25%, 72% { opacity: 1; } }
 .guide.sel .lid { animation: lid-off 1.7s 2 both; } .guide.sel .lid.next { animation-delay: 0.4s; }
@@ -201,6 +203,7 @@
 @keyframes pounce { 40% { scale: 1.7; } }
 .imp { width: 44px; height: 44px; border-color: #86d3c6; margin-right: 6px; }
 .fx-ready { margin-right: 8px; } .fx-ready .fx, .fx-ready .fx > img { height: 40px; } .fx-ready .fx > img { width: 40px; } .fx-ready .fx > .fx-over { width: 26px; height: 26px; left: 18px; top: 16px; }
+.hunt-stat { display: grid; justify-items: center; gap: 4px; } .hunt-count { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #f4e2ba; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
 .sticks { display: flex; gap: 9px; }
 .stick { z-index: 4; width: 12px; height: 54px; border-radius: 3px 3px 5px 5px; background: linear-gradient(90deg, #8a5a2a, #e3b16a 38%, #a56d33 80%); box-shadow: 0 0 0 1.5px #2a1408, 0 4px 8px rgba(0, 0, 0, 0.5); position: relative; transition: opacity 0.3s, translate 0.3s; }
 .stick::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 13px; border-radius: 3px 3px 0 0; background: #b8382c; }
@@ -211,16 +214,15 @@
 .tile:not(:disabled):is(:hover, :focus-visible) { transform: translateY(-4px); filter: brightness(1.24); }
 .tile:focus-visible { outline: 3px solid #fff3b8; outline-offset: 2px; }
 /* 指着一块：砖掀起一条缝，底下可能是什么（一样，或两样各半）从缝里露出来 */
-.maybe { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 46%; display: flex; align-items: center; justify-content: center; gap: 5px; border-radius: 6px; background: linear-gradient(rgba(16, 6, 3, 0.55), rgba(16, 6, 3, 0.94)); box-shadow: 0 0 0 1px rgba(255, 206, 110, 0.55); opacity: 0; translate: 0 8px; transition: opacity 0.14s, translate 0.14s; }
-.maybe img { width: auto; height: 78%; max-width: 44%; object-fit: contain; } .maybe img[src*="/items/"] { border-radius: 50%; }
-.maybe > .pit { width: 30px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, #050201 40%, #3b2115); box-shadow: 0 0 0 1.5px rgba(255, 226, 170, 0.6); }
-.maybe > .ico { width: 20px; height: 20px; color: #ffe2a0; stroke-width: 3.6; } .maybe > .gem { width: 20px; height: 20px; }
-.maybe > .pit.lit { background: radial-gradient(closest-side, #ffd98a 20%, #5a3216); }
-.maybe > .or { width: 2px; height: 56%; rotate: 16deg; border-radius: 2px; background: rgba(255, 226, 170, 0.7); }
-.tile > img { transition: translate 0.14s; }
-.tile:not(:disabled):is(.sel, :hover, :focus-visible) > .maybe { opacity: 1; translate: 0 0; } .tile:not(:disabled):is(.sel, :hover, :focus-visible) > img { translate: 0 -34%; }
-.tile.sel:not(:disabled) { transform: translateY(-4px); filter: brightness(1.12); box-shadow: 0 4px 0 #170b07, 0 0 0 3px #ffe29a, 0 7px 12px rgba(0, 0, 0, 0.5); }
-@media (hover: none) { .tile:not(:disabled):not(.sel):not(:focus-visible):hover > .maybe { opacity: 0; } .tile:not(:disabled):not(.sel):not(:focus-visible):hover > img { translate: none; } }
+/* 砖下沿那行字：底下可能是什么。只写在还没翻的砖上 */
+.brick-name { position: absolute; left: 4px; right: 4px; bottom: 7px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em; white-space: nowrap; color: #f0dcb4; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.tile > img { translate: 0 -10%; }
+.tile.open > img, .tile .shade { translate: none; }
+.hunt-grid:has(.tile:not(.open):enabled) .tile:disabled .brick-name { opacity: 0.6; }
+/* 从砖上冒的一句 */
+.hunt-pop { position: absolute; z-index: 6; translate: -50% -50%; font-size: 18px; font-weight: 800; line-height: 1.3; white-space: nowrap; color: #ffefc6; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 9px #1a0d06; pointer-events: none; animation: hunt-pop 1.4s both; } .hunt-pop.fire { color: #ffb48c; }
+@keyframes hunt-pop { 0% { opacity: 0; transform: translateY(14px); } 12%, 82% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-30px); } }
+.hunt-lost { position: absolute; left: 50%; top: 44%; translate: -50% 0; z-index: 7; font-size: 24px; font-weight: 800; white-space: nowrap; color: #ffe0c4; text-shadow: 0 0 4px #3a0a02, 0 0 9px #3a0a02, 0 0 16px #3a0a02; animation: fade-in 0.3s; }
 .tile .shade { inset: 6%; animation: fade-in 0.8s; }
 .tile.marked > img { opacity: 0; }
 .tile.marked { box-shadow: 0 4px 0 #170b07, inset 0 0 22px 4px rgba(255, 70, 24, 0.75); }
@@ -284,38 +286,46 @@
 /* 收场：行囊敞着，这一趟的东西一样样摆开；残简化成金珠，进探路人的身上 */
 .tally { display: grid; justify-items: center; gap: 26px; cursor: pointer; animation: fade-in 0.3s; }
 .tally .hunt-sack { animation: goal-in 0.34s; }
-.tally-loot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 22px; max-width: min(760px, 90vw); }
+.tally-loot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 36px 26px; max-width: min(760px, 90vw); }
 .tally-loot > span { position: relative; width: 104px; height: 104px; border-radius: 50%; box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 4.5px #e0b566, 0 9px 20px rgba(10, 4, 2, 0.6); animation: goal-in 0.32s calc(var(--i) * 0.12s) backwards; }
 .tally-loot img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.tally-loot b, .tally-grow b { position: absolute; right: -6px; bottom: -4px; min-width: 32px; height: 32px; padding: 0 7px; display: grid; place-items: center; border-radius: 16px; font-size: 19px; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a; }
+.tally-loot em, .tally-got em { font-style: normal; font-size: 16px; font-weight: 700; line-height: 1.3; white-space: nowrap; color: #ffe9b8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.tally-loot em { position: absolute; left: 50%; top: calc(100% + 10px); translate: -50% 0; } .tally-got { display: grid; gap: 3px; } .tally-loot { padding-bottom: 26px; }
+.tally-grow b { position: absolute; right: -6px; bottom: -4px; min-width: 32px; height: 32px; padding: 0 7px; display: grid; place-items: center; border-radius: 16px; font-size: 19px; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a; }
 .tally-grow { display: flex; align-items: center; gap: 18px; }
 .tally-grow > span:first-child { position: relative; } .tally-grow > span:first-child img { width: 74px; height: 74px; object-fit: contain; }
 .tally-grow > .ico { width: 30px; height: 30px; color: #ffe2a0; stroke-width: 3.4; }
 .tally-grow > .face { width: 84px; height: 84px; border-width: 3px; }
 .tally-grow .bead-row { gap: 9px; } .tally-grow .gem { width: 24px; height: 24px; }
-.way > b { position: absolute; left: 0; right: 0; bottom: 9%; font-family: var(--kai); font-size: clamp(26px, 3.2vw, 42px); letter-spacing: 0.2em; text-indent: 0.2em; color: #fff3d0; text-shadow: 0 0 4px #1c0d06, 0 2px 12px #1c0d06, 0 0 26px #1c0d06; }
+.way > b { position: absolute; left: 0; right: 0; bottom: 100px; font-family: var(--kai); font-size: 30px; letter-spacing: 0.16em; text-indent: 0.16em; color: #fff3d0; text-shadow: 0 0 4px #1c0d06, 0 2px 12px #1c0d06, 0 0 26px #1c0d06; }
+.way-note { position: absolute; left: 12px; right: 12px; top: calc(100% - 92px); display: grid; justify-items: center; gap: 2px; font-size: 16px; font-weight: 600; line-height: 1.4; color: #f0dfba; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 9px #1a0d06; }
 
 @media (max-aspect-ratio: 1 / 1) {
   .guides { flex-direction: column; gap: 14px; align-items: stretch; width: min(360px, 92vw); }
-  .guide { width: auto; grid-template-columns: 108px 1fr; align-items: center; gap: 12px; }
-  .guide .who { height: min(196px, 25dvh); max-width: 124px; }
+  .guides-ask { font-size: 20px; top: 3.5%; }
+  .guide { width: auto; grid-template-columns: 124px 1fr; align-items: center; gap: 6px 12px; }
+  .guide .who { grid-row: 1 / 3; height: min(196px, 25dvh); max-width: 124px; } .demo { align-self: end; } .guide-text { align-self: start; justify-self: center; gap: 1px; } .guide-text > b { font-size: 17px; } .guide-text > span { font-size: 14px; }
   .demo { justify-self: end; grid-template-columns: repeat(3, 62px); } .demo .brick { height: 62px; }
   .hunt-board { --t: min(108px, 28vw); margin-top: -13dvh; }
-  .hunt-top { min-height: 52px; } .flame { width: 40px; height: 40px; } .threat { gap: 5px; } .stick { height: 44px; }
+  .hunt-top { min-height: 68px; } .hunt-count { font-size: 13px; } .brick-name { font-size: 13px; bottom: 4px; } .lid > b { font-size: 13px; } .hunt-pop { font-size: 16px; } .hunt-lost { font-size: 20px; } .flame { width: 40px; height: 40px; } .threat { gap: 5px; } .stick { height: 44px; }
   .hunt-who { left: 0; height: 27dvh; bottom: 1%; }
   .hunt-haul { right: 14px; bottom: 3%; width: 190px; } .hunt-sack { width: 112px; height: 112px; }
   .way { --hw: max(100vw, 40vh); --bw: calc(var(--hw) * 2); --y0: calc((50vh - var(--ih)) * 0.52); width: 100%; height: 50%; }
   .way.settle { --shade: 180deg; top: 0; bottom: auto; --x0: calc((100vw - var(--hw)) / 2); } .way.deep { top: auto; bottom: 0; --x0: calc((100vw - var(--hw)) / 2 - var(--hw)); }
-  .way-mark .full { width: 100px; height: 100px; } .way > b { font-size: 28px; bottom: 6%; } .kept { width: 62px; height: 62px; }
+  .deep .way-mark { top: calc(var(--y0) + var(--ih) * 0.6); }
+  .way-mark .full { width: 100px; height: 100px; } .way > b { font-size: 24px; bottom: 84px; } .way-note { font-size: 14px; top: calc(100% - 78px); } .kept { width: 62px; height: 62px; }
   .waker { width: 42px; height: 42px; margin-left: 0; } .tally-loot > span { width: 84px; height: 84px; } .tally-grow { gap: 12px; } .tally-grow > .face { width: 68px; height: 68px; }
 }
 @media (max-height: 440px) {
-  .guides { gap: 26px; } .guide { width: 220px; gap: 6px; } .guide .who { height: 54vh; } .demo { grid-template-columns: repeat(3, 58px); padding: 6px; } .demo .brick { height: 58px; }
-  .hunt-board { --t: min(96px, calc((100dvh - 96px) / 3)); gap: 6px; } .hunt-top { min-height: 44px; } .hunt-grid { gap: 6px; padding: 8px; }
+  .guides { gap: 26px; } .guide { width: 220px; gap: 6px; } .guide .who { height: 42vh; } .guide-text { gap: 0; } .guide-text > b { font-size: 16px; } .guide-text > span { font-size: 13px; } .guides-ask { font-size: 18px; top: 2%; } .demo { grid-template-columns: repeat(3, 58px); padding: 6px; } .demo .brick { height: 58px; }
+  .hunt-board { --t: min(90px, calc((100dvh - 118px) / 3)); gap: 5px; } .hunt-top { min-height: 58px; } .hunt-stat { gap: 2px; } .hunt-count { font-size: 13px; }
+  .brick-name { font-size: 12px; letter-spacing: 0; bottom: 3px; } .tile > img { width: 46%; } .lid > b { font-size: 12px; bottom: 2px; } .hunt-pop { font-size: 15px; } .hunt-lost { font-size: 20px; }
+  .hunt-pops { position: absolute; right: 14px; top: 26%; display: grid; justify-items: end; gap: 4px; } .hunt-pops > .hunt-pop { position: static; translate: none; } .hunt-grid { gap: 6px; padding: 8px; }
   .flame { width: 34px; height: 34px; } .threat { gap: 4px; } .stick { height: 36px; width: 10px; } .imp { width: 34px; height: 34px; }
   .hunt-haul { width: 180px; bottom: 5%; gap: 4px; } .hunt-sack { width: 96px; height: 96px; } .loot { min-height: 40px; } .loot span { width: 40px; height: 40px; }
   .waker { width: 36px; height: 36px; } .tally .hunt-sack { height: 82px; } .kept { width: 54px; height: 54px; } .tally { gap: 18px; } .tally-loot > span { width: 80px; height: 80px; } .tally-grow > .face { width: 62px; height: 62px; } .tally-grow > span:first-child img { width: 58px; height: 58px; }
-  .way-mark .full { width: 86px; height: 86px; } .way-mark .extra { width: 46px; height: 46px; } .way > b { bottom: 5%; font-size: 24px; }
+  .deep .way-mark { top: calc(var(--y0) + var(--ih) * 0.58); }
+  .way-mark .full { width: 86px; height: 86px; } .way-mark .extra { width: 46px; height: 46px; } .way > b { bottom: 64px; font-size: 21px; } .way-note { font-size: 13px; top: calc(100% - 60px); }
 }
 
 /* ---------- 试扇 ---------- */

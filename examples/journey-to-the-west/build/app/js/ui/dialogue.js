@@ -99,7 +99,7 @@ export function chooseHere({ id, options, onSelect, pull = null }) {
   // 名与注写在哪一边：底下、左边、右边、上头依次试，挑头一处不出屏、不压别的圆画和字的。已经坐下的那一边占些便宜，不来回跳
   const sides = opts.map(() => 0);
   function label() {
-    const area = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), taken = [];
+    const area = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1])), taken = [...document.querySelectorAll('.bubble')].map((n) => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }); // 留在场上的话也不许压着
     const discs = options.map((o, i) => { if (o.backdrop) return null; const p = inside(opts[i], o.at()), w = opts[i].offsetWidth / 2, t = opts[i].offsetHeight / 2; return { ...p, w, t, box: [p.x - w, p.y - t, p.x + w, p.y + t] }; });
     words.forEach((el, i) => {
       if (!el) return;

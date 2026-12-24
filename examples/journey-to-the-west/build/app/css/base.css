@@ -311,7 +311,7 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
   .closeup, .closeup.furnace { width: min(94vw, calc(52vh * var(--ar))); }
   .toasts { top: 64px; }
   .teach { font-size: 16px; }
-  .opt-name, .gains b { font-size: 15px; } .opt-note { font-size: 13px; } .opt-text > .opt-note { max-width: 7.6em; }
+  .opt-name, .gains b { font-size: 15px; } .opt-note { font-size: 13px; } .mask[data-ui="choice-loot"] .opt-note { max-width: 7.6em; }
 }
 /* 横握的手机：高度不到四百，头像高出画面也不要紧，话框压矮 */
 @media (max-height: 440px) {
