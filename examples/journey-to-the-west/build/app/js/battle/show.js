@@ -225,7 +225,7 @@ export function createShow({ stage, fx, quake }) {
   async function fall(id, kind, { push = true } = {}) { // ally 倒地留在原处；yield 首领跪伏；mob 化墨散去
     const u = U(id);
     if (!u) return;
-    u.dying = false;
+    u.dying = false; u.fallen = true;
     const down = stage.hasPose(id, 'down');
     if (kind === 'mob') {
       stage.pose(id, down ? 'down' : 'hit');
@@ -266,7 +266,7 @@ export function createShow({ stage, fx, quake }) {
   async function rise(id) {
     const u = U(id);
     if (!u) return;
-    Object.assign(u, { alpha: 1, dissolve: 0 });
+    Object.assign(u, { alpha: 1, dissolve: 0, fallen: false });
     stage.pose(id, 'idle');
     u.flash = [0.8, 1, 0.8]; u.flashA = 0.7; stage.tween(u, { flashA: 0 }, 420);
     await stage.tween(u, { rot: 0, ox: 0, z: 0, sy: 1, sx: 1, gray: 0, bright: 1 }, 380, 'back');
@@ -275,7 +275,7 @@ export function createShow({ stage, fx, quake }) {
   // ---------- 现形 ----------
   async function phase(id, swap, onRoar) {
     const u = U(id);
-    if (u) u.dying = false;
+    if (u) u.dying = u.fallen = false;
     const p = stage.pt(id);
     u.alpha = 1; u.dissolve = 0;
     if (calm) { swap(); onRoar?.(); stage.pose(id, 'idle'); Object.assign(u, { gray: 0, bright: 1, rot: 0, sy: 1, sx: 1, ox: 0 }); u.flashA = 0.9; await stage.tween(u, { flashA: 0 }, 400); return; }
@@ -337,7 +337,7 @@ export function createShow({ stage, fx, quake }) {
   function sway(side, power = -0.6, dur = 520, stagger = 60) {
     if (calm) return;
     let i = 0;
-    for (const u of [...stage.units.values()].filter((x) => x.side === side && x.alpha > 0.5 && x.gray < 0.5).sort((a, b) => (side === 'enemy' ? b.hx - a.hx : a.hx - b.hx))) {
+    for (const u of [...stage.units.values()].filter((x) => x.side === side && x.alpha > 0.5 && !x.fallen).sort((a, b) => (side === 'enemy' ? b.hx - a.hx : a.hx - b.hx))) {
       stage.tween(u, { gust: power, rot: power * 0.13, ox: Math.sign(power) * u.face * 0.2 }, dur * 0.35, 'out', { delay: i * stagger })
         .then(() => stage.tween(u, { gust: 0, rot: 0, ox: 0 }, dur, 'io'));
       i += 1;
@@ -451,7 +451,7 @@ export function createShow({ stage, fx, quake }) {
     const h = await raiseFan(id, { fake: n === 0 });
     audio.sfx(['firefx', 'fan1', 'fan2', 'fan3'][n]);
     let shown;
-    const foes = [...stage.units.values()].filter((x) => x.side === 'enemy' && x.alpha > 0.5).sort((a, b) => b.hx - a.hx);
+    const foes = [...stage.units.values()].filter((x) => x.side === 'enemy' && x.alpha > 0.5 && !x.fallen).sort((a, b) => b.hx - a.hx); // 已经伏下的不迎风，不然演完又站起来
     const passFoes = (cb) => { const done = new Set(); return (k) => { for (const f of foes) { const q = project(camera.view.rig, f.hx, f.hd, 0); const at = 1 - (q.x - camera.view.left) / camera.view.LW; if (k > at * 0.8 && !done.has(f.id)) { done.add(f.id); cb(f); } } }; };
     const lean = (f, pow) => { if (calm) return; stage.pose(f.id, 'hit'); stage.tween(f, { gust: -pow, rot: -0.2 * pow, ox: -f.face * 0.34 * pow }, 150, 'out').then(() => stage.tween(f, { gust: -pow * 0.5, rot: -0.12 * pow }, 380, 'sine')).then(() => { if (f.pose === 'hit') stage.pose(f.id, 'idle'); return stage.tween(f, { gust: 0, rot: 0, ox: 0 }, 420, 'io'); }); };
 

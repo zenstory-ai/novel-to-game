@@ -1107,7 +1107,7 @@ def write_result(run: Run | None, status: dict[str, str], exit_code: int, enviro
         {"scope": "体验判断", "reason": "这条命令只证明能启动、渲染、输入、打通主线并重开，不判断是否好玩、数值是否平衡。"},
         {"scope": "真机与其他浏览器", "reason": "未在任何手机真机、Safari 或 Firefox 上运行。390×844 窄屏由本命令走结局与触屏连扇；整局的窄屏通关不在这条命令里。"},
         {"scope": "帧率", "reason": "这条命令不量帧率。开发机上的读数见 qa/playtest-report.md，都在无头 Chromium 里量得，上限就是 60 帧；手机真机与高刷新率屏没有量过。"},
-        {"scope": "盲玩", "reason": "见 qa/playtest-report.md（2026-12-23，第 8 轮，四位各玩一遍）。每一遍之后都还改过东西，最后一位玩过之后改的那一批没有再请人盲玩。"},
+        {"scope": "盲玩", "reason": "见 qa/playtest-report.md（2026-12-23，第 8 轮，五位各玩一遍）。每一遍之后都还改过东西，最后一位玩过之后改的那一小批没有再请人盲玩。"},
     ]
     if error:
         limitations.insert(0, {"scope": "本次运行失败", "reason": error[:400]})

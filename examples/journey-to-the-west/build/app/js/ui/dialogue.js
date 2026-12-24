@@ -31,7 +31,7 @@ export async function say(lines, { stay = false } = {}) {
   for (const [i, line] of (lines ?? []).entries()) {
     audio.sfx('click', { volume: 0.4 });
     if (line.text) { settings.seen[`last-${line.who}`] = line.text; saveSettings(); }
-    last = bubble(() => headOf(line.who), line.pics ? { pics: line.pics } : line.text, { wait: line.wait, who: line.who, hold: line.hold ?? (line.pics ? 1400 + 1000 * line.pics.length : 700), name: SPEAKERS[line.who]?.name, pin: stay && i === lines.length - 1 });
+    last = bubble(() => headOf(line.who), line.pics ? { pics: line.pics } : line.text, { wait: line.wait, who: line.who, lean: line.lean, low: line.low, hold: line.hold ?? (line.pics ? 1400 + 1000 * line.pics.length : 700), name: SPEAKERS[line.who]?.name, pin: stay && i === lines.length - 1 });
     await last.done;
   }
   if (!stay) last?.close();

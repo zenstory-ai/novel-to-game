@@ -29,16 +29,17 @@ export const goalDisc = (face, matter, { label = '', onclick = null, tick = fals
   h('span.face', { style: typeof face === 'string' ? faceStyle(face) : face }), h('span.matter', {}, matter.map((src) => h(`img${src.includes('/items/') ? '.round' : ''}`, { src, alt: '' })), tick && glyph('check')));
 
 // 几样摆在眼前的东西挑一样。鼠标指到就选中、点了就定；手指先选中再点一次才定；左右键选，回车定。
-// 鼠标没挪过地方、东西自己出现在它底下的，头一下也只算选中：连点上一段话的那一下，不替玩家拿主意
+// 鼠标没挪过地方、东西自己出现在它底下的，头一下也只算选中；接着不停手地连点都不算，停一停再点才定：连点上一段话，不替玩家拿主意
 export function pickCards(cards, { onPick, onSelect = () => {} }) {
-  let sel = -1, fresh = performance.now();
+  let sel = -1, held = 0;
+  const fresh = performance.now();
   const select = (i) => { if (i === sel) return; sel = i; cards.forEach((c, k) => c.classList.toggle('sel', k === i)); onSelect(cards[i]?.dataset.key ?? null); };
   cards.forEach((c, i) => {
     c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') select(i); });
     c.addEventListener('focus', () => { if (input.keys) select(i); });
     c.addEventListener('click', (e) => {
-      const still = input.kind === 'mouse' && input.moved < fresh;
-      if (e.detail > 0 && (still || (input.kind === 'touch' && sel !== i))) { fresh = 0; select(i); if (still && !calm()) c.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 220 }); return; }
+      const now = performance.now(), hasty = now - held < 320, still = input.kind === 'mouse' && input.moved < fresh && (!held || hasty);
+      if (e.detail > 0 && (still || (input.kind === 'touch' && (sel !== i || hasty)))) { held = now; select(i); if (still && !calm()) c.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 220 }); return; }
       select(i); onPick(c.dataset.key);
     });
   });
@@ -51,9 +52,9 @@ export function pickCards(cards, { onPick, onSelect = () => {} }) {
 
 // ---------- 气泡 ----------
 // anchor 给说话人头顶那一点（元素、点或函数，函数每帧重问，人走泡跟）。
-// 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。pin：点它也不收，等 close。name 只给读屏。
+// 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。pin：点它也不收，等 close。name 只给读屏。lean 是泡往左探出几成，身边有人时改小，免得盖住脸；low 是竖屏时改放脚下，头顶那一圈站满了人。
 const bubbles = new Set();
-export function bubble(anchor, what, { wait = false, who = '', name = '', hold = 700, pin = false } = {}) {
+export function bubble(anchor, what, { wait = false, who = '', name = '', hold = 700, pin = false, lean = 0.42, low = false } = {}) {
   for (const b of [...bubbles]) b.close();
   const pics = what?.pics ?? null;
   const body = pics
@@ -68,7 +69,7 @@ export function bubble(anchor, what, { wait = false, who = '', name = '', hold =
     if (gone) return;
     raf = requestAnimationFrame(place);
     const p = boxOf(anchor), W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
-    const x = Math.max(m, Math.min(W - m - w, p.x - w * 0.42)), above = p.y - hgt - 16 >= m, y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.bottom ?? p.y) + 18);
+    const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m && !(low && innerHeight > innerWidth), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.bottom ?? p.y) + 18);
     const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;
     if (next === sig) return;
     sig = next;

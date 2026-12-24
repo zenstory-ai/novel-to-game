@@ -7,7 +7,7 @@
     "url": "http://127.0.0.1:<port>/index.html?seed=42&fast=1",
     "os": "darwin",
     "browserVersion": "161.0.8219.4",
-    "seconds": 413,
+    "seconds": 411,
     "consoleErrors": []
   },
   "inputTrace": [
@@ -238,11 +238,11 @@
         ],
         "afterClick": [
           608,
-          637
+          636
         ],
         "afterKey": [
           790,
-          637
+          636
         ]
       }
     },
@@ -2322,17 +2322,17 @@
           }
         ],
         "canvasColors": {
-          "标题": 302,
-          "战场 luosha1": 237,
-          "战场 bounty_a": 159,
-          "战场 luosha": 232,
-          "战场 firemobs": 169,
-          "战场 yumian": 181,
-          "战场 niu1": 171,
-          "战场 niumowang": 250,
-          "战场 niumowangwhitebull": 189,
-          "结局连扇 首通": 249,
-          "结局连扇 重温": 243
+          "标题": 305,
+          "战场 luosha1": 232,
+          "战场 bounty_a": 156,
+          "战场 luosha": 230,
+          "战场 firemobs": 167,
+          "战场 yumian": 182,
+          "战场 niu1": 159,
+          "战场 niumowang": 252,
+          "战场 niumowangwhitebull": 202,
+          "结局连扇 首通": 243,
+          "结局连扇 重温": 234
         },
         "trial": [
           {
@@ -2341,7 +2341,7 @@
           }
         ],
         "bannersMeasured": 7,
-        "pinsMeasured": 99
+        "pinsMeasured": 100
       },
       "visual": "qa/evidence/05-ending.jpg"
     },

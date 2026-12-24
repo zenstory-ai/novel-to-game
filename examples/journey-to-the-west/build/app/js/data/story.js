@@ -48,7 +48,7 @@ export const STORY = {
   giveBajie: [{ who: 'niumowang', text: '你会变我，我便不会变你师弟么？' }],
   final: [{ who: 'niumowang', text: '你我五百年的情分，到今日为止！' }],
   surrender: [
-    { who: 'luosha', wait: true, text: '大王，住手吧！你若再被押走，这翠云山还剩下谁？' },
+    { who: 'luosha', wait: true, lean: 0.1, low: true, text: '大王，住手吧！你若再被押走，这翠云山还剩下谁？' },
     { who: 'niumowang', wait: true, text: '……连你也这样说。这个平天大圣，今日便做到头！' },
   ],
   // 只有借牛魔王的脸许过诺，她才回头问这一句

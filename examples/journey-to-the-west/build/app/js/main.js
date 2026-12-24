@@ -97,7 +97,7 @@ function showTitle() {
   if (saved) {
     // 上回停在哪，圆画里就是哪；火已经灭了的，画的是那把扇
     const over = saved.stage === 'done' && fireQuenched(saved);
-    add('button.title-go', 'continue', over ? '继续：重温结局' : '继续：接着西行', () => go(() => resume(saved)), h('img', { src: over ? itemArt('truefan') : placeArt(saved.world?.scene ?? 'village'), alt: '' }), h('b', {}, '继续'));
+    add('button.title-go', 'continue', over ? '继续：重温结局' : '继续：接着西行', () => go(() => resume(saved)), h('img', { src: over ? itemArt('truefan') : placeArt(saved.world?.scene ?? 'village'), alt: '' }), h('b', {}, over ? '重温' : '继续'));
   }
   add(saved ? 'button.title-new' : 'button.title-go', 'new', saved ? '从头：旧存档会被覆盖' : '开始：踏上火焰山', async () => {
     if (saved && !(await confirmBox({ text: '旧存档会被覆盖', yes: '重新开始', no: '再想想' }))) return;

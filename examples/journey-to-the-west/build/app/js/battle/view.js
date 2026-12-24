@@ -59,6 +59,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
   const show = createShow({ stage, fx, quake });
 
   const els = new Map();
+  let mustered = false; // 哪吒带天兵来过了
   const unmasked = new Set(); // 从腹中跳出来的悟空已是本相，不再画成虫
   let resolveDone, destroyed = false, bossId = null, lastItemActor = null, marked = null, bugShown = false;
   const done = new Promise((r) => { resolveDone = r; });
@@ -234,10 +235,10 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     marks.append(el);
     setTimeout(() => el.remove(), Math.max(400, ms(1100)));
   }
-  // 天兵合围：两队驾云从两侧压上来，封在场子最远处，直到这一战打完
-  function musterTroops() {
+  // 天兵：先列在自己人身后，白牛伏地时另一队才从对面压上来合围，免得开打时像是他的兵。竖屏敌在上，两队都在最远处
+  function musterTroops(closing = false) {
     const { rig, tall } = stage.camera.view;
-    for (const [x, y, from, face, size] of tall ? [[96, 262, -1.6, 1, 2.5], [318, 262, 1.6, -1, 2.5]] : [[196, 432, -4, 1, 3], [1064, 432, 4, -1, 3]]) {
+    for (const [x, y, from, face, size] of tall ? [[96, 262, -1.6, 1, 2.5], [318, 262, 1.6, -1, 2.5]] : [[196, 432, -4, 1, 3], [1064, 432, 4, -1, 3]].slice(closing ? 0 : 1, closing ? 1 : 2)) {
       const g = ground(rig, x, y), sp = stage.sprite('troops', { X: g.X + (motion ? from : 0), d: g.d, z: 0.28, h: size, face, alpha: 0 });
       if (sp) { stage.tween(sp, { alpha: 1 }, 520, 'sine'); stage.tween(sp, { X: g.X }, 1100, 'out'); }
     }
@@ -330,6 +331,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
         el.root.classList.add('yield');
         log(`${u.name}认输`);
         if (marked && e.unit === bossId) mark(null);
+        if (u.key === 'whitebull' && mustered && !stage.camera.view.tall) musterTroops(true);
         await show.fall(e.unit, 'yield');
       } else if (e.rout) {
         // 主将认输，余众停手：人还站在原地，不倒也不散
@@ -602,9 +604,9 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
         // 悬在两阵当中，题字会绕开他
         Object.assign(g, stage.camera.view.tall ? { hx: boss.hx + 1.35, hd: boss.hd - 0.2, hz: 2.05, size: 1.05 } : { hx: g.hx + 0.4, hd: boss.hd + 0.2, hz: 0.66, size: 1.05 }); Object.assign(g, { X: g.hx + 1.6, d: g.hd, z: 4.4, alpha: 0 });
         stage.tween(g, { alpha: 1 }, 140); stage.tween(g, { X: g.hx, z: g.hz }, 420, 'out');
-        musterTroops();
+        musterTroops(); mustered = true;
         nameplate('nezha');
-        log(`${e.name}助阵，天兵四面合围`);
+        log(`${e.name}助阵，天兵到了`);
         if (motion) stage.focus(['assist'], 1.3, 520, { ease: 'out' }); // 来的是谁，先让人看清
         await wait(1900);
         if (motion) { stage.focus([e.target], 1.24, 300, { ease: 'out' }); g.smear = 0.7; g.smearX = 0.14; g.smearY = -0.05; }
