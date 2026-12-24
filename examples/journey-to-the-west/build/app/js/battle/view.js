@@ -5,7 +5,7 @@
 import { beginRound, resolveRound, alive, unitById, actionQueue, heavyTarget, chargingBoss, fieldGuardActive, relation } from '../rules/battle.js';
 import { STUNTS, SKILLS, FORMS, ITEMS, BUFF_INFO, ENEMIES } from '../data/combat.js';
 import { BOSS_KEYS, STAGES, project, ground, slotOf } from '../data/stages.js';
-import { h, clear, ms, wait, holdFor, waitReal, pacer, glyph } from '../core/dom.js';
+import { h, clear, ms, wait, holdFor, waitReal, pacer, glyph, readMs, pace } from '../core/dom.js';
 import { uiArt, itemArt, faceStyle, skillSheet } from '../data/art.js';
 import { image } from '../core/assets.js';
 import { createFx } from './fx.js';
@@ -13,10 +13,11 @@ import { createStage } from './stage.js';
 import { createShow, fanHolder } from './show.js';
 import { createConsole } from './console.js';
 import { celebrate } from './finale.js';
-import { buffFx, buffRow, crossed, opPic, wearOf } from './signs.js';
+import { buffFx, buffRow, crossed, opPic, wearOf, shortName } from './signs.js';
 import { audio } from '../core/audio.js';
 import { settings, firstTime } from '../core/store.js';
 import { fx as sign, input, peekable } from '../ui/kit.js';
+import { teach } from '../ui/teach.js';
 
 export { resultCard, clueOf } from './finale.js';
 
@@ -48,9 +49,10 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
   const shaker = h('div.battle-shake', {}, stageCanvas, fxCanvas, field);
   const orderBar = h('div.order', { data: { ui: 'order' }, role: 'list', 'aria-label': '出手先后' });
   const bossBar = h('div.boss-bar.hidden', { data: { ui: 'boss-bar' } });
+  const goalLine = h('div.battle-goal', { data: { ui: 'battle-goal' } }); // 此战目标：头一回合，白牛现形时再出一回
   const logLine = h('div.sr-only', { role: 'log', 'aria-live': 'polite' });
   const brought = new Set(Object.keys(state.items).filter((k) => state.items[k] > 0)); // 开战时带着的道具
-  const root = h('div.screen.battle', { data: { ui: 'battle', battle: state.battleId, phase: 'intro', round: 1, bg: def.bg } }, shaker, orderBar, bossBar, logLine);
+  const root = h('div.screen.battle', { data: { ui: 'battle', battle: state.battleId, phase: 'intro', round: 1, bg: def.bg } }, shaker, orderBar, bossBar, goalLine, logLine);
   host.append(root);
   const due = pacer();
   const stage = createStage({ canvas: stageCanvas, bg: def.bg, motion, due });
@@ -121,17 +123,18 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
   function mount(u) {
     const hpFill = h('i.fill'), hpLag = h('i.lag'), hpText = h('b'), cut = h('i.cut'), scorch = u.side === 'party' && def.field?.kind === 'burn' && h('i.scorch');
     const mpFill = h('i.fill'), mpCut = h('i.cut');
-    const plate = h('div.unit-plate', {}, h('div.bar.hp', {}, hpLag, hpFill, scorch, cut, hpText), u.side === 'party' && h('div.bar.mp', {}, mpFill, mpCut));
+    const plate = h('div.unit-plate', {}, h('div.bar.hp', {}, hpLag, hpFill, scorch, cut, hpText), u.side === 'party' && h('div.bar.mp', {}, mpFill, mpCut), h('b.unit-name', {}, shortName(u.name)));
+    const warn = u.side === 'enemy' && h('b.unit-warn', { data: { ui: 'warn' } });
     const pin = h('div.unit-pin'), forecast = h('div.unit-sign');
     const hit = h('div.unit-hit');
     // 指着的人：牌上是五行、名字、气血与身上的状态。瞄着他出招时不出牌，免得盖住预演
     peekable(hit, `unit-${u.id}`, () => { const n = unitById(state, u.id); return !n.alive || (input.kind === 'mouse' && (root.dataset.phase !== 'command' || (hit.dataset.target && root.querySelector('[data-ui="commands"]').dataset.mode !== 'main'))) ? null : { pic: h('span.el', { data: { el: n.element } }), name: n.name, num: `${n.hp}/${n.maxHp}`, effects: [...buffRow(n.buffs), burnOf(n) > 0 && sign('fire', { n: `-${burnOf(n)}` })].filter(Boolean), beside: true }; });
-    const rootEl = h('div.unit', { data: { id: u.id, side: u.side, key: u.key } }, hit, plate, forecast, h('i.pick-arrow'), pin);
+    const rootEl = h('div.unit', { data: { id: u.id, side: u.side, key: u.key } }, hit, plate, forecast, warn, h('i.pick-arrow'), pin);
     field.insertBefore(rootEl, marks);
     const s = stage.addUnit({ id: u.id, art: artOf(u), side: u.side, slot: u.slot });
     if (u.small) s.size = 0.74;
     s.alpha = 0;
-    const el = { root: rootEl, hit, plate, hpFill, hpLag, hpText, cut, scorch, mpFill, mpCut, pin, sign: forecast, art: artOf(u) };
+    const el = { root: rootEl, hit, plate, hpFill, hpLag, hpText, cut, scorch, mpFill, mpCut, pin, warn, sign: forecast, art: artOf(u) };
     els.set(u.id, el);
     place1(u);
     paint(u.id, { hp: u.hp, maxHp: u.maxHp, mp: u.mp, maxMp: u.maxMp, sp: u.sp, alive: u.alive, element: u.element, name: u.name, art: u.art, form: null, defending: false, charging: false, big: u.big, buffs: u.buffs });
@@ -139,8 +142,8 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
 
   // 首领血条单挂在上缘：同一场只挂一位（白牛现形后接着用）。五行图在左端；
   // 不必打死的那几位，血条尽头插一面小白旗；罗刹女在气喘那一线另有一道刻痕，小虫停在上面
-  const bossEls = { el: h('span.el'), fill: h('i.fill'), lag: h('i.lag'), cut: h('i.cut'), text: h('em'), notch: h('i.notch'), bug: h('span.bug', { data: { ui: 'weary' } }, h('img', { src: uiArt('bug'), alt: '' })) };
-  bossBar.append(bossEls.el, h('div.boss-hp', {}, h('div.bar.hp', {}, bossEls.lag, bossEls.fill, bossEls.cut), (def.winOn || def.storyExit) && h('i.flag', { data: { ui: 'yield-flag' } }, glyph('flag')), def.finisher && bossEls.notch, def.finisher && bossEls.bug), bossEls.text);
+  const bossEls = { name: h('b.boss-name'), el: h('span.el'), fill: h('i.fill'), lag: h('i.lag'), cut: h('i.cut'), text: h('em'), notch: h('i.notch'), bug: h('span.bug', { data: { ui: 'weary' } }, h('img', { src: uiArt('bug'), alt: '' })) };
+  bossBar.append(bossEls.name, bossEls.el, h('div.boss-hp', {}, h('div.bar.hp', {}, bossEls.lag, bossEls.fill, bossEls.cut), (def.winOn || def.storyExit) && h('i.flag', { data: { ui: 'yield-flag' } }, glyph('flag')), def.finisher && bossEls.notch, def.finisher && bossEls.bug), bossEls.text);
   // 指着血条两头：左端这一行怕谁，右边（尽头）的小白旗是打服就停手
   peekable(bossEls.el, 'boss-element', () => { const own = bossEls.el.dataset.el, foe = Object.keys(EL_RGB).find((k) => relation(k, own) === 'ke'); return own ? { pic: h('span.el', { data: { el: own } }), name: `怕${foe}`, effects: [h('span.el', { data: { el: foe } }), sign('weapon', { dir: 'up' })] } : null; });
   const yieldFlag = bossBar.querySelector('.flag');
@@ -188,6 +191,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     if (id === bossId) {
       if (bossEls.el.dataset.el && bossEls.el.dataset.el !== s.element) bossEls.el.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg)' }, { transform: 'rotateY(0) scale(1.5)' }, { transform: 'none' }], { duration: Math.max(200, ms(900)) });
       bossEls.el.dataset.el = s.element;
+      bossEls.name.textContent = s.name;
       bossEls.fill.style.width = `${hp}%`; bossEls.lag.style.width = `${hp}%`; bossEls.text.textContent = `${s.hp}/${s.maxHp}`;
       bossBar.setAttribute('aria-label', `${s.name}，五行属${s.element}，气血 ${s.hp}/${s.maxHp}`);
       bossBar.classList.toggle('down', !s.alive);
@@ -197,8 +201,10 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
   }
   const paintAll = (snap) => { if (snap) for (const id of Object.keys(snap)) if (els.has(id)) paint(id, snap[id]); };
 
-  // 蓄力盯上谁：他脚下一枚朱红准星，直到那一下落完
+  // 蓄力盯上谁：他脚下一枚朱红准星，首领头上写着要打谁，直到那一下落完
   function mark(id) {
+    const boss = id && chargingBoss(state);
+    for (const [k, el] of els) if (el.warn) el.warn.textContent = boss?.id === k ? `要重击${unitById(state, id).name}了` : '';
     if (marked && marked !== id) { stage.dropRing(`mark-${marked}`, 220); delete els.get(marked)?.root.dataset.marked; }
     marked = id;
     if (!id || !els.has(id)) return;
@@ -227,15 +233,27 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
   // ---------- 小工具 ----------
   const noteAt = new Map(); // 同一位连着冒两样，后一样往上让一行
   // what 是数，或一枚小图；cls 定颜色与大小
-  function float(id, what, cls = 'dmg', dy = 0) {
+  function float(id, what, cls = 'dmg', dy = 0, stay = 0) {
     const p = pt(id, 'chest'), pic = what instanceof Element;
     if (pic || cls === 'burn') { const l = noteAt.get(id), now = performance.now(), n = l && now - l.t < 520 ? l.n + 1 : 0; noteAt.set(id, { t: now, n }); dy -= n * (stage.camera.view.tall ? 26 : 36) + (pic ? 34 : 0); }
     const el = h(`div.float.${pic ? 'omen' : cls}`, {}, what, cls === 'ke' && glyph('crack'));
     el.style.left = `${p.x + (pic ? 0 : (Math.random() - 0.5) * 30)}px`; el.style.top = `${p.y - 30 + dy}px`;
-    el.style.animationDuration = `${Math.max(380, ms(1050))}ms`;
+    const life = Math.max(380, ms(1050), stay);
+    el.style.animationDuration = `${life}ms`;
     marks.append(el);
-    setTimeout(() => el.remove(), Math.max(400, ms(1100)));
+    setTimeout(() => el.remove(), life + 20);
+    return el;
   }
+  // 冒一句短话：捆住没有、阵破了没有。停到读完
+  function word(id, text, dy = -46) {
+    const el = float(id, text, 'word', dy, holdFor(1300, text)), half = el.offsetWidth / 2 + 8, u = stage.unit(id), view = stage.camera.view;
+    let x = pt(id).x;
+    if (id === 'relief') { const p = stage.camera.toBase(project(view.rig, u.hx, u.hd)); x = p.x; el.style.top = `${p.y - u.stand * u.size * stage.scaleAt(id) - 18}px`; } // 他正往下落，字先写在他要站的地方
+    el.style.left = `${Math.max(half, Math.min(root.clientWidth - half, x))}px`;
+  }
+  // 每种状态头一回落到人身上，小图底下带个名
+  const named = (id, pic) => (firstTime(`buff-${id}`) ? h('span.omen-named', {}, pic, h('b', {}, BUFF_INFO[id].name)) : null);
+  function tellGoal(text) { clear(goalLine).append(text); goalLine.classList.add('on'); }
   // 天兵：先列在自己人身后，白牛伏地时另一队才从对面压上来合围，免得开打时像是他的兵。竖屏敌在上，两队都在最远处
   function musterTroops(closing = false) {
     const { rig, tall } = stage.camera.view;
@@ -279,6 +297,8 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     }
   }
 
+  function putBuff(e, pic) { const tag = named(e.buff, pic); float(e.target, tag ?? pic, 'dmg', 0, tag ? holdFor(1700, BUFF_INFO[e.buff].name) : 0); }
+
   async function showImpact(e, action) {
     const target = unitById(state, e.target);
     if (e.t === 'damage') {
@@ -311,9 +331,9 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       const u = unitById(state, e.target);
       const good = info.good === (u.side === 'party');
       const p = pt(e.target);
-      if (e.buff === 'enrage') { fx.sparks(p.x, p.y, ['#ff5630', '#ffb38a', '#fff'], 16); float(e.target, buffFx('enrage', e.stacks ?? null)); } else {
+      if (e.buff === 'enrage') { fx.sparks(p.x, p.y, ['#ff5630', '#ffb38a', '#fff'], 16); putBuff(e, buffFx('enrage', e.stacks ?? null)); } else {
         fx.aura(p.x, p.y + 10, good ? '木' : '火');
-        float(e.target, buffFx(e.buff));
+        putBuff(e, buffFx(e.buff));
       }
       log(`${nm(e.target)}：${info.name}`);
     } else if (e.t === 'resist') float(e.target, crossed(buffFx(e.buff ?? 'stun')));
@@ -357,6 +377,8 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       await wait(500);
     } else if (e.t === 'field_break') {
       audio.sfx('quest');
+      const pair = state.units.filter((u) => u.side === 'enemy' && u.key === def.field.unit);
+      if (pair.length) word(pair.find((u) => u.alive)?.id ?? pair[0].id, '阵破了');
       guardCord(false);
       log(`${e.name}已破，对面不再少受伤害`);
       await wait(420);
@@ -365,6 +387,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       el.root.classList.remove('yield', 'dead');
       await solo(() => show.phase(e.unit, () => { paint(e.unit, e.snap?.[e.unit]); place1(unitById(state, e.unit)); }, () => log(`${e.name}现了原形，五行转${e.element}`)));
       buildOrder(actionQueue(state));
+      if (def.winOn?.goal) tellGoal(def.winOn.goal);
       show.menace(e.unit);
       await wait(700);
       stage.wide(360);
@@ -378,7 +401,8 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       show.enter('relief', 0);
       const names = e.heals.map((x) => nm(x.target)).join('、');
       log(`${e.name}接力：${names}各回三成气血`);
-      const stay = wait(1300);
+      const lent = '土地助阵，全队回气血', stay = Promise.all([wait(1300), waitReal(readMs(lent) * pace.base)]);
+      word('relief', lent);
       await Promise.all(e.heals.map((x, k) => wait(420 + k * 90).then(() => {
         const p = pt(x.target); fx.heal(p.x, p.y); float(x.target, `+${x.amount}`, 'heal');
       })));
@@ -417,7 +441,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       const el = els.get(e.target), u = stage.unit(e.target);
       const p = pt(e.target); fx.ring(p.x, p.y, { el: '金', r: 110, life: 0.5, squash: 0.5 }); fx.sparks(p.x, p.y, ['#fff3b0', '#f2c94c', '#fff'], 22);
       audio.sfx('levelup');
-      float(e.target, opPic('item', 'buyaosheng'));
+      float(e.target, opPic('item', 'buyaosheng')); word(e.target, '捆住了', 24);
       u.pivot = u.stand * 0.5;
       await stage.tween(u, { size: 0.08, rot: 4, z: 0.8, alpha: 0.2 }, 520, 'in2');
       u.alpha = 0;
@@ -426,7 +450,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     } else if (e.t === 'catch_fail') {
       const p = pt(e.target); fx.ring(p.x, p.y, { el: '金', r: 90, life: 0.35, squash: 0.5 });
       show.hit(e.target, 0.5);
-      float(e.target, crossed(opPic('item', 'buyaosheng')));
+      float(e.target, crossed(opPic('item', 'buyaosheng'))); word(e.target, '挣开了', 24);
       await wait(360);
     }
   }
@@ -625,6 +649,8 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       case 'burn': {
         const p = pt(e.target); fx.fire(p.x, p.y + 40); float(e.target, `-${e.amount}`, 'burn');
         show.hit(e.target, 0.4, 1, { flash: [1, 0.6, 0.3] }); paint(e.target, e.snap?.[e.target]);
+        deck.burnt();
+        teach('burn', () => (destroyed ? null : els.get(e.target)?.plate), '地火每回合都烧，防御挡不住');
         break;
       }
       case 'story_exit': {
@@ -733,6 +759,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     await Promise.all(seq.map((u, i) => show.enter(u.id, i * 105, stage.unit(u.id).stand > 2.4)));
     root.classList.add('landed');
     nameplate(unitById(state, bossId)?.key);
+    tellGoal(def.goalNoRope && (labels('buyaosheng').spare || !(state.items.buyaosheng > 0)) ? def.goalNoRope : def.goal);
     for (const src of new Set([...state.units.filter((u) => u.side === 'party').flatMap((u) => [...u.skills, ...(u.hasTransform ? Object.values(FORMS).flatMap((f) => f.skills) : [])]), ...Object.keys(STUNTS)].map(skillSheet).filter(Boolean))) image(src).catch(() => {}); // 招式画等人落了地再取，不拖开场
     await wait(160);
     while (!state.over && !destroyed) {
@@ -745,6 +772,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       buildOrder(actionQueue(state));
       const cmds = await deck.collect();
       if (destroyed) break;
+      goalLine.classList.remove('on');
       await play(resolveRound(state, cmds));
     }
     if (destroyed) return;
@@ -777,7 +805,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     async victory(gain) {
       // 倒下的伙伴先扶起来，一起欢呼
       await Promise.all(state.units.filter((u) => u.side === 'party' && !u.alive).map((u) => { els.get(u.id).root.classList.remove('dead', 'fallen', 'gone'); return show.rise(u.id); }));
-      await celebrate({ root, marks, stage, state, gain, pt });
+      await celebrate({ root, marks, stage, state, gain, pt, labels });
     },
     // 剧情里谁开口，泡挂在场上这个人头顶
     head(who) { const u = state.units.find((x) => x.key === who && stage.unit(x.id)?.alpha > 0.2) ?? (stage.unit(who) && { id: who }); return u ? stage.crown(u.id) : null; },

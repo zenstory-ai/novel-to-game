@@ -61,6 +61,14 @@ export function formFx(key, { numbers = false } = {}) {
     numbers ? fx('life', { dir: m.dmgTaken > 1 ? 'down' : 'up', n: n(m.dmgTaken) }) : m.dmgTaken > 1 && fx('life', { dir: 'down' }), (numbers || m.spd < 1) && fx('boot', { dir: sign(m.spd), n: n(m.spd) })].filter(Boolean);
 }
 
+// 同一件事写成字：数前头都带着词，好处在前，坏处在后
+export function formWords(key) {
+  const { atk, def, spd, dmgTaken } = FORMATIONS[key].mods, on = (name, v, good) => v && v !== 1 && { good, text: `${name} ${v > 1 ? '+' : '−'}${pct(v - 1)}` };
+  return [on('攻击', atk, atk > 1), on('防御', def, def > 1), on('受伤', dmgTaken, dmgTaken < 1), on('速度', spd, spd > 1)].filter(Boolean).sort((a, b) => Number(b.good) - Number(a.good)).map((w) => w.text);
+}
+// 场上写短名：哪个洞的，看画就知道
+export const shortName = (name) => name.replace(/^(芭蕉洞|摩云洞)/, '');
+
 // ---------- 状态穿在身上 ----------
 // 要紧的在前；一个人身上最多同时显三样，其余指着他时在牌上看
 const WORN = [['stun', ['talisman']], ['vulnerable', ['crack', 'crack2']], ['def_down', ['crack']], ['dmg_reduce', ['dome']], ['enrage', 'blade'], ['atk_down', 'blade'], ['atk_up', 'blade'], ['huo_ward', ['wardBack', 'wardFront']], ['def_up', ['shell']], ['regen', ['rain']], ['spd_down', ['silk']], ['hit_up', 'eyes'], ['spd_up', ['heel']]];

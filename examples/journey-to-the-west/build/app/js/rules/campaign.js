@@ -221,8 +221,10 @@ export function unequip(c, key, slot) {
 }
 
 // 道具在界面上的名字：假扇没被识破前只叫「芭蕉扇」
+// spare：手里已经有了，再捆来也不添什么
 export function itemLabel(c, key) {
   const item = ITEMS[key];
+  if (item.type === 'catch') return { name: item.name, desc: item.desc, spare: c.pets.some((p) => p.key === 'huobao') };
   if (key === 'fakefan' && c.flags.fakeFanKnown) return { name: item.knownName, desc: item.knownDesc };
   return { name: item.name, desc: item.desc };
 }
@@ -490,6 +492,12 @@ export const hairOwed = (c) => (c.flags.cake === 'hair' && reached(c, 'moyun') &
 export const shedsBurnt = (c) => c.flags.fanTrial === 'full';
 
 // 败北时的提点照这一场实际打成什么样来写：真扇没扇完才提扇子，扇完了还输就说别的；没见过白牛，不提克它的五行
+// 纸卡上那一行：只说眼下最要紧的一件
+export function retryLine(state) {
+  const left = 3 - (state.fanStage ?? 0);
+  if (state.battleId === 'niumowang' && left > 0) return `真扇还有${['', '一', '两', '三'][left]}扇没扇，在道具里。`;
+  return state.def.retryHint ?? '血少的人先防御，或者吃药。';
+}
 export function retryTip(state) {
   if (state.battleId !== 'niumowang') return state.def.retryHint ?? '换个打法再来：看清五行，血少的人先防御或吃药。';
   const bull = state.units.some((u) => u.side === 'enemy' && u.key === 'whitebull'), left = 3 - state.fanStage;
