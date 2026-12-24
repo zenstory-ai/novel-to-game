@@ -96,7 +96,7 @@ export const bodyOf = (art) => BODIES[art] ?? body(1.9, [300, 868], 1.75);
 // 哪一位占用上缘的首领血条
 export const BOSS_KEYS = { luosha1: ['luosha'], luosha: ['luosha'], yumian: ['yumian'], niu1: ['niumowang'], niumowang: ['whitebull', 'niumowang'] };
 
-export const isTall = (w, h) => w < 700 || w / h < 0.86;
+export const isTall = (w, h) => w / h < (w < 700 ? 1.2 : 0.86); // 窄而横的小手机仍算横屏，不然对面的人全在画外
 
 // 取景：视口像素 → 逻辑画布。返回每逻辑像素多少 CSS 像素、画面左上角的逻辑坐标
 export function fitView(w, h) {

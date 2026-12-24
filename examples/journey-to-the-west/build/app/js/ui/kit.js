@@ -52,11 +52,15 @@ export function pickCards(cards, { onPick, onSelect = () => {} }) {
 }
 
 // 把一枚带尖角的泡挂到 p 这一点上：先放上头，放不下（或 low：true 只在竖屏，'any' 不论横竖）改放脚下，左右夹在屏内；head 是泡顶上另挂着东西时多留的几像素。给回来的函数每帧叫，没动就不写
-export function perch(el, { lean = 0.42, low = false, head = 0 } = {}) {
+export function perch(el, { lean = 0.42, low = false, head = 0, side = false } = {}) {
   let sig = '';
   return (p) => {
     const W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
     const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m + head && !(low === 'any' || (low && innerHeight > innerWidth)), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.feet ?? p.bottom ?? p.y) + 18);
+    // side：浮在半空的人，头顶地方不稳，脚下又跪着别人，左手边放得下就一直放在那边
+    const aside = side && p.x - w - 52 >= m;
+    el.classList.toggle('aside', aside);
+    if (aside) { const at = `${Math.round(p.x - el.offsetWidth - 52)}px ${Math.round(Math.max(m + head, p.y))}px`; if (at !== sig) { sig = at; el.style.translate = at; el.classList.remove('under', 'tag-right'); } return; }
     const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;
     if (next === sig) return;
     sig = next;
@@ -71,11 +75,11 @@ export function perch(el, { lean = 0.42, low = false, head = 0 } = {}) {
 // anchor 给说话人头顶那一点（元素、点或函数，函数每帧重问，人走泡跟）。
 // 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。pin：点它只算读完，不收，等 close。name 给读屏。
 // 泡上缘的名签：谁头一次开口，就在那一泡上亮一回，往后不再写；顶着别人脸的永远不挂，挂了就说破。
-// lean 是泡往左探出几成，身边有人时改小，免得盖住脸；low 是改放脚下，头顶那一圈站满了人（见 perch）。
+// lean 是泡往左探出几成，身边有人时改小，免得盖住脸；low 是改放脚下，头顶那一圈站满了人；side 是左手边放得下就放在身侧（见 perch）；fold 是横屏上折成两行，免得一条横过去盖住对面的脸。
 const bubbles = new Set();
 // 只在停顿处折行：一小句是一截，折不进一行就整截挪到下一行
 export const phrases = (text) => String(text).match(/[^，。？！；：、—…]*[，。？！；：、—…]+[”’」]*|[^，。？！；：、—…]+$/g) ?? [String(text)];
-export function bubble(anchor, what, { wait = false, who = '', name = '', hold = 700, pin = false, lean = 0.42, low = false } = {}) {
+export function bubble(anchor, what, { wait = false, who = '', name = '', hold = 700, pin = false, lean = 0.42, low = false, side = false, fold = false } = {}) {
   hush();
   const pics = what?.pics ?? null;
   const body = pics
@@ -87,8 +91,9 @@ export function bubble(anchor, what, { wait = false, who = '', name = '', hold =
   const sp = pics ? null : SPEAKERS[who], tag = !!sp && !sp.masked && firstTime(`tag-${who}`);
   if (tag) el.dataset.tag = sp.name;
   let raf = 0, gone = false, finish;
-  const done = new Promise((r) => { finish = r; }), sit = perch(el, { lean, low, head: tag ? 14 : 0 });
-  const place = () => { if (gone) return; raf = requestAnimationFrame(place); sit(boxOf(anchor)); };
+  const done = new Promise((r) => { finish = r; }), sit = perch(el, { lean, low, side, head: tag ? 14 : 0 });
+  if (fold) el.classList.add('fold');
+  const place = () => { if (gone) return; raf = requestAnimationFrame(place); const was = el.classList.contains('aside'); sit(boxOf(anchor)); if (was !== el.classList.contains('aside')) { fit(); sit(boxOf(anchor)); } }; // 挪到身侧宽窄不同，重新量一遍
   // 折成两行时，泡只留到最长那一行宽；手机转了向重新量
   const line = el.querySelector('p');
   function fit() {

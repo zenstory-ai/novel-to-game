@@ -89,7 +89,7 @@ export const STORY = {
   // 末一句留在他头上，等玩家迎棍或退开
   afterYumian: [
     { who: 'niumowang', text: '原来是贤弟。五百年不见，你送的竟是这份见面礼。' },
-    { who: 'wukong', text: '俺去翠云山借扇，你夫人闭门便打。俺只为过山。' },
+    { who: 'wukong', lean: 0.85, fold: true, text: '俺去翠云山借扇，你夫人闭门便打。俺只为过山。' },
     { who: 'niumowang', text: '先欺我夫人，又闯我洞府？今日先算清这笔账！' },
   ],
   niuCalled: [{ who: 'niumowang', text: '贤弟，这一棒先记着！把辟水金睛兽牵来，本王赴碧波潭吃酒去！' }],
@@ -125,7 +125,7 @@ export const STORY = {
   ],
   // 只有借牛魔王的脸许过诺，她才回头问这一句
   surrenderPromise: [{ who: 'luosha', wait: true, text: '“接他回来见你”——那句，也是你变的？' }],
-  rosterAsk: [{ who: 'nezha', text: '奉玉帝旨意，只牵牛魔王一个。' }, { who: 'nezha', hold: 3200, text: '余下的，册上没有。' }],
+  rosterAsk: [{ who: 'nezha', side: true, text: '奉玉帝旨意，只牵牛魔王一个。' }, { who: 'nezha', side: true, hold: 3200, text: '余下的，册上没有。' }],
   cake: [{ who: 'gaoshao', text: '若知糕粉米，敬求铁扇仙。' }],
   hairCall: [{ who: 'gaoshao', text: '客官，你那枚铜钱……' }],
   // 封妖：offer 只在头一回接令时说，report 只在头一回复命时说；roundDone 是满了十环、兵甲飞过来的同时

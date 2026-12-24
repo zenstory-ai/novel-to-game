@@ -84,7 +84,7 @@ export function createStory(game) {
     await act.ready;
     return act;
   }
-  // 没分胜负就收场的两仗（被扇走、老牛赴宴）没有得胜那一幕，得的回到场上再报。从战役状态里算，中途退出再来也报得出
+  // 没分胜负就收场的两仗（被扇走、老牛赴宴）没有得胜那一幕，得的回到场上再报。从战役状态里算；报完之前退出，得的都在，只是不再报
   function rise() {
     const c = C(), lv = c.levels.wukong, learnt = TEAM.flatMap((k) => { const had = learnedSkills(PARTY[k], c.levels[k] - 1); return learnedSkills(PARTY[k], c.levels[k]).filter((s) => !had.includes(s)); });
     return [`银两 +${ECONOMY.storyMoney}`, `${TEAM.every((k) => c.levels[k] === lv) ? '全队' : '悟空'}升到 ${lv} 级`, learnt.length > 0 && `学会${learnt.map((s) => SKILLS[s].name).join('、')}`].filter(Boolean);

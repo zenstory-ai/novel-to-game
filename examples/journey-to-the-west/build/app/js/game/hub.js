@@ -375,7 +375,7 @@ export function createHub(game) {
     // 没有得胜那一幕的仗：得的写在右下，读完再走
     earned: (lines) => { audio.sfx('levelup', { volume: 0.6 }); return waitReal(hud.gain('bag', lines)); },
     // 新收的伙伴：头像飞进召唤兽那枚图标，写明这就换它上阵
-    async recruit(key) { refresh(); await fly(face(key), () => world.headOf('hero'), hud.at('pet')); await teach('recruit', () => (visible() && !modalOpen() ? hud.at('pet') : null), `${PALS[key].name}入队，${C().pets.length > 1 ? '换它' : '即刻'}上阵`, { each: true })?.done; },
+    async recruit(key) { refresh(); await fly(face(key), () => world.headOf('hero'), hud.at('pet')); await teach('recruit', () => (visible() && !modalOpen() ? hud.at('pet') : null), `${PALS[key].name}入队，已${C().pets.length > 1 ? '换它' : ''}上阵`, { each: true })?.done; },
     owe(keys) { roundGift = keys; },
     // 头一分钟：一只手点给他看，目标牌一点就自己走过去
     firstMinute() { hud.teach(() => visible() && !busy && !modalOpen() && !world.moving); },

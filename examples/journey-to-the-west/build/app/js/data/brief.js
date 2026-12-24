@@ -6,7 +6,7 @@ export const BRIEF = {
   ruyibang: '重打一个', huoyan: '一个，防御大降', hengsao: '横扫全体', qitian: '重打一个，易暴击', zhenhai: '重扫全体', douzhan: '自己攻击提高',
   jiuchipaba: '横扫全体', gongdi: '打一个，多半震晕', hengpa: '重扫全体', tunshan: '打一个，自己回血', gangtie: '自己防御提高',
   xiangyaozhang: '打一个，自己回血', luohanjinshen: '全队减伤三回合', liusha: '重打一个，难落空', hufa: '全队减伤两回合', guiyuan: '全队回血',
-  pishuijue: '水打全体', jinjing: '全队都看得真', jinglang: '大水打全体', bingfeng: '重打一个，或冻住',
+  pishuijue: '水打全体', jinjing: '全队更容易打中', jinglang: '大水打全体', bingfeng: '重打一个，或冻住',
   huolian: '火烧一个', fenye: '火烧全体', chiyan: '重打一个',
   shenjiang_sao: '横扫全体', lieyan_quan: '火拳打一个', xuanbing_ji: '寒冰重打一个',
   poxue: '舍身重打一个', luohan: '全队减伤两回合', sihai: '全队回血两成',

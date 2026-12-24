@@ -253,7 +253,7 @@
 /* 探路的人在左，行囊在右：收好的在袋上，深处的还摊在袋外 */
 .hunt-who { position: absolute; left: max(2vw, calc(50% - 600px)); bottom: 4%; height: min(560px, 74vh); }
 .hunt-who img { height: 100%; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.6)); }
-.hunt-haul { position: absolute; right: max(3vw, calc(50% - 560px)); bottom: 7%; width: 230px; display: grid; justify-items: center; gap: 12px; }
+.hunt-haul { position: absolute; right: max(3vw, calc(50% - 560px)); bottom: 7%; width: 230px; display: grid; justify-items: center; gap: 12px; pointer-events: none; } /* 行囊只给看，矮屏上挨着砖也不挡点 */
 .sack-seat { display: grid; justify-items: center; }
 .hunt-sack { width: 168px; height: 168px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)); }
 .loot { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; min-height: 50px; }
@@ -324,7 +324,7 @@
   .way-mark .full { width: 100px; height: 100px; } .way > b { font-size: 24px; bottom: 84px; } .way-note { font-size: 14px; top: calc(100% - 78px); } .kept { width: 62px; height: 62px; }
   .waker { width: 42px; height: 42px; margin-left: 0; } .tally-loot > span { width: 84px; height: 84px; } .tally-grow { gap: 10px; } .tally-grow .bead-row { gap: 6px; } .tally-grow .gem { width: 20px; height: 20px; } .tally-grow > .face { width: 68px; height: 68px; }
 }
-@media (max-aspect-ratio: 1 / 1) and (max-height: 720px) { .way-mark { translate: -50% calc(-50% - 46px); } } /* 短手机：东西抬高，不与底下的名字叠 */
+@media (max-aspect-ratio: 1 / 1) and (max-height: 720px) { .way-mark { translate: -50% calc(-50% - 46px); } .hunt-haul { bottom: 1%; gap: 4px; } .hunt-sack { width: 84px; height: 84px; } .loot { min-height: 0; } .loot span { width: 36px; height: 36px; } } /* 短手机：东西抬高，不与底下的名字叠 */
 @media (max-width: 380px) { .tally-grow { gap: 10px 6px; } .tally-grow > span:first-child img { width: 58px; height: 58px; } .tally-grow > .ico { width: 20px; height: 20px; } .tally-grow > .face { width: 58px; height: 58px; } }
 @media (max-height: 440px) {
   .guides { gap: 26px; } .guide { width: 220px; gap: 6px; } .guide .who { height: 42vh; } .guide-text { gap: 0; } .guide-text > b { font-size: 16px; } .guide-text > span { font-size: 13px; } .guides-ask { font-size: 18px; top: 2%; } .demo { grid-template-columns: repeat(3, 58px); padding: 6px; } .demo .brick { height: 58px; }

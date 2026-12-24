@@ -268,7 +268,7 @@
 @keyframes float-crit { 0% { opacity: 0; transform: translateY(10px) scale(2.2) rotate(-6deg); } 16% { opacity: 1; transform: translateY(-8px) scale(0.95) rotate(2deg); } 26% { transform: translateY(-12px) scale(1.08); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70px) scale(1); } }
 
 /* 竖屏：五枚一排居中，招式两排，名字写在上面 */
-@media (max-width: 700px) {
+@media (max-width: 700px) and (max-aspect-ratio: 6 / 5) {
   .battle { --d: 60px; --gap: 11px; --bend: 0px; --lift: 36px; --pic: 54px; --rep: 48px; --row: 27px; --hint: 184px; }
   .disc > b { font-size: 15px; top: calc(100% + 6px); }
   .disc.repeat { left: auto; right: 10px; bottom: 110px; translate: 0 -10px; }
@@ -344,3 +344,5 @@
   .lv-pop, .spoils b { font-size: 15px; } .lv-all { font-size: 20px; top: 9%; } .new-skill { width: 42px; height: 42px; }
   .clue { max-width: 330px; } .clue-line { font-size: 15px; }
 }
+/* 小手机横握：首领那一条收短，名字不压着左上的先后 */
+@media (max-width: 700px) and (min-aspect-ratio: 6 / 5) { .boss-bar { width: 36vw; } .order-item:nth-child(n + 6) { display: none; } }

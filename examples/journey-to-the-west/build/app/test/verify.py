@@ -132,7 +132,7 @@ GESTURES = ["scroll", "wind", "belly", "grip", "step", "drum", "pond", "rein", "
 ENDING_STEPS = [("return", "battle"), ("refuse", "fire"), ("fan1", "fire"), ("fan2", "ash"), ("fan3", "wind"), ("roots", "ask"), ("fans", "ask"),
                 ("giveback", "bow"), ("bow", "bow"), ("ask", "bow"), ("west", "west")]
 FAST_PACE = 0.12  # 与 main.js 里 fast=1 的那一档相同
-LEDGER_VIEWPORTS = ((1440, 900), *VIEWPORTS)
+LEDGER_VIEWPORTS = ((1440, 900), *VIEWPORTS, (667, 375))
 # 面板的几条硬线：不出滚动条、不出画、按钮手指点得准（矮屏 40）；页签、属性、招、货、物、旋钮都写着名字，不用指着，互不相叠；han 是屏上看得见的汉字数
 PANEL_JS = "() => {" + WORDS_JS + """
   const root = document.querySelector('[data-ui="panel"]'), bad = [], least = innerHeight <= 440 ? 40 : 44;
@@ -166,6 +166,7 @@ HUNT_JS = "() => {" + WORDS_JS + """
   const names = NAMES([...root.querySelectorAll('.brick-name, .hunt-count, .guides-ask, .guide-text > *, .way > b, .way-note > span, .tally em')], bad, 12);
   for (const n of root.querySelectorAll('.tally-loot > *, .tally-grow > *, .tally .hunt-sack')) { const b = BOX(n); if (b.l < 0 || b.t < 0 || b.r > innerWidth + 1 || b.b > innerHeight + 1) bad.push(`清点那一屏「${n.textContent || n.className}」伸出画面`); }
   for (const t of root.querySelectorAll('.tile:not(.open)')) { const n = t.querySelector('.brick-name'), a = n && BOX(n), b = BOX(t); if (!n?.textContent || !SEEN(n)) bad.push(`第 ${t.dataset.tile} 块砖没写底下是什么`); else if (a.l < b.l - 1 || a.r > b.r + 1 || a.b > b.b + 1) bad.push(`「${n.textContent}」伸出砖面`); }
+  for (const t of root.querySelectorAll('.tile:not(:disabled)')) { const b = BOX(t); if (!t.contains(document.elementFromPoint((b.l + b.r) / 2, (b.t + b.b) / 2))) bad.push(`残图第 ${+t.dataset.tile + 1} 块砖的正中点不到`); }
   if (step === 'outer' || step === 'deep') { const left = root.querySelectorAll('.stick:not(.used)').length, lit = root.querySelectorAll('.flame.on').length, all = root.querySelectorAll('.flame').length, said = [...root.querySelectorAll('.hunt-count')].map((n) => n.textContent).join('|');
     if (said !== `还能挖 ${left} 块|妖气 ${lit}/${all}`) bad.push(`数对不上：${said}，撬棍 ${left}，火 ${lit}/${all}`); }
   for (const [sel, n] of step === 'guide' ? [['.guide', 3]] : step === 'ways' ? [['.way', 2]] : []) { const all = [...root.querySelectorAll(sel)]; if (all.length !== n || !all.every((e) => e.querySelector('b')?.textContent && e.querySelector('.guide-text > span, .way-note > span')?.textContent)) bad.push(`${step} 有一样没写名或注`); }
@@ -1265,12 +1266,12 @@ def write_result(run: Run | None, status: dict[str, str], exit_code: int, enviro
     limitations = [
         {"scope": "路径覆盖", "reason": "浏览器只走一条路线：稳阵、定风丹、拔毛变钱后补钱、供簿添羊、先试边火、赦土地、留用火妖、悟空探路并深入、点钢棒箍、许诺接红孩儿、识破假八戒、放摩云洞一众回洞；其余抉择分支与寻宝随机局面由 npm test 的规则回归覆盖，未逐一在浏览器渲染。"},
         {"scope": "演出速度", "reason": "为缩短时长使用公开的 ?fast=1&seed=42 参数：演出与行走被压缩，规则与随机序列不变；常速下的节奏与手感未在本次运行中计时。动手的几处轮流用鼠标、空格与单击完成，触屏拖动只走了连扇。"},
-        {"scope": "视口与浏览器", "reason": "全程只在 1280×800 的 Chromium（无头）中运行；每场战斗第一次下令、每张图头一回站定、每道抉择、残图各屏、商店与各面板另在 1280×720、390×844 与 844×390 量过站位、名字与遮挡，除了战斗又都在 360×640 量过，末页两本簿子再加 1440×900 量过排布，390×844 触屏另走了一遍结局与连扇，其余画面的窄屏与其他浏览器未纳入这条命令。收妖那一问（要先捆住火妖）不在这条路线上，没有量。"},
+        {"scope": "视口与浏览器", "reason": "全程只在 1280×800 的 Chromium（无头）中运行；每场战斗第一次下令、每张图头一回站定、每道抉择、残图各屏、商店与各面板另在 1280×720、390×844 与 844×390 量过站位、名字与遮挡，除了战斗又都在 360×640 量过，末页两本簿子再加 1440×900 与 667×375 量过排布，390×844 触屏另走了一遍结局与连扇，其余画面的窄屏与其他浏览器未纳入这条命令。收妖那一问（要先捆住火妖）不在这条路线上，没有量。"},
         {"scope": "声音", "reason": "无头浏览器不出声：只确认音频文件请求没有失败，不判断听感。"},
         {"scope": "体验判断", "reason": "这条命令只证明能启动、渲染、输入、打通主线并重开，不判断是否好玩、数值是否平衡。"},
         {"scope": "真机与其他浏览器", "reason": "未在任何手机真机、Safari 或 Firefox 上运行。390×844 窄屏由本命令走结局与触屏连扇；整局的窄屏通关不在这条命令里。"},
         {"scope": "帧率", "reason": "这条命令不量帧率。开发机上的读数见 qa/playtest-report.md，都在无头 Chromium 里量得，上限就是 60 帧；手机真机与高刷新率屏没有量过。"},
-        {"scope": "盲玩", "reason": "见 qa/playtest-report.md（2026-12-24，第 9 轮，两位各玩一遍）。两位玩过之后又照他们的意见改了一批，改过的这一版没有再请人盲玩。"},
+        {"scope": "盲玩", "reason": "见 qa/playtest-report.md（2026-12-24，第 9 轮，三位各玩一遍）。前两位的意见改过之后请了第三位横屏玩一遍；照第三位的意见又改了几处排布，那几处没有再请人盲玩。"},
     ]
     if error:
         limitations.insert(0, {"scope": "本次运行失败", "reason": error[:400]})

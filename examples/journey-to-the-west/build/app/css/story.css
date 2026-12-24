@@ -5,6 +5,7 @@
 .bubble { position: absolute; left: 0; top: 0; z-index: 60; max-width: min(440px, 88vw); padding: 10px 18px 11px; border-radius: 14px; cursor: pointer; color: #2b2118; background: linear-gradient(#fffaf0, #f1e2c0); border: 1.5px solid #4a2f1a; box-shadow: 0 6px 18px rgba(18, 10, 4, 0.42), inset 0 0 0 2px rgba(255, 255, 255, 0.45); animation: bubble-in 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .bubble::after { content: ""; position: absolute; left: var(--tail, 30px); bottom: -8px; width: 13px; height: 13px; margin-left: -7px; background: #f1e2c0; border: solid #4a2f1a; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) skew(8deg, 8deg); }
 .bubble.under::after { bottom: auto; top: -8px; background: #fffaf0; border-width: 1.5px 0 0 1.5px; }
+.bubble.aside::after { left: auto; right: -8px; bottom: auto; top: 16px; background: #fffaf0; border-width: 1.5px 1.5px 0 0; }
 .bubble p { margin: 0; font-size: 22px; line-height: 1.42; font-weight: 600; text-wrap: balance; }
 /* 名签：骑在泡的上缘；泡挂在脚下时尖角在上头，名签让到另一边 */
 .bubble[data-tag] { min-width: 104px; }
@@ -99,9 +100,16 @@
 }
 @media (max-height: 420px) {
   .bubble { padding: 8px 14px 9px; }
+  .bubble.fold { max-width: 360px; }
+  .bubble.aside { max-width: 210px; }
+  .closeup.book .book-shut { left: 66%; top: calc(100% + 4px); }
   .bubble p { font-size: 18px; }
   .bubble[data-tag]::before { font-size: 14px; top: -13px; }
   .ending-end { padding: 6px 12px; gap: 18px; grid-auto-flow: column; justify-content: center; align-items: center; }
   .ending-end .row { flex-direction: column; }
-  .ledgers { --bh: 95vh; }
+  .ledgers { flex-direction: row; gap: 16px; }
+  .ledgers > .ledger { --bh: min(95vh, calc((100vw - 200px) / 1.6)); } /* 两本并排，右边还要放两枚按钮 */
 }
+/* 小手机横握：纸小了，五幅墨画跟着收，底下的字才都在纸上 */
+@media (max-width: 700px) and (max-height: 420px) { .ledger.village[data-n="5"] { --ink: calc(var(--bh) * 0.15); } }
+@media (max-width: 600px) and (max-height: 420px) { .ledger.village { --ink: calc(var(--bh) * 0.13); padding-right: 0; } .ledger.village .sketch figcaption, .ledger.village .sketch figcaption * { font-size: 12px; } }

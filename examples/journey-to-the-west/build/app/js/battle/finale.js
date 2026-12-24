@@ -29,7 +29,7 @@ export async function celebrate({ root, marks, stage, state, gain, pt, labels })
   const team = state.units.filter((u) => u.side === 'party'), calm = !stage.motion;
   for (const u of state.units) stage.wear(u.id, []); // 打完了，身上的符与光都卸下
   const tokens = [];
-  const hang = (id, el, up) => { const p = pt(id, 'feet'), s = stage.unit(id); el.style.left = `${p.x}px`; el.style.top = `${p.y - s.stand * s.size * stage.scaleAt(id) * up}px`; marks.append(el); if (el.offsetTop < el.offsetHeight + 6) el.style.top = `${el.offsetHeight + 6}px`; /* 不顶出画 */ tokens.push(el); };
+  const hang = (id, el, up) => { const p = pt(id, 'feet'), s = stage.unit(id); el.style.left = `${p.x}px`; el.style.top = `${p.y - s.stand * s.size * stage.scaleAt(id) * up}px`; marks.append(el); const low = el.offsetHeight + 14 - marks.getBoundingClientRect().top; if (el.offsetTop < low) el.style.top = `${low}px`; /* 不顶出画，连镜头上移的那一截也算上 */ tokens.push(el); };
 
   await Promise.race([Promise.all(team.map((u) => stage.want(stage.unit(u.id).art, 'cheer'))), wait(700)]);
   const show = (async () => {
@@ -54,6 +54,7 @@ export async function celebrate({ root, marks, stage, state, gain, pt, labels })
       if (level && !learnt.length) continue;
       hang(u.id, h('div.lv-pop', level ? {} : { data: { ui: 'level-up' } }, learnt.map((s) => h('div.new-skill', { data: { ui: 'new-skill', skill: s } }, opPic('skill', s))), !level && h('b', {}, `升到 ${ups[u.key].level} 级`), learnt.map((s) => h('b', {}, `学会${SKILLS[s].name}`))), 1.06);
     }
+    if (innerHeight <= 440) spread(tokens);
     node.dataset.beat = 'gain';
     const loot = [...joined.map((k) => face(PARTY[k]?.art ?? k)), ...items.map(([k]) => itemArt(k)), ...equips.map((k) => itemArt(k))];
     if (money > 0 || loot.length) bag.classList.add('on');
@@ -70,6 +71,18 @@ export async function celebrate({ root, marks, stage, state, gain, pt, labels })
   for (const el of tokens) el.classList.add('off');
   node.classList.add('off');
   setTimeout(() => { for (const el of tokens) el.remove(); node.remove(); }, ms(260));
+}
+
+// 横握的手机：人挨着人，头顶的几块字往两边让开，谁也不压谁
+function spread(els) {
+  const gap = 6, all = els.map((el) => ({ el, x: parseFloat(el.style.left), w: el.offsetWidth })).sort((a, b) => a.x - b.x), sum = all.reduce((n, a) => n + a.w + gap, gap);
+  if (all.length < 2 || sum > innerWidth) return;
+  const want = all.map((a) => a.x), apart = (i) => (all[i - 1].w + all[i].w) / 2 + gap;
+  for (let i = 1; i < all.length; i++) all[i].x = Math.max(all[i].x, all[i - 1].x + apart(i));
+  const back = all.reduce((n, a, i) => n + a.x - want[i], 0) / all.length;
+  // 整排往回匀一匀，再从右缘、左缘各夹一遍：加起来放得下，两遍就都在画里
+  for (let i = all.length - 1; i >= 0; i--) all[i].x = Math.min(all[i].x - back, i === all.length - 1 ? innerWidth - gap - all[i].w / 2 : all[i + 1].x - apart(i + 1));
+  for (let i = 0; i < all.length; i++) { all[i].x = Math.max(all[i].x, i ? all[i - 1].x + apart(i) : gap + all[0].w / 2); all[i].el.style.left = `${all[i].x}px`; }
 }
 
 // ---------- 败北 ----------

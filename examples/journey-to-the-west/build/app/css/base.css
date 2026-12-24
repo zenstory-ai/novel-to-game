@@ -309,7 +309,7 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
   .closeup, .closeup.furnace { width: min(94vw, calc(52vh * var(--ar))); }
   .toasts { top: 64px; }
   .teach { font-size: 16px; }
-  .here-ask { font-size: 18px; } .opt-name, .gains b { font-size: 15px; } .opt-note { font-size: 13px; } .opt-text > .opt-note { max-width: 6.7em; } /* 窄屏：注写成两行，几块深底才并得下 */
+  .here-ask { font-size: 18px; } .opt-name, .gains b { font-size: 15px; } .opt-note { font-size: 13px; } .opt-text > .opt-note { max-width: 6.7em; } [data-ui="choice-fantrial"] .opt-text > .opt-note { max-width: 7.2em; } /* 窄屏：注写成两行，几块深底才并得下 */
 }
 /* 横握的手机：高度不到四百，头像高出画面也不要紧，话框压矮 */
 @media (max-height: 440px) {

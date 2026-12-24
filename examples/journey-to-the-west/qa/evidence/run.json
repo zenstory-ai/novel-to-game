@@ -7,7 +7,7 @@
     "url": "http://127.0.0.1:<port>/index.html?seed=42&fast=1",
     "os": "darwin",
     "browserVersion": "161.0.8219.4",
-    "seconds": 582,
+    "seconds": 544,
     "consoleErrors": []
   },
   "inputTrace": [
@@ -272,7 +272,7 @@
         "demonClick": {
           "clickedAt": [
             1182,
-            510
+            509
           ],
           "battle": "bounty_a",
           "seconds": 1.2
@@ -1355,8 +1355,10 @@
             },
             {
               "viewport": "390x844",
-              "han": 16,
-              "labels": [],
+              "han": 20,
+              "labels": [
+                "火焰山庄"
+              ],
               "goals": [
                 "到芭蕉洞，向罗刹女借扇",
                 "角色",
@@ -1474,8 +1476,10 @@
             },
             {
               "viewport": "1280x720",
-              "han": 23,
-              "labels": [],
+              "han": 27,
+              "labels": [
+                "火焰山庄"
+              ],
               "goals": [
                 "到摩云洞，找牛魔王要真扇",
                 "回土地庙复命",
@@ -1498,8 +1502,10 @@
             },
             {
               "viewport": "844x390",
-              "han": 23,
-              "labels": [],
+              "han": 27,
+              "labels": [
+                "火焰山庄"
+              ],
               "goals": [
                 "到摩云洞，找牛魔王要真扇",
                 "回土地庙复命",
@@ -2500,6 +2506,56 @@
           },
           {
             "viewport": "360x640",
+            "out": [],
+            "cut": [],
+            "scrolls": [],
+            "piled": [],
+            "heaven": [
+              "路阻火焰山四十七难",
+              "求取芭蕉扇四十八难",
+              "收缚魔王四十九难"
+            ],
+            "titles": [
+              "天上那本",
+              "庄上这本"
+            ],
+            "han": 83,
+            "small": [],
+            "village": [
+              {
+                "ink": "pardon",
+                "says": "守炉道人：大圣赦了。老君的法旨，没来。",
+                "who": "守炉道人",
+                "did": "大圣赦了"
+              },
+              {
+                "ink": "son",
+                "says": "罗刹女：扇子还了。善财，未见。",
+                "who": "罗刹女",
+                "did": "善财，未见。"
+              },
+              {
+                "ink": "free",
+                "says": "摩云洞余众：回洞去了。",
+                "who": "摩云洞余众",
+                "did": "回洞去了"
+              },
+              {
+                "ink": "sheep",
+                "says": "末页的羊：四只，齐了。",
+                "who": "末页的羊",
+                "did": "四只，齐了"
+              },
+              {
+                "ink": "hairPaid",
+                "says": "卖糕少年：糕钱补上了。",
+                "who": "卖糕少年",
+                "did": "钱补上了"
+              }
+            ]
+          },
+          {
+            "viewport": "667x375",
             "out": [],
             "cut": [],
             "scrolls": [],
@@ -5318,17 +5374,17 @@
           }
         ],
         "canvasColors": {
-          "标题": 306,
-          "战场 luosha1": 229,
-          "战场 bounty_a": 158,
-          "战场 luosha": 228,
-          "战场 firemobs": 164,
-          "战场 yumian": 179,
-          "战场 niu1": 168,
-          "战场 niumowang": 253,
-          "战场 niumowangwhitebull": 194,
-          "结局连扇 首通": 237,
-          "结局连扇 重温": 245
+          "标题": 293,
+          "战场 luosha1": 234,
+          "战场 bounty_a": 160,
+          "战场 luosha": 229,
+          "战场 firemobs": 165,
+          "战场 yumian": 180,
+          "战场 niu1": 161,
+          "战场 niumowang": 257,
+          "战场 niumowangwhitebull": 190,
+          "结局连扇 首通": 238,
+          "结局连扇 重温": 242
         },
         "trial": [
           {

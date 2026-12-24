@@ -189,7 +189,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
       const over = (id) => () => { if (!live || !els.has(id)) return null; const p = stage.crown(id), el = els.get(id); return { ...p, y: p.y - (el.sign.childElementCount || el.pin.childElementCount ? 42 : 0) }; };
       const say = (by, ...a) => { const t = tell(...a); if (t) tip = { t, by }; return !!t; };
       // 特技在手机上贴着「沿用」：指它的话抬到「沿用」上头去
-      const special = () => { const f = face('special')(), r = f?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: repeat.hidden || innerWidth > 700 ? r.top : Math.min(r.top, repeat.getBoundingClientRect().top), bottom: r.bottom }; };
+      const special = () => { const f = face('special')(), r = f?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: repeat.hidden || innerWidth > 700 || innerWidth > innerHeight ? r.top : Math.min(r.top, repeat.getBoundingClientRect().top), bottom: r.bottom }; };
       const hush = (by = '') => { tip?.t.stop(!!by && tip.by === by); tip = null; };
       const face = (key) => () => (live && mode === 'main' ? row.querySelector(`[data-cmd="${key}"] .disc-face`) : null);
       function remind(marked, weary) {
@@ -322,7 +322,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
           if (u.key === 'bajie') teach('skill', box('[data-cmd="skill"]'));
           if (u.key === 'sha') teach('defend', box('[data-cmd="defend"]'));
         } else {
-          if (marked && marked.id !== u.id) teach('guard', () => [shield, els.get(marked.id).hit]);
+          if (marked && marked.id !== u.id && !cmds[marked.id]) teach('guard', () => [shield, els.get(marked.id).hit]);
           remind(marked, weary);
         }
         if (weary && bugAt) { const b = bugAt; bugAt = null; const disc5 = list[4]; fly([h('img', { src: uiArt('bug'), alt: '' })], b, disc5.querySelector('.disc-face'), { size: 44 }).then(() => { b.classList.add('flown'); disc5.classList.add('glow'); }); }
