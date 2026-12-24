@@ -1,0 +1,78 @@
+/* 剧情的样子：说话的气泡（js/ui/kit.js 的 bubble）与结局、末页（js/game/ending.js、fanning.js） */
+
+/* ---------- 气泡 ---------- */
+.bubble-stop { position: absolute; inset: 0; z-index: 60; cursor: pointer; }
+.bubble { position: absolute; left: 0; top: 0; z-index: 60; max-width: min(400px, 86vw); padding: 10px 18px 11px; border-radius: 14px; cursor: pointer; color: #2b2118; background: linear-gradient(#fffaf0, #f1e2c0); border: 1.5px solid #4a2f1a; box-shadow: 0 6px 18px rgba(18, 10, 4, 0.42), inset 0 0 0 2px rgba(255, 255, 255, 0.45); animation: bubble-in 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.bubble::after { content: ""; position: absolute; left: var(--tail, 30px); bottom: -8px; width: 13px; height: 13px; margin-left: -7px; background: #f1e2c0; border: solid #4a2f1a; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) skew(8deg, 8deg); }
+.bubble.under::after { bottom: auto; top: -8px; background: #fffaf0; border-width: 1.5px 0 0 1.5px; }
+.bubble p { margin: 0; font-size: 22px; line-height: 1.42; font-weight: 600; text-wrap: balance; }
+.bubble-dot { position: absolute; right: 10px; bottom: 8px; width: 7px; height: 7px; border-radius: 50%; background: #4a2f1a; animation: bob 0.9s 3; }
+.bubble.pics { padding: 9px 13px; }
+.bubble-pics { display: flex; align-items: center; gap: 10px; }
+.bubble-pics img { width: 60px; height: 60px; object-fit: contain; }
+.bubble-pics .face { width: 66px; height: 66px; }
+.bubble-pics .round, .bubble-pics img[src*="/items/"] { border-radius: 50%; }
+.bubble-pics .round { width: 66px; height: 66px; border: 2px solid var(--gold-hi); box-shadow: 0 0 0 1px #5c3d16; }
+.bubble-pics .round.big { width: 84px; height: 84px; object-fit: cover; }
+.bubble-pics .round.place { filter: brightness(1.7) contrast(1.08); }
+.bubble-pics .ico { width: 20px; height: 20px; color: #8a5a2b; }
+.bubble-check { display: grid; } .bubble-check .ico { color: #2f8a58; stroke-width: 4; }
+.bubble-cross { display: grid; } .bubble-cross .ico { color: #b8453d; stroke-width: 3.4; }
+.bubble-ask { display: grid; } .bubble-pics .bubble-ask .ico { width: 34px; height: 34px; stroke-width: 3; }
+.bubble-pics .crossed { position: relative; display: grid; } .bubble-pics .crossed > .ico { position: absolute; inset: -3px; width: auto; height: auto; color: #b8453d; stroke-width: 2; opacity: 0.9; }
+.bubble-pics .cup { width: 66px; height: 66px; background: url(../assets/items/invite.webp) 100% 50% / 200% 100% no-repeat; }
+@keyframes bubble-in { from { opacity: 0; transform: scale(0.82) translateY(8px); } }
+
+/* ---------- 结局 ---------- */
+.ending { background: #120b06; }
+.ending-bg { position: absolute; inset: -2%; background: center / cover no-repeat; transition: opacity 2.2s ease-in-out; }
+.ending-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ending-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ending-haze { position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 45%, rgba(150, 140, 128, 0.62), rgba(96, 88, 80, 0.5) 70%); transition: opacity 2.4s ease-in-out; pointer-events: none; }
+.ending-end { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 20px; padding: 16px; background: rgba(14, 8, 4, 0.34); animation: fade-in 1.2s; cursor: default; }
+/* 两本册子：一本金栏朱印，一本草纸麻线，都是画的。天上那本三行竖写，庄上那本一笔笔画出来 */
+.ledgers { --bh: min(74vh, 620px); display: flex; justify-content: center; gap: clamp(8px, 2.6vw, 34px); filter: drop-shadow(0 18px 26px rgba(10, 4, 2, 0.5)); }
+.ledger { position: relative; height: var(--bh); aspect-ratio: 512 / 640; background: url(../assets/story/ledger-paper.webp) 0 0 / 200% 100% no-repeat; }
+.ledger.village { background-position: 100% 0; }
+.ledger.heaven { display: flex; flex-direction: row-reverse; justify-content: center; gap: 5%; padding: calc(var(--bh) * 0.17) 0 0; }
+.ledger p { margin: 0; writing-mode: vertical-rl; font-family: var(--kai); font-size: calc(var(--bh) * 0.054); line-height: 1.2; letter-spacing: 0.12em; color: #3a2014; white-space: nowrap; }
+.ledger.village { --ink: calc(var(--bh) * 0.29); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 calc(var(--bh) * 0.02); padding: calc(var(--bh) * 0.02) calc(var(--bh) * 0.04) calc(var(--bh) * 0.02) calc(var(--bh) * 0.12); }
+.ledger.village[data-n="1"] { --ink: calc(var(--bh) * 0.52); }
+.ledger.village[data-n="2"] { --ink: calc(var(--bh) * 0.42); }
+.ledger.village:is([data-n="3"], [data-n="4"]) { --ink: calc(var(--bh) * 0.32); gap: calc(var(--bh) * 0.04) 0; }
+.sketch { flex: none; width: var(--ink); height: var(--ink); margin: 0; display: grid; justify-items: center; }
+.sketch > i { grid-area: 1 / 1; width: 100%; height: 100%; background: url(../assets/story/ledger-ink.webp) 0 0 / 500% 300% no-repeat; animation: ink-draw 0.6s calc(0.9s + var(--i) * 0.7s) both linear; }
+.sketch:has(figcaption) > i { width: 88%; height: 88%; }
+.sketch figcaption { grid-area: 1 / 1; align-self: end; font-family: var(--kai); font-size: max(14px, calc(var(--bh) * 0.034)); line-height: 1; color: #3a2014; white-space: nowrap; animation: fade-in 0.5s calc(1.5s + var(--i) * 0.7s) both; }
+@keyframes ink-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.ending-end .row { display: flex; gap: 14px; align-items: center; justify-content: center; }
+
+/* 连扇四十九扇：火与人都在 .ending-stage 画布里；.fire-root 只记着七处火根的位置与熄没熄 */
+.fire-roots { position: absolute; inset: 0; pointer-events: none; }
+.fire-root { position: absolute; width: 0; height: 0; }
+.ending.fanning { touch-action: none; }
+.fan-count { position: absolute; left: 50%; top: 7%; translate: -50% 0; padding-left: 0.12em; font-family: var(--kai); font-size: clamp(46px, 7.4vw, 92px); letter-spacing: 0.12em; color: #fff6e0; text-shadow: 0 0 26px rgba(20, 8, 4, 0.9), 0 3px 0 rgba(40, 16, 8, 0.7); pointer-events: none; white-space: nowrap; }
+/* 画布不可用时才有图：举扇、横扫两张立绘轮着换 */
+.fan-hand { position: absolute; inset: auto 0 6% 0; height: 74%; pointer-events: none; }
+.fan-hand img { position: absolute; bottom: 0; left: 46%; height: 100%; }
+.ending.painted .fan-hand img { display: none; }
+.fan-hand img.sweep { height: 66%; left: 18%; }
+.fan-hand[data-pose="raise"] .sweep, .fan-hand[data-pose="sweep"] .raise { visibility: hidden; }
+@media (max-width: 700px) {
+  .bubble { padding: 8px 14px 9px; }
+  .bubble p { font-size: 18px; }
+  .ending-end { padding: 8px 10px; gap: 10px; }
+  .ledgers { --bh: min(43vh, 112vw); flex-direction: column; align-items: center; gap: 6px; }
+}
+/* 竖屏只看得见还扇图的一段：先对准罗刹女与扇子，末句移到走远的师徒 */
+@media (max-aspect-ratio: 1 / 1) {
+  .fan-hand { height: 48%; bottom: 20%; }
+  .fan-hand img { left: 38%; }
+  .fan-hand img.sweep { left: -7%; }
+  .ending-bg[data-layer="farewell"] { background-position: 88% center; } /* 两张脸与那把扇子都在框里 */
+  .ending-bg[data-layer="west"] { background-position: 17% center; } /* 送行的土地与走远的四人 */
+}
+@media (max-height: 420px) {
+  .ending-end { padding: 6px 12px; gap: 8px; }
+  .ledgers { --bh: 80vh; }
+}

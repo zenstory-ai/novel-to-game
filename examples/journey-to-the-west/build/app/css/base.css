@@ -1,5 +1,5 @@
 /* 主题与通用界面：深漆木胎、绛色绢面、细金线、朱色强调；面板、对话、抉择与战斗指令台同一种料子。 */
-@font-face { font-family: "XiYou WenKai"; src: url(../assets/fonts/wenkai-medium-v2.woff2) format("woff2"); font-weight: 400 900; font-display: swap; } /* 霞鹜文楷，只含游戏用到的字；授权见 assets/fonts/OFL.txt */
+@font-face { font-family: "XiYou WenKai"; src: url(../assets/fonts/wenkai-medium-v3.woff2) format("woff2"); font-weight: 400 900; font-display: swap; } /* 霞鹜文楷，只含游戏用到的字；授权见 assets/fonts/OFL.txt */
 :root {
   --paper: #fbf3e2;
   --paper-2: #f2e4c6;
@@ -110,27 +110,8 @@ img { -webkit-user-drag: none; }
 .face { position: relative; border-radius: 50%; background-color: #3a2a1e; border: 2px solid var(--gold-hi); box-shadow: 0 0 0 1px #5c3d16, 0 2px 6px rgba(0, 0, 0, 0.5); flex: none; overflow: hidden; }
 
 
-/* ---------- 画面词汇：气泡、长按牌、引路手、飞入、小图（js/ui/kit.js、gesture.js） ---------- */
-.bubble-stop { position: absolute; inset: 0; z-index: 60; cursor: pointer; }
-.bubble { position: absolute; left: 0; top: 0; z-index: 60; max-width: min(400px, 86vw); padding: 10px 18px 11px; border-radius: 14px; cursor: pointer; color: #2b2118; background: linear-gradient(#fffaf0, #f1e2c0); border: 1.5px solid #4a2f1a; box-shadow: 0 6px 18px rgba(18, 10, 4, 0.42), inset 0 0 0 2px rgba(255, 255, 255, 0.45); animation: bubble-in 0.2s cubic-bezier(0.2, 1.4, 0.4, 1); }
-.bubble::after { content: ""; position: absolute; left: var(--tail, 30px); bottom: -8px; width: 13px; height: 13px; margin-left: -7px; background: #f1e2c0; border: solid #4a2f1a; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) skew(8deg, 8deg); }
-.bubble.under::after { bottom: auto; top: -8px; background: #fffaf0; border-width: 1.5px 0 0 1.5px; }
-.bubble p { margin: 0; font-size: 22px; line-height: 1.42; font-weight: 600; text-wrap: balance; }
-.bubble-dot { position: absolute; right: 10px; bottom: 8px; width: 7px; height: 7px; border-radius: 50%; background: #4a2f1a; animation: bob 0.9s 3; }
-.bubble.pics { padding: 9px 13px; }
-.bubble-pics { display: flex; align-items: center; gap: 10px; }
-.bubble-pics img { width: 60px; height: 60px; object-fit: contain; }
-.bubble-pics .face { width: 66px; height: 66px; }
-.bubble-pics .round, .peek > .face { border-radius: 50%; }
-.bubble-pics .round { width: 66px; height: 66px; border: 2px solid var(--gold-hi); box-shadow: 0 0 0 1px #5c3d16; }
-.bubble-pics .round.big { width: 84px; height: 84px; object-fit: cover; }
-.bubble-pics .round.place { filter: brightness(1.7) contrast(1.08); }
-.bubble-pics .ico { width: 20px; height: 20px; color: #8a5a2b; }
-.bubble-check { display: grid; } .bubble-check .ico { color: #2f8a58; stroke-width: 4; }
-.bubble-cross { display: grid; } .bubble-cross .ico { color: #b8453d; stroke-width: 3.4; }
-.bubble-ask { display: grid; } .bubble-pics .bubble-ask .ico { width: 34px; height: 34px; stroke-width: 3; }
-.bubble-pics .crossed { position: relative; display: grid; } .bubble-pics .crossed > .ico { position: absolute; inset: -3px; width: auto; height: auto; color: #b8453d; stroke-width: 2; opacity: 0.9; }
-.bubble-pics .cup { width: 66px; height: 66px; background: url(../assets/items/invite.webp) 100% 50% / 200% 100% no-repeat; }
+/* ---------- 画面词汇：长按牌、教、引路手、飞入、小图（js/ui/kit.js、teach.js、gesture.js）；气泡在 story.css ---------- */
+.peek > .face { border-radius: 50%; }
 
 .peek { position: absolute; z-index: 720; display: flex; align-items: center; gap: 11px; padding: 9px 15px 9px 10px; pointer-events: none; color: var(--silk); background: linear-gradient(180deg, rgba(52, 29, 22, 0.97), rgba(22, 12, 9, 0.97)); border: 1px solid rgba(222, 178, 104, 0.75); border-radius: 12px; box-shadow: 0 8px 22px rgba(10, 4, 2, 0.55); animation: fade-in 0.12s; }
 .peek > img.peek-pic, .peek > .pic { width: 50px; height: 50px; object-fit: contain; border-radius: 9px; background-size: cover; }
@@ -163,7 +144,7 @@ img { -webkit-user-drag: none; }
 .guide-way .under { stroke: #1a0d06; stroke-width: 9; opacity: 0.55; } .guide-way path.top { stroke: #fff6da; stroke-width: 4.5; stroke-dasharray: 2 14; } .guide-way circle.top { stroke: #fff6da; stroke-width: 3.5; }
 .guide-hand.keycap { width: 44px; height: 40px; margin: -20px 0 0 -22px; display: grid; place-items: center; font-size: 21px; color: #3b2518; background: linear-gradient(#fffaf0, #e6d2a6); border: 1.5px solid #4a2f1a; border-radius: 9px; box-shadow: 0 5px 0 #8a6a3c, 0 9px 14px rgba(10, 4, 2, 0.5); }
 .flying { position: absolute; left: 0; top: 0; z-index: 705; pointer-events: none; will-change: transform; }
-.flying > img[src*="/items/"], .bubble-pics img[src*="/items/"] { border-radius: 50%; }
+.flying > img[src*="/items/"] { border-radius: 50%; }
 .flying > * { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(10, 4, 2, 0.5)); }
 
 .gesture { position: absolute; inset: 0; z-index: 58; touch-action: none; cursor: grab; outline: none; }
@@ -244,7 +225,11 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
 .goal-disc .matter > * { width: 31px; height: 31px; object-fit: contain; filter: drop-shadow(0 0 1.5px #1a0d06) drop-shadow(0 1px 2px #1a0d06); }
 .goal-disc .matter > * + * { width: 22px; height: 22px; margin: 11px 0 0 -13px; }
 .goal-disc .matter > .ico { padding: 5px; border-radius: 50%; color: #fff6d8; background: #2f7d77; stroke-width: 4; box-shadow: 0 0 0 1.5px #d9f3e6; }
-@keyframes bubble-in { from { opacity: 0; transform: scale(0.82) translateY(8px); } }
+
+/* 教：头一回才出的一句，尖角指着它说的东西 */
+.teach { position: absolute; left: 0; top: 0; z-index: 61; padding: 5px 13px 6px; pointer-events: none; white-space: nowrap; font-size: 18px; line-height: 1.4; font-weight: 600; color: #3b2518; background: #f6e9c8; border: 1px solid #8a6a3c; border-radius: 9px; box-shadow: 0 4px 12px rgba(18, 10, 4, 0.4); animation: fade-in 0.2s; }
+.teach::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: inherit; border: solid #8a6a3c; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.teach.under::after { bottom: auto; top: -6px; border-width: 1px 0 0 1px; }
 
 /* 演出中：接住点按，不漏到场上 */
 .acted { position: absolute; inset: 0; z-index: 56; }
@@ -312,15 +297,15 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
 
 @media (max-width: 700px) {
   .mask { padding: 10px; align-items: center; }
-  .bubble p { font-size: 18px; }
   .mask.here .opt.disc { width: 84px; height: 84px; }
   .mask.here .opt.words { font-size: 18px; padding: 9px 14px 10px; }
   .closeup, .closeup.furnace { width: min(94vw, calc(52vh * var(--ar))); }
-  .bubble { padding: 8px 14px 9px; }
   .toasts { top: 64px; }
+  .teach { font-size: 16px; }
 }
 /* 横握的手机：高度不到四百，头像高出画面也不要紧，话框压矮 */
 @media (max-height: 440px) {
+  .teach { font-size: 15px; }
   .mask { padding: 8px 14px; }
   .chapter-in { gap: 8px; }
   .chapter .emblem { width: 76px; height: 76px; }

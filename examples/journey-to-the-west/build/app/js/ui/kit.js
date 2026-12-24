@@ -13,7 +13,7 @@ export const input = { kind: matchMedia('(hover: none)').matches ? 'touch' : 'mo
 window.addEventListener('pointerdown', (e) => { input.kind = e.pointerType === 'mouse' ? 'mouse' : 'touch'; input.keys = false; input.at = performance.now(); }, true);
 window.addEventListener('keydown', (e) => { if (/^(Tab|Arrow|Enter$| $)/.test(e.key)) input.keys = true; input.at = performance.now(); }, true);
 
-const boxOf = (a) => { const v = typeof a === 'function' ? a() : a; if (!(v instanceof Element)) return v; const r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top, bottom: r.bottom, cy: r.top + r.height / 2 }; };
+export const boxOf = (a) => { const v = typeof a === 'function' ? a() : a; if (!(v instanceof Element)) return v; const r = v.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top, bottom: r.bottom, cy: r.top + r.height / 2 }; };
 const mid = (a) => { const b = boxOf(a); return { x: b.x, y: b.cy ?? b.y }; };
 
 // ---------- 效果小图 ----------
@@ -50,6 +50,21 @@ export function pickCards(cards, { onPick, onSelect = () => {} }) {
   };
 }
 
+// 把一枚带尖角的泡挂到 p 这一点上：先放上头，放不下（或竖屏时 low）改放脚下，左右夹在屏内。给回来的函数每帧叫，没动就不写
+export function perch(el, { lean = 0.42, low = false } = {}) {
+  let sig = '';
+  return (p) => {
+    const W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
+    const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m && !(low && innerHeight > innerWidth), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.bottom ?? p.y) + 18);
+    const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;
+    if (next === sig) return;
+    sig = next;
+    el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
+    el.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, p.x - x))}px`);
+    el.classList.toggle('under', !above);
+  };
+}
+
 // ---------- 气泡 ----------
 // anchor 给说话人头顶那一点（元素、点或函数，函数每帧重问，人走泡跟）。
 // 返回 { done, close }：done 在读完或点掉时给出；泡留到 close 或下一个泡出来才收，中间不空一拍。pin：点它也不收，等 close。name 只给读屏。lean 是泡往左探出几成，身边有人时改小，免得盖住脸；low 是竖屏时改放脚下，头顶那一圈站满了人。
@@ -63,20 +78,9 @@ export function bubble(anchor, what, { wait = false, who = '', name = '', hold =
   const el = h(`div.bubble${pics ? '.pics' : ''}`, { role: 'status', 'aria-label': name && !pics ? `${name}：${what}` : null, data: { ui: 'bubble', who, ...(wait ? { wait: '1' } : {}) } }, body, wait && h('i.bubble-dot'));
   // 等着点的那种，点哪里、按空格都算；只亮一会儿的，点它自己才提前收
   const root = wait ? h('div.bubble-stop', {}, el) : el;
-  let raf = 0, sig = '', gone = false, finish;
-  const done = new Promise((r) => { finish = r; });
-  const place = () => {
-    if (gone) return;
-    raf = requestAnimationFrame(place);
-    const p = boxOf(anchor), W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
-    const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m && !(low && innerHeight > innerWidth), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.bottom ?? p.y) + 18);
-    const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;
-    if (next === sig) return;
-    sig = next;
-    el.style.translate = `${Math.round(x)}px ${Math.round(y)}px`;
-    el.style.setProperty('--tail', `${Math.max(18, Math.min(w - 18, p.x - x))}px`);
-    el.classList.toggle('under', !above);
-  };
+  let raf = 0, gone = false, finish;
+  const done = new Promise((r) => { finish = r; }), sit = perch(el, { lean, low });
+  const place = () => { if (gone) return; raf = requestAnimationFrame(place); sit(boxOf(anchor)); };
   // 折成两行时，泡只留到最长那一行宽；手机转了向重新量
   const line = el.querySelector('p');
   function fit() {

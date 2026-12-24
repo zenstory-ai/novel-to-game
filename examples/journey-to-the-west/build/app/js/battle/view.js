@@ -33,7 +33,8 @@ const EL_RGB = {
 // 耗法重、耗怒的招算大招：给镜头
 const BIG_SKILLS = new Set([...Object.values(SKILLS).filter((s) => (s.mp ?? 0) >= 20).map((s) => s.name), ...Object.values(STUNTS).map((s) => s.name)]);
 
-export function runBattleView(host, { state, labels, tutorial = false, canAutoAll = true, onBelly = null }) {
+// onExit(kind)：剧情叫停的那一场，走之前就地演的一段，等它演完再走。blow 在她站定、还没扇他之前；retreat 在请帖收进手里、还没跨上坐骑之前
+export function runBattleView(host, { state, labels, tutorial = false, canAutoAll = true, onBelly = null, onExit = null }) {
   state.trackSnap = true;
   const def = state.def;
   const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -632,6 +633,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
         if (e.kind === 'blow') {
           const el = els.get(boss.id);
           if (!boss.alive) { el.root.classList.remove('yield', 'dead'); stage.unit(boss.id).dying = false; await show.rise(boss.id); }
+          await onExit?.(e.kind);
           const hero = alive(state, 'party').find((u) => u.key === 'wukong') ?? alive(state, 'party')[0];
           if (hero) els.get(hero.id).root.classList.add('gone');
           await solo(() => show.blow(boss.id, hero?.id, () => wait(1000)));
@@ -648,6 +650,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
           // 棍收了
           if (motion) { await stage.tween(u, { sy: 0.95, sx: 1.03 }, 150, 'out'); await stage.tween(u, { sy: 1, sx: 1 }, 200, 'back'); }
           await stage.tween(card, { X: u.X + u.face * 0.5, z: 1.4, size: 0.5, alpha: 0 }, 420, 'in2'); card.remove();
+          await onExit?.(e.kind);
           await wait(200);
           audio.sfx('quest');
           const p = pt(e.actor, 'feet'); fx.smoke(p.x, p.y - 30, { count: 26, color: '#cfeef2' });

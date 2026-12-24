@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { STORY, SPEAKERS, CHOICES, CHAPTERS, ENDING } from '../js/data/story.js';
+import { STORY, SPEAKERS, CHOICES, CHAPTERS, ENDING, OFFERING } from '../js/data/story.js';
 import { POSES, FACING } from '../js/data/poses.js';
 import { STAGES } from '../js/data/stages.js';
 import { bgArt, unitArt } from '../js/data/art.js';
@@ -26,15 +26,21 @@ test('没有旁白：每句话都有说话的人；一泡至多两行，一段�
     }
     assert.ok(lines.length <= 4 && lines.filter((l) => l.wait).length <= 2, `${path} 一口气太长`);
   }
-  assert.ok(talks.flatMap(([, ls]) => ls).reduce((n, l) => n + chars(l.text), 0) <= 460, '全剧台词连两条路都算上，不过四百六十字');
+  // 支线（买糕、毫毛、供簿、封妖）另算；满十环那一句难得一见，不计
+  const side = (path) => /^(cake|hairCall|bounty)\b/.test(path), sum = (list) => list.flatMap(([, ls]) => ls).reduce((n, l) => n + chars(l.text), 0);
+  assert.ok(sum(talks.filter(([p]) => !side(p))) <= 438, '主线台词连两条路都算上，不过四百三十八字');
+  assert.ok(sum(talks.filter(([p]) => side(p) && p !== 'bounty.roundDone')) + chars(OFFERING.title) <= 55, '支线不过五十五字');
   for (const c of Object.values(CHAPTERS)) assert.ok(chars(c.title) <= 4, c.title);
 });
 
-test('场上的抉择：选项只写要说出口的话，其余是画，画的名字留给读屏', () => {
+test('场上的抉择：除了要说出口的话，每一样都有名字、有读屏的说法；要加一行注的，注得短', () => {
   for (const [key, c] of Object.entries(CHOICES)) {
     assert.deepEqual(Object.keys(c), ['options'], `${key} 不出题面`);
     assert.ok(c.options.length >= 2, key);
-    for (const o of c.options) assert.ok(!o.note && (o.say || o.label), `${key} 的 ${o.key}：不写说明，读屏要听得到`);
+    for (const o of c.options) {
+      assert.ok(o.say || (o.name && o.label), `${key} 的 ${o.key}：没有名字，或读屏听不到`);
+      if ('note' in o) assert.ok(!o.say && o.note && chars(o.note) <= 22, `${key} 的 ${o.key}：注太长或没处写`);
+    }
     if (key !== 'vow') assert.ok(!c.options.some((o) => o.say), `${key} 该用画来选`);
   }
   assert.equal(CHOICES.vow.options.filter((o) => o.say).length, 2, '伸手去拿扇子那一样没有话');
@@ -76,4 +82,9 @@ test('结局的次序：她推回扇子、三扇、火根又冒、连扇、还�
   assert.ok(STORY.ending.ask[0].wait && STORY.ending.refuse[0].wait, '这两句要等玩家点');
   assert.match(STORY.ending.roots[0].text, /四十九扇/);
   assert.ok(has(POSES.luosha.bow.src), '拜谢是画出来的');
+});
+
+test('顶着别人的脸说话的，名字不许上屏；其余的人都有真名可报', () => {
+  assert.deepEqual(Object.keys(SPEAKERS).filter((k) => SPEAKERS[k].masked), ['fakeBajie', 'wukongAsNiu']);
+  for (const [k, s] of Object.entries(SPEAKERS)) if (!s.masked) assert.ok(chars(s.name) <= 5, k);
 });

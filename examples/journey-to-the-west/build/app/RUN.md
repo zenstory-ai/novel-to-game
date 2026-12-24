@@ -43,7 +43,7 @@ python3 -m http.server 5273
 | `assets/` | 随包字体与标题分层图、立绘与姿势图、剧情里近处的画（`story/`）、特效图集、行走图集、四张场景的整幅绘景与前景层、战斗背景、图标与声音 |
 | `test/` | `*.test.mjs` 规则回归（`npm test`）；`verify.py` 浏览器完整通关验证 |
 
-加角色、敌人、招式、战斗或抉择只改 `js/data/`，不动规则与界面；新招式与新物件要在 `brief` 里配一句不超过十个字的话。加姿势图要在 `poses` 里登记尺寸与脚点；重画行走场景的底图要一并重切 `assets/world-layers/`。剧情文字全在 `data/story.js`，能演的不写。改了会用楷体显示的文案（标题、名字、短题、末页），新字若不在字体子集里 `npm test` 会报，用 `../art/subset_font.py <霞鹜文楷 Medium 的 ttf>` 重切。
+加角色、敌人、招式、战斗或抉择只改 `js/data/`，不动规则与界面；新招式与新物件要在 `brief` 里配一句不超过十个字的话。加姿势图要在 `poses` 里登记尺寸与脚点；重画行走场景的底图要一并重切 `assets/world-layers/`。剧情文字全在 `data/story.js`，抉择的选项在 `data/choices.js`，能演的不写。改了会用楷体显示的文案（标题、名字、短题、末页），新字若不在字体子集里 `npm test` 会报，用 `../art/subset_font.py <霞鹜文楷 Medium 的 ttf>` 重切。
 
 ## 验证
 

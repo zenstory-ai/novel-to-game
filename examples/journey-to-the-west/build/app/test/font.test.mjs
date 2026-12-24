@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
-const FONT = join(APP, 'assets/fonts/wenkai-medium-v2.woff2');
+const FONT = join(APP, 'assets/fonts/wenkai-medium-v3.woff2');
 
 // woff2 的表目录：每项一个标志字节、可选标签、一到两个变长整数；各表内容接在后面，合成一整段 brotli
 function tables(buf) {
@@ -72,6 +72,6 @@ test('会算出来的数目也有字：中文数字一到九十九、阿拉伯�
 test('授权书随字体一起发，样式表先用这款字、读不来时换系统楷体', () => {
   assert.match(readFileSync(join(APP, 'assets/fonts/OFL.txt'), 'utf8'), /SIL OPEN FONT LICENSE Version 1\.1/i);
   const css = readFileSync(join(APP, 'css/base.css'), 'utf8');
-  assert.match(css, /@font-face \{[^}]*wenkai-medium-v2\.woff2[^}]*font-display: swap/);
+  assert.match(css, /@font-face \{[^}]*wenkai-medium-v3\.woff2[^}]*font-display: swap/);
   assert.match(css, /--kai: "XiYou WenKai", "Kaiti SC"/);
 });

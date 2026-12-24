@@ -308,30 +308,7 @@
   .way-mark .full { width: 86px; height: 86px; } .way-mark .extra { width: 46px; height: 46px; } .way > b { bottom: 5%; font-size: 24px; }
 }
 
-/* ---------- 结局 ---------- */
-.ending { background: #120b06; }
-.ending-bg { position: absolute; inset: -2%; background: center / cover no-repeat; transition: opacity 2.2s ease-in-out; }
-.ending-stage { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ending-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.ending-haze { position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 45%, rgba(150, 140, 128, 0.62), rgba(96, 88, 80, 0.5) 70%); transition: opacity 2.4s ease-in-out; pointer-events: none; }
-.ending-end { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 20px; padding: 16px; background: rgba(14, 8, 4, 0.34); animation: fade-in 1.2s; cursor: default; }
-/* 两本册子：一本金栏朱印，一本草纸麻线，都是画的。天上那本三行竖写，庄上那本一笔笔画出来 */
-.ledgers { --bh: min(74vh, 620px); display: flex; justify-content: center; gap: clamp(8px, 2.6vw, 34px); filter: drop-shadow(0 18px 26px rgba(10, 4, 2, 0.5)); }
-.ledger { position: relative; height: var(--bh); aspect-ratio: 512 / 640; background: url(../assets/story/ledger-paper.webp) 0 0 / 200% 100% no-repeat; }
-.ledger.village { background-position: 100% 0; }
-.ledger.heaven { display: flex; flex-direction: row-reverse; justify-content: center; gap: 5%; padding: calc(var(--bh) * 0.17) 0 0; }
-.ledger p { margin: 0; writing-mode: vertical-rl; font-family: var(--kai); font-size: calc(var(--bh) * 0.054); line-height: 1.2; letter-spacing: 0.12em; color: #3a2014; white-space: nowrap; }
-.ledger.village { --ink: calc(var(--bh) * 0.29); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 0 calc(var(--bh) * 0.02); padding: calc(var(--bh) * 0.02) calc(var(--bh) * 0.04) calc(var(--bh) * 0.02) calc(var(--bh) * 0.12); }
-.ledger.village[data-n="1"] { --ink: calc(var(--bh) * 0.52); }
-.ledger.village[data-n="2"] { --ink: calc(var(--bh) * 0.42); }
-.ledger.village:is([data-n="3"], [data-n="4"]) { --ink: calc(var(--bh) * 0.32); gap: calc(var(--bh) * 0.04) 0; }
-.sketch { flex: none; width: var(--ink); height: var(--ink); margin: 0; display: grid; justify-items: center; }
-.sketch > i { grid-area: 1 / 1; width: 100%; height: 100%; background: url(../assets/story/ledger-ink.webp) 0 0 / 500% 300% no-repeat; animation: ink-draw 0.6s calc(0.9s + var(--i) * 0.7s) both linear; }
-.sketch:has(figcaption) > i { width: 88%; height: 88%; }
-.sketch figcaption { grid-area: 1 / 1; align-self: end; font-family: var(--kai); font-size: max(14px, calc(var(--bh) * 0.034)); line-height: 1; color: #3a2014; white-space: nowrap; animation: fade-in 0.5s calc(1.5s + var(--i) * 0.7s) both; }
-@keyframes ink-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.ending-end .row { display: flex; gap: 14px; align-items: center; justify-content: center; }
-
+/* ---------- 试扇 ---------- */
 .trial { cursor: pointer; }
 .trial-stage, .trial-still { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.42s; }
 .trial-still .glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 24% 78%, rgba(255, 170, 70, 0.7), rgba(255, 90, 20, 0.35) 45%, rgba(255, 90, 20, 0) 80%); opacity: 0; transition: opacity 0.4s; }
@@ -342,36 +319,8 @@
 .trial[data-beat="swing"] .raise, .trial:not([data-beat="swing"]) .sweep { visibility: hidden; }
 .trial[data-beat="surge"] .raise { left: 52%; }
 
-/* 连扇四十九扇：火与人都在 .ending-stage 画布里；.fire-root 只记着七处火根的位置与熄没熄 */
-.fire-roots { position: absolute; inset: 0; pointer-events: none; }
-.fire-root { position: absolute; width: 0; height: 0; }
-.ending.fanning { touch-action: none; }
-.fan-count { position: absolute; left: 50%; top: 7%; translate: -50% 0; padding-left: 0.12em; font-family: var(--kai); font-size: clamp(46px, 7.4vw, 92px); letter-spacing: 0.12em; color: #fff6e0; text-shadow: 0 0 26px rgba(20, 8, 4, 0.9), 0 3px 0 rgba(40, 16, 8, 0.7); pointer-events: none; white-space: nowrap; }
-/* 画布不可用时才有图：举扇、横扫两张立绘轮着换 */
-.fan-hand { position: absolute; inset: auto 0 6% 0; height: 74%; pointer-events: none; }
-.fan-hand img { position: absolute; bottom: 0; left: 46%; height: 100%; }
-.ending.painted .fan-hand img { display: none; }
-.fan-hand img.sweep { height: 66%; left: 18%; }
-.fan-hand[data-pose="raise"] .sweep, .fan-hand[data-pose="sweep"] .raise { visibility: hidden; }
-/* 指点挨着扇数，头几扇就在眼前；按住了便收起 */
 @media (max-aspect-ratio: 1/1) {
-  .fan-hand { height: 48%; bottom: 20%; }
-  .fan-hand img { left: 38%; }
-  .fan-hand img.sweep { left: -7%; }
   .trial-still img { bottom: 20%; left: 38%; height: 46%; }
   .trial-still .sweep { height: 30%; left: -7%; }
   .trial[data-beat="surge"] .raise { left: 44%; }
-}
-@media (max-width: 700px) {
-  .ending-end { padding: 8px 10px; gap: 10px; }
-  .ledgers { --bh: min(43vh, 112vw); flex-direction: column; align-items: center; gap: 6px; }
-}
-/* 竖屏只看得见还扇图的一段：先对准罗刹女与扇子，末句移到走远的师徒 */
-@media (max-aspect-ratio: 1 / 1) {
-  .ending-bg[data-layer="farewell"] { background-position: 88% center; } /* 两张脸与那把扇子都在框里 */
-  .ending-bg[data-layer="west"] { background-position: 17% center; } /* 送行的土地与走远的四人 */
-}
-@media (max-height: 420px) {
-  .ending-end { padding: 6px 12px; gap: 8px; }
-  .ledgers { --bh: 80vh; }
 }

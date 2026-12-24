@@ -37,9 +37,9 @@ export function createStory(game) {
   const C = () => game.c;
   const hub = () => game.hub;
 
-  // 打一场。败北可再战或回场景整顿；得胜时先落账再演。onWin 给出这一战所得，见 battle/finale.js；onSpoils 是落了账、欢呼之前就地演的一段。
+  // 打一场。败北可再战或回场景整顿；得胜时先落账再演。onWin 给出这一战所得，见 battle/finale.js；onSpoils 是落了账、欢呼之前就地演的一段，onExit 见 battle/view.js。
   // 返回 { winner, state, view, close }
-  async function fight(battleId, { tutorial = false, enemyLevel = null, salt = 0, onWin = null, onBelly = null, onSpoils = null } = {}) {
+  async function fight(battleId, { tutorial = false, enemyLevel = null, salt = 0, onWin = null, onBelly = null, onSpoils = null, onExit = null } = {}) {
     const c = C();
     const def = BATTLES[battleId];
     for (;;) {
@@ -50,7 +50,7 @@ export function createStory(game) {
         battleId, party: battleParty(c), formation: c.formation, items: battleItems(c, battleId), seed: battleSeed(c, battleId, salt),
         treasure: c.treasure, setup: battleSetup(c, battleId), enemyLevel,
       });
-      const view = runBattleView(game.stage, { state, labels: (k) => itemLabel(c, k), tutorial, canAutoAll: !def.boss && !def.storyExit, onBelly });
+      const view = runBattleView(game.stage, { state, labels: (k) => itemLabel(c, k), tutorial, canAutoAll: !def.boss && !def.storyExit, onBelly, onExit });
       const leaveRoom = room((who) => view.head(who));
       game.battle = { state, view };
       audio.music(def.music);
