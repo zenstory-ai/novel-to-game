@@ -29,7 +29,7 @@ QA = EXAMPLE / "qa"
 EVIDENCE = QA / "evidence"
 COMMAND = "cd examples/journey-to-the-west/build/app && python3 test/verify.py"
 RUN_ID = "three-fans-main-path"
-# 战斗舞台的几条硬线：脚不高过底景地面线；头顶标记不压别人的名牌；上边那条不挡首领的头；题字留在画面内且只占上三分之一
+# 战斗舞台的几条硬线：脚不高过底景地面线；头顶的小画不压别人的血条；圆牌与画不挤不出画、不盖自己人的血条；上边那条不挡首领的头；题字留在画面内、不落到圆牌上
 STAGE_LAYOUT_JS = """() => {
   const root = document.querySelector('[data-ui="battle"]'); if (!root) return null;
   const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
@@ -39,20 +39,29 @@ STAGE_LAYOUT_JS = """() => {
   let pins = 0;
   for (const n of units) {
     if (box(n).t < line - 1) bad.push(`${n.dataset.id} 的脚高过地面线 ${Math.round(line - box(n).t)}px`);
-    for (const pin of n.querySelectorAll('.unit-pin .pin')) {
-      const b = box(pin); if (!b.w) continue; pins += 1;
-      for (const p of plates) if (p.id !== n.dataset.id && b.l < p.r - 1 && b.r > p.l + 1 && b.t < p.b - 1 && b.b > p.t + 1) bad.push(`${n.dataset.id} 的标记「${pin.textContent}」压住 ${p.id} 的名牌`);
+    for (const pin of n.querySelectorAll('.unit-pin .order-pin, .unit-sign > *')) {
+      const b = box(pin); if (!b.w || getComputedStyle(pin.parentNode).opacity === '0') continue; pins += 1;
+      if (b.l < 0 || b.r > innerWidth || b.t < 0) bad.push(`${n.dataset.id} 头顶的小画伸出画面`);
+      for (const p of plates) if (p.id !== n.dataset.id && b.l < p.r - 1 && b.r > p.l + 1 && b.t < p.b - 1 && b.b > p.t + 1) bad.push(`${n.dataset.id} 头顶的「${pin.className} ${pin.textContent}」压住 ${p.id} 的血条`);
     }
   }
-  // 下令时自己人的血条要露在指令台之上；换菜单时人不许跟着挪（由 stage_check 比对 anchor）
-  const panel = root.querySelector('.cmd-panel'), top = panel ? box(panel).t : 1e9;
-  if (root.dataset.console === 'open') for (const n of units) { const b = n.dataset.side === 'party' && n.querySelector('.unit-plate .bar.hp'); if (b && box(b).b > top + 1) bad.push(`${n.dataset.id} 的血条被指令台盖住 ${Math.round(box(b).b - top)}px`); }
+  // 圆牌、招式画与它们的名字：在画面内、彼此不压、大小点得准；自己人的血条露在它们之上。换层时人不许跟着挪（由 stage_check 比对 anchor）
+  const shown = (n) => { const b = box(n), c = getComputedStyle(n); return b.w > 0 && c.visibility !== 'hidden' && c.opacity !== '0'; };
+  const discs = [...root.querySelectorAll('[data-ui="commands"] :is(.disc, .op)')].filter(shown), least = innerHeight <= 440 ? 40 : 44;
+  discs.forEach((n, i) => {
+    const b = box(n), key = n.dataset.cmd ?? n.getAttribute('aria-label');
+    if (Math.min(b.w, b.h) < least - 1) bad.push(`圆牌「${key}」只有 ${Math.round(b.w)}px`);
+    if (b.l < 0 || b.r > innerWidth || b.b > innerHeight) bad.push(`圆牌「${key}」伸出画面`);
+    for (const m of discs.slice(i + 1)) { const c = box(m); if (Math.hypot((b.l + b.r - c.l - c.r) / 2, (b.t + b.b - c.t - c.b) / 2) < (b.w + c.w) / 2 - 3) bad.push(`圆牌「${key}」与「${m.dataset.cmd ?? m.getAttribute('aria-label')}」叠在一起`); }
+    for (const u of units) { const p = u.dataset.side === 'party' && u.querySelector('.unit-plate .bar.hp'), c = p && box(p); if (c && c.w && b.l < c.r && b.r > c.l && b.t < c.b - 1 && b.b > c.t) bad.push(`${u.dataset.id} 的血条被圆牌「${key}」盖住 ${Math.round(c.b - b.t)}px`); }
+  });
+  for (const n of root.querySelectorAll('.disc > b, .pic-name')) if (shown(n) && n.textContent) { const b = box(n); if (b.l < 0 || b.r > innerWidth || b.b > innerHeight) bad.push(`名字「${n.textContent}」伸出画面`); }
   // 首领的头（身子点击区的上三成，角尖在内）不许被上边那条的任何一件挡着
   const boss = units.find((n) => n.classList.contains('boss')), hit = boss && box(boss.querySelector('.unit-hit')); let bossHead = null;
   if (hit) {
     const head = { l: hit.l, r: hit.r, t: hit.t, b: hit.t + hit.h * 0.3 };
     bossHead = Math.round(head.t);
-    for (const [name, sel] of [['出手顺序', '[data-ui="order"]'], ['首领名', '.boss-head'], ['首领血条', '.boss-bar .bar.hp'], ['回合、阵型与速度', '.battle-info > *']]) for (const n of root.querySelectorAll(sel)) {
+    for (const [name, sel] of [['出手先后', '.order-item'], ['首领血条', '.boss-bar .bar.hp'], ['阵型与齿轮', '.battle-tools > .tool']]) for (const n of root.querySelectorAll(sel)) {
       const b = box(n);
       if (b.w && b.l < head.r && b.r > head.l && b.t < head.b && b.b > head.t) bad.push(`${boss.dataset.id} 的头被「${name}」挡住 ${Math.round(b.b - head.t)}px`);
     }
@@ -65,24 +74,59 @@ TRIAL_WATCH_JS = """(() => { new MutationObserver((ms) => { for (const m of ms) 
   if (n.nodeType === 1 && n.matches?.('[data-ui="trial"]')) setTimeout(() => sessionStorage.setItem('verify.trials', JSON.stringify([...JSON.parse(sessionStorage.getItem('verify.trials') ?? '[]'), { kind: n.dataset.kind, canvas: !!n.querySelector('canvas') }])), 0);
 } }).observe(document, { childList: true, subtree: true }); })()"""
 BANNER_WATCH_JS = """(() => { window.__banners = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
-  if (n.nodeType !== 1 || !n.matches?.('.battle .banner')) continue;
-  const rec = { text: n.textContent, viewport: `${innerWidth}x${innerHeight}`, l: 1e9, r: -1e9, t: 1e9, b: -1e9, w: innerWidth, h: innerHeight }; window.__banners.push(rec);
+  if (n.nodeType !== 1 || !n.matches?.('.battle :is(.nameplate, .fan-card)')) continue;
+  const rec = { text: n.textContent, low: n.matches('.fan-card') ? 0.66 : 0.36, viewport: `${innerWidth}x${innerHeight}`, l: 1e9, r: -1e9, t: 1e9, b: -1e9, w: innerWidth, h: innerHeight }; window.__banners.push(rec);
   const look = () => { if (!n.isConnected) return; const q = n.getBoundingClientRect(); rec.l = Math.min(rec.l, q.left); rec.r = Math.max(rec.r, q.right); rec.t = Math.min(rec.t, q.top); rec.b = Math.max(rec.b, q.bottom); requestAnimationFrame(look); };
   look();
 } }).observe(document, { childList: true, subtree: true }); })()"""
+
+# 开场演完、人站在庄口：那一句话加速时一闪就收，不拿它当信号
+OPENED_JS = "() => { const s = window.xiyou?.snapshot(); return s?.screen === 'world' && !!s.world?.mapReady && !document.querySelector('.opening'); }"
+# 结局每换一拍，记下那一拍与当时画面上的地景
+ENDING_WATCH_JS = """(() => { window.__ending = []; new MutationObserver(() => { const r = document.querySelector('[data-ui=ending]'), last = window.__ending.at(-1);
+  if (r && r.dataset.step !== 'end' && last?.[0] !== r.dataset.step) window.__ending.push([r.dataset.step, r.dataset.scene]);
+}).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-step'] }); })()"""
 
 CHECKS = ("launch", "render", "input", "coreLoop", "outcome", "restart")
 
 # 剧情抉择：一条有代表性的路线
 CHOICES = {
     "choice-approach": "calm", "choice-treasure": "dingfengdan", "choice-fantrial": "ember", "choice-deal": "keep",
-    "choice-loot": "ruyibang_jing", "choice-niu": "fight", "choice-pond1": "crab", "choice-pond2": "shift", "choice-bajie": "check",
+    "choice-loot": "ruyibang_jing", "choice-niu": "fight", "choice-pond1": "crab", "choice-bajie": "check",
     "choice-cake": "hair", "choice-guilt": "pardon", "choice-hair": "pay", "choice-vow": "promise", "choice-roster": "free",
 }
 # 问到一半刷新的抉择：读档后还得问（没替玩家定），选完刷新则不许再问
 RELOAD_OPEN = {"choice-guilt": "guilt", "choice-vow": "vow", "choice-roster": "roster"}
 RELOAD_PICKED = {"choice-guilt": "guilt", "choice-roster": "roster"}
+# 气泡、动手、演出这三样正占着场面：等玩家点掉、等他做完、或等它演完
+STAGED = '[data-ui="bubble"], [data-ui="gesture"], [data-ui="acted"], [data-ui="chapter"]'
+# 动手的几处各怎么拖：鼠标按下后依次朝哪几个方向走（画面的几分之几）；没列的（碰一下就松手的那次扇柄、碧波潭）只按不拖，敲鼓是点三下
+DRAGS = {"scroll": [(0.45, 0)], "wind": [(-0.42, 0.01)], "staff": [(0, 0.4)], "belly": [(0, 0.5), (0, -0.7)], "grip": [(-0.5, 0.02)], "step": [(0.4, -0.3)], "rein": [(0.4, -0.05)],
+         "fan1": [(-0.2, -0.05), (-0.25, 0.3)], "fan2": [(-0.2, -0.05), (-0.25, 0.3)], "fan3": [(-0.2, -0.05), (-0.25, 0.3)], "giveback": [(0.4, -0.02)]}
+# 首通一路上该动手的次序。放棒那一下有两回：余众去留还没选就刷新，读档从她跑进来拦住那一刻接，要再放一次
+GESTURES = ["scroll", "wind", "belly", "grip", "step", "drum", "pond", "rein", "grip", "staff", "staff", "fan1", "fan2", "fan3", "fan49", "giveback"]
+# 结局一拍接一拍：哪一拍、画面上是哪处地景
+ENDING_STEPS = [("return", "battle"), ("refuse", "fire"), ("fan1", "fire"), ("fan2", "ash"), ("fan3", "wind"), ("roots", "ask"), ("fans", "ask"),
+                ("giveback", "bow"), ("bow", "bow"), ("ask", "bow"), ("west", "west")]
 LEDGER_VIEWPORTS = ((1440, 900), (390, 844))
+PANEL_VIEWPORTS = ((1280, 800), (1280, 720), (390, 844), (844, 390))
+# 面板的几条硬线：不出滚动条、不出画、按钮手指点得准（矮屏 40）；han 是屏上看得见的汉字数
+PANEL_JS = """() => {
+  const root = document.querySelector('[data-ui="panel"]'), bad = [], least = innerHeight <= 440 ? 40 : 44;
+  const seen = (n) => { const b = n.getBoundingClientRect(); return b.width > 0 && getComputedStyle(n).visibility !== 'hidden' ? b : null; };
+  for (const n of [root, ...root.querySelectorAll('*')]) {
+    const c = getComputedStyle(n);
+    if (/auto|scroll/.test(c.overflowX + c.overflowY) && (n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1)) bad.push(`${n.className} 出了滚动条`);
+  }
+  for (const n of root.querySelectorAll('button, input')) {
+    const b = seen(n), key = n.getAttribute('aria-label') ?? n.className; if (!b) continue;
+    if (b.left < 0 || b.top < 0 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1) bad.push(`「${key}」伸出画面`);
+    if (n.tagName === 'BUTTON' && Math.min(b.width, b.height) < least - 1) bad.push(`「${key}」只有 ${Math.round(Math.min(b.width, b.height))}px`);
+  }
+  let han = 0; const w = document.createTreeWalker(root, 4);
+  while (w.nextNode()) if (seen(w.currentNode.parentElement) && !w.currentNode.parentElement.closest('.sr-only')) han += (w.currentNode.data.match(/\\p{Script=Han}/gu) ?? []).length;
+  return { han, bad };
+}"""
 BEATS = {"金": "木", "木": "土", "土": "水", "水": "火", "火": "金"}
 SKILLS = {  # 技能键 -> (耗法, 目标)
     "ruyibang": (16, "enemy"), "qitian": (24, "enemy"), "hengsao": (20, "enemies"), "zhenhai": (26, "enemies"),
@@ -118,23 +162,29 @@ class Run:
         self.staged: set[tuple] = set()
         self.inks: dict[str, int] = {}          # 标题、战场、结局三块画布各取到多少种颜色
         self.pins_seen = 0                      # 下令途中量过多少个头顶标记
-        self.banner_seen = 0                    # 看过多少条战斗题字
-        self.ending_holds: list[dict] = []  # 结局每句字幕不操作时停了多久
+        self.banner_seen = 0                    # 看过多少条战斗题字（首领与哪吒报名、三扇）
+        self.lettering: list[str] = []          # 题的是哪几个字
+        self.ending_steps: dict[str, list] = {}  # 结局走过的每一拍与当时的地景
+        self.ending_holds: list[dict] = []  # 结局等玩家的地方（她的话、每一处动手）不操作时停住没有
+        self.gestures: list[dict] = []      # 每一处动手：用什么做的、做之前停着等了没有
         self.choice_guard: dict | None = None  # 剧情抉择弹出后连按空格/回车，不该替玩家定分支
-        self.lingji_bg: str | None = None       # 灵吉对白时的底景
-        self.bull_goals: list[str] = []         # 白牛在场时「此战」写的什么
+        self.lingji_bg: str | None = None       # 灵吉授宝那一幕的底景
+        self.bull_goals: list[str] = []         # 白牛在场时血条上有没有白旗、五行图翻没翻
         self.bull_down_open = False             # 白牛已伏地而战斗还没结束
         self.demon_click: dict | None = None    # 直接点游走火妖是否开战
         self.relief_watch = False
         self.relief: list[dict] = []
-        self.charge_checks: list[dict] = []     # 决战蓄力时预警点的名与锁定目标是否一致
-        self.cmd_guard: dict | None = None      # 指令台一亮就点下去（连点对白的余波）不该替人下令
-        self.repeat_labels: list[str] = []      # 「沿用」按钮上写的将沿用的指令
+        self.charge_checks: list[dict] = []     # 决战蓄力时准星落在谁脚下，与锁定目标是否一致
+        self.cmd_guard: dict | None = None      # 指令台一亮就点下去（连点气泡的余波）不该替人下令
+        self.repeat_labels: list[str] = []      # 「沿用」圆牌上画的是哪一招
         self.picked: set[str] = set()           # 已选定的抉择：再弹出来就是重问
         self.choice_reloads: list[dict] = []    # 抉择中途刷新的结果
         self.fans: list[dict] = []              # 连扇四十九扇：输入方式与火根逐处熄灭的读数
         self.ledgers: list[dict] = []           # 两本簿子在两种视口下的排布
-        self.finisher_goal: str | None = None   # 二借罗刹女露疲态时「此战」写的什么
+        self.hunt_ways: dict | None = None      # 残图去留头一回摆出来的两处去路
+        self.panels: list[dict] = []            # 各面板在四种视口下的排布与字数
+        self.map_words: list[str] = []          # 走路时画布上写着的字：没指着谁就该一个没有
+        self.finisher_goal: dict | None = None  # 二借罗刹女露疲态时：站姿、刻痕上的小虫、发光的「特技」与虫变
         page.on("console", lambda m: self.console.append(f"{m.type}: {m.text}") if m.type == "error" else None)
         page.on("pageerror", lambda e: self.console.append(f"pageerror: {e}"))
         page.on("requestfailed", lambda r: self.console.append(f"requestfailed: {r.url}"))
@@ -156,6 +206,18 @@ class Run:
             "(sel) => { const el = document.querySelector(sel); const g = el && el.closest('[data-armed]'); return !g || g.dataset.armed !== '0'; }",
             arg=sel, timeout=5000)
         self.page.locator(sel).first.click(timeout=10000)
+        if note:
+            self.step(note)
+
+    def pick(self, uid: str, note: str | None = None) -> None:
+        """点场上的人。前后站着会叠在一处：像玩家一样点他露在外面的地方，露得太少就是站位出了错。"""
+        seen = self.page.evaluate("""(id) => { const n = document.querySelector(`[data-target="${id}"]`); if (!n) return null; const r = n.getBoundingClientRect(), on = [];
+            for (let i = 1; i < 12; i += 1) for (let j = 1; j < 12; j += 1) if (document.elementFromPoint(r.x + r.width * i / 12, r.y + r.height * j / 12) === n) on.push([i, j]);
+            const off = ([i, j]) => Math.hypot(i - 6, j - 6), p = on.sort((a, b) => off(a) - off(b))[0];
+            return { share: on.length / 121, at: p && { x: r.width * p[0] / 12, y: r.height * p[1] / 12 } }; }""", uid)
+        if seen and seen["share"] < 0.4:
+            raise Failure(f"{uid} 能点到的地方只剩 {seen['share']:.0%}")
+        self.page.locator(f'[data-target="{uid}"]').first.click(timeout=10000, position=seen["at"] if seen else None)
         if note:
             self.step(note)
 
@@ -231,33 +293,25 @@ class Run:
             return (ke or sorted(foes, key=lambda f: f["hp"]))[0]
 
         def do_attack(t):
-            self.click('[data-cmd="attack"]')
-            # 首战第一下直接点场上的人，其余点列表，两种入口都走到
+            # 首战第一下不点圆牌，直接点场上的人；其余先点「攻击」再点人，两种入口都走到
             if bid == "luosha1" and b["round"] == 1:
-                self.click(f'.unit[data-id="{t["id"]}"] .unit-hit', f'{me["name"]}：攻击，点场上的{t["name"]}')
+                self.pick(t["id"], f'{me["name"]}：直接点场上的{t["name"]}')
             else:
-                self.click(f'[data-target="{t["id"]}"]', f'{me["name"]}：攻击 {t["name"]}')
-
-        def pick(sel):
-            # 子菜单一页只摆排得下的几格：要点的那一格不在这一页就往后翻
-            for _ in range(4):
-                if self.page.locator(sel).count():
-                    break
-                self.click('.cmd-pager [data-page="next"]')
-            self.click(sel)
+                self.click('[data-cmd="attack"]')
+                self.pick(t["id"], f'{me["name"]}：攻击 {t["name"]}')
 
         def do_skill(key, t=None):
             self.click('[data-cmd="skill"]')
-            pick(f'[data-skill="{key}"]')
+            self.click(f'[data-skill="{key}"]')
             if SKILLS[key][1] == "enemy":
-                self.click(f'[data-target="{t["id"]}"]')
+                self.pick(t["id"])
             self.step(f'{me["name"]}：法术 {key}' + (f' → {t["name"]}' if t else ''))
 
         def do_item(key, tid=None, note=""):
             self.click('[data-cmd="item"]')
-            pick(f'[data-item="{key}"]')
+            self.click(f'[data-item="{key}"]')
             if tid:
-                self.click(f'[data-target="{tid}"]')
+                self.pick(tid)
             self.step(f'{me["name"]}：道具 {key} {note}')
 
         def do_form(form):
@@ -320,15 +374,15 @@ class Run:
         b = s["battle"]
         root = self.page.locator('[data-ui="battle"]').first
         if self.cmd_guard is None and b["id"] == "luosha1":
-            # 像连点对白的玩家：首战指令台一亮起就点到「防御」的位置（这一下不该替悟空下令）
-            self.page.wait_for_selector('[data-ui="battle"][data-phase="command"] .cmd-panel[data-mode="main"][data-armed="0"] [data-cmd="defend"]', timeout=30000)
+            # 像连点气泡的玩家：首战圆牌一亮起就点到「防御」的位置（这一下不该替悟空下令）
+            self.page.wait_for_selector('[data-ui="battle"][data-phase="command"] [data-ui="commands"][data-mode="main"][data-armed="0"] [data-cmd="defend"]', timeout=30000)
             box = self.page.locator('[data-cmd="defend"]').bounding_box()
             self.page.mouse.click(box["x"] + 12, box["y"] + 12)
-            queued = self.page.evaluate("[...document.querySelectorAll('.cmd-side .queued div')].map(n => n.textContent)")
+            queued = self.page.evaluate("[...document.querySelectorAll('[data-ui=order-pin]')].map(n => n.dataset.op)")
             self.cmd_guard = {"queuedAfterInstantClick": queued}
-            self.step("首战指令台刚亮起就点「防御」的位置（连点余波）")
+            self.step("首战圆牌刚亮起就点「防御」的位置（连点余波）")
             if queued:
-                raise Failure(f"指令台刚亮起的那一下点击被当成了下令：{queued}")
+                raise Failure(f"圆牌刚亮起的那一下点击被当成了下令：{queued}")
             return
         phase = root.get_attribute("data-phase")
         if phase != "command":
@@ -336,49 +390,62 @@ class Run:
         self.stage_check(b)
         self.banner_check()  # 每回合收一次：中途刷新页面会清掉记录
         if b["id"] == "niumowang" and not self.relief_watch:
-            # 白牛现形时土地接力：记下土地立绘是否真的上场、横幅写了什么
+            # 白牛现形时土地接力：记下他有没有上场、在场时各人头上冒出多少回血的数
             self.relief_watch = True
-            self.page.evaluate("""() => { window.__relief = window.__relief || []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
-                if (n.nodeType === 1 && n.matches?.('[data-ui=relief]')) window.__relief.push({ art: n.style.backgroundImage, at: Date.now() });
-                if (n.nodeType === 1 && n.matches?.('.banner') && n.textContent.includes('接力')) window.__relief.push({ banner: n.textContent });
-            } }).observe(document.body, { childList: true, subtree: true }); }""")
+            self.page.evaluate("""() => { window.__relief = window.__relief || []; const root = document.querySelector('[data-ui=battle]');
+                new MutationObserver((ms) => { for (const m of ms) {
+                    if (m.type === 'attributes' && root.dataset.guest) window.__relief.push({ guest: root.dataset.guest });
+                    for (const n of m.addedNodes) if (n.nodeType === 1 && root.dataset.guest && n.matches?.('.float.heal')) window.__relief.push({ heal: n.textContent });
+                } }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-guest'] }); }""")
         if b["id"] == "niumowang" and not self.formation_set and b["formation"] != "liuding":
             self.formation_set = True
-            self.click('[data-ui="formation"]', "决战：换六丁阵")
+            self.click('[data-ui="formation"]', "决战：摊开另一阵")
+            if self.snap()["battle"]["formation"] == "liuding":
+                raise Failure("只点了阵型图标就换了阵，没让人先看清")
+            self.click('.form-pop', "决战：换六丁阵")
             self.wait(80)
             return
         uid = root.get_attribute("data-turn")
         if not uid:
             return
-        if self.page.locator('.cmd-panel[data-armed="1"]').count() == 0:
-            return  # 指令台还在防误触的那一小会儿里
-        if self.vis('.cmd-panel[data-mode="main"] [data-cmd="repeat"]:not(:disabled)'):
-            label = self.page.locator('[data-cmd="repeat"] [data-ui="repeat-what"]').inner_text() if self.vis('[data-cmd="repeat"] [data-ui="repeat-what"]') else ""
+        units = {u["id"]: u for u in b["units"]}
+        if self.page.locator('[data-ui="commands"][data-armed="1"]').count() == 0:
+            return  # 圆牌还在防误触的那一小会儿里
+        main = '[data-ui="commands"][data-mode="main"]'
+        if self.vis(f'{main} [data-cmd="repeat"]'):
+            label = self.page.evaluate("() => { const n = document.querySelector('[data-cmd=repeat]'); return n.querySelector('.op-pic') ? `${n.dataset.what} ${n.getAttribute('aria-label')}` : ''; }")
             if len(self.repeat_labels) < 12 and label not in self.repeat_labels:
                 self.repeat_labels.append(label)
-            if not label:
-                raise Failure("「沿用」按钮没写明将沿用什么")
-        if b["id"] == "luosha" and self.finisher_goal is None and any(u["key"] == "luosha" and u["alive"] and u["hp"] / u["maxHp"] <= 0.45 for u in b["units"]):
-            self.finisher_goal = self.page.evaluate("document.querySelector('[data-ui=battle-goal]')?.textContent ?? ''")
-            if "特技" not in self.finisher_goal:
-                raise Failure(f"罗刹女已露疲态，「此战」仍是旧说法：{self.finisher_goal!r}")
-        if b["id"] == "niumowang" and self.vis('.cmd-panel[data-mode="main"]'):
-            coach = self.page.evaluate("() => document.querySelector('[data-ui=coach]')?.textContent ?? ''")
-            glow = self.page.locator('.cmd-panel [data-cmd="item"].glow').count() > 0
+            if "沿用：" not in label:
+                raise Failure(f"「沿用」圆牌上没画将沿用哪一招：{label!r}")
+        if b["id"] == "luosha" and self.finisher_goal is None and units.get(uid, {}).get("key") == "wukong" and any(u["key"] == "luosha" and u["alive"] and u["hp"] / u["maxHp"] <= 0.45 for u in b["units"]):
+            try:  # 小虫从血条刻痕飞进「特技」，圆牌随即发光；点开，虫变那张也发光
+                self.page.wait_for_selector(f'{main} [data-cmd="special"].glow', timeout=4000)
+                self.click('[data-cmd="special"]')
+                self.finisher_goal = self.page.evaluate("() => ({ stance: document.querySelector('.unit.boss').dataset.stance, bug: !!document.querySelector('.boss-bar.weary [data-ui=weary]'), notch: !!document.querySelector('.boss-hp .notch'), glow: !!document.querySelector('[data-form=chongzi].glow') })")
+                self.click('[data-cmd="back"]')
+            except Exception as error:
+                raise Failure(f"罗刹女已露疲态，「特技」没有发光：{type(error).__name__}")
+            if self.finisher_goal != {"stance": "weary", "bug": True, "notch": True, "glow": True}:
+                raise Failure(f"罗刹女已露疲态，画面没有跟上：{self.finisher_goal}")
+        if b["id"] == "niumowang" and self.vis(main):
+            glow = self.vis(f'{main} [data-cmd="item"].glow')
             queued = getattr(self, "fan_queued", None) == (b["round"], b["fanStage"])  # 这回合已有人领扇
             if any(u["key"] == "whitebull" and u["alive"] for u in b["units"]):
-                g = self.page.evaluate("document.querySelector('[data-ui=battle-goal]')?.textContent ?? ''")
-                if g and g not in self.bull_goals:
+                g = self.page.evaluate("() => `${document.querySelector('[data-ui=yield-flag]') ? '白旗' : ''} ${document.querySelector('.boss-bar > .el').dataset.el}`")
+                if g not in self.bull_goals:
                     self.bull_goals.append(g)
             charger = next((u for u in b["units"] if u["side"] == "enemy" and u["alive"] and u["charging"]), None)
             if charger:
-                warn = self.page.evaluate("document.querySelector('[data-ui=warn]')?.textContent ?? ''")
+                marked = self.page.evaluate("[...document.querySelectorAll('.unit[data-marked]')].map((n) => n.dataset.id)")
                 locked = next((u for u in b["units"] if u["id"] == charger.get("chargeTarget")), None)
-                self.charge_checks.append({"round": b["round"], "turn": uid, "warn": warn, "locked": locked["name"] if locked else None,
-                                           "namesLocked": bool(locked and locked["alive"] and locked["name"] in warn)})
-            self.fan_checks.append({"round": b["round"], "turn": uid, "fanStage": b["fanStage"], "queuedThisRound": queued, "fanCoach": "【道具】" in coach, "itemGlow": glow})
+                self.charge_checks.append({"round": b["round"], "turn": uid, "marked": marked, "locked": locked["id"] if locked else None,
+                                           "aimsLocked": bool(locked and locked["alive"] and marked == [locked["id"]])})
+            self.fan_checks.append({"round": b["round"], "turn": uid, "fanStage": b["fanStage"], "queuedThisRound": queued, "itemGlow": glow})
         try:
             self.command(self.snap(), uid)
+        except Failure:
+            raise
         except Exception as error:  # 面板在演出与下令之间切换时可能点空，下一拍重读状态
             self.trace.append(f"（重读状态：{type(error).__name__}）")
             if self.vis('[data-cmd="back"]'):
@@ -392,13 +459,15 @@ class Run:
     def stage_check(self, b: dict) -> None:
         """每场第一次下令，以及白牛现形后，竖屏、手机横屏、桌面矮屏与本来的画面各量一回；下令与选目标两种状态都量。"""
         form = "whitebull" if any("白牛" in u["name"] for u in b["units"]) else ""
+        if self.vis('[data-ui="commands"][data-armed="0"]'):  # 圆牌刚亮起、还点不动的那一瞬镜头正收回来，等它收住再量
+            self.page.wait_for_selector('[data-ui="commands"][data-armed="1"]', timeout=5000)
         if (b["id"], form) in self.staged:  # 之后每次下令都再看一眼：这时头顶多出已下的指令、被盯上等标记
             got = self.page.evaluate(STAGE_LAYOUT_JS)
             self.pins_seen += got["pins"] if got else 0
             if got and got["bad"]:
                 raise Failure(f"{b['id']} 第 {b['round']} 回合站位或标记出错：{got['bad'][:4]}")
             return
-        if not self.vis('.cmd-panel[data-mode="main"][data-armed="1"]'):
+        if not self.vis('[data-ui="commands"][data-mode="main"][data-armed="1"]'):
             return
         self.staged.add((b["id"], form))
         self.must_ink(".battle-stage", f"战场 {b['id']}{form}")
@@ -418,30 +487,37 @@ class Run:
                 anchor = anchor or got["anchor"]
                 moved = [(a, z) for a, z in zip(anchor, got["anchor"]) if abs(a[1] - z[1]) > 2 or abs(a[2] - z[2]) > 2]
                 if moved:
-                    raise Failure(f"{b['id']} {got['viewport']} 换到 {mode} 菜单时画面跟着挪了：{moved[:3]}")
+                    raise Failure(f"{b['id']} {got['viewport']} 换到 {mode} 那层时画面跟着挪了：{moved[:3]}")
                 if key:
                     self.key("Escape")
                     self.wait(120)
 
     def banner_check(self) -> None:
-        if self.vis('.battle .banner'):
+        if self.vis('.battle :is(.nameplate, .fan-card)'):
             return
         seen = self.page.evaluate("window.__banners || []")
         for n in seen:
             if n["l"] < 0 or n["t"] < 0 or n["r"] > n["w"] or n["b"] > n["h"]:
                 raise Failure(f"战斗题字伸出画面：{n}")
-            if n["b"] > n["h"] * 0.36:
-                raise Failure(f"战斗题字落到上三分之一以下：{n}")
+            if n["b"] > n["h"] * n["low"]:  # 报名只在上缘；真扇那张画可以占到画面中段，都不许压到圆牌
+                raise Failure(f"战斗题字落得太低：{n}")
         self.banner_seen += len(seen)
+        self.lettering += [n["text"] for n in seen]
         self.page.evaluate("window.__banners = []")
 
     # ---------- 寻宝 ----------
     def hunt_tick(self) -> None:
         if self.vis('[data-guide="wukong"]'):
             return self.click('[data-guide="wukong"]', "火脉残图：悟空探路")
-        for act in ("leave", "finish", "deep"):
-            if self.vis(f'[data-act="{act}"]'):
-                return self.click(f'[data-act="{act}"]', f"火脉残图：{act}")
+        if self.vis(".way.taken"):
+            return self.wait(100)  # 选定的那一处正推近
+        if self.vis('[data-act="deep"]'):
+            self.hunt_ways = {"settle": self.vis('[data-act="settle"]'), "named": self.page.locator(".way > b").count()}
+            if self.hunt_ways != {"settle": True, "named": 2}:
+                raise Failure(f"残图去留头一回要摆出两处去路，各带四个字：{self.hunt_ways}")
+            self.wait(600)  # 两处去路淡入完再留证
+            self.shot("hunt-ways")
+            return self.click('[data-act="deep"]', "火脉残图：走进通火光的那一处")
         tiles = self.page.locator(".tile:not(:disabled):not(.marked)")
         if tiles.count() > 0:
             idx = tiles.first.get_attribute("data-tile")
@@ -453,6 +529,13 @@ class Run:
         c = s["campaign"]
         if not w or w["hidden"] or w["busy"] or w["moving"] or not w["mapReady"]:
             return
+        # 转场时整层在放大：画布按放大后的样子量了尺寸，点地面就会偏出去
+        size = self.page.evaluate("() => { const c = document.querySelector('.world-canvas'); return [c.width, c.height, Math.round(innerWidth * Math.min(devicePixelRatio, 2)), Math.round(innerHeight * Math.min(devicePixelRatio, 2))]; }")
+        if abs(size[0] - size[2]) > 2 or abs(size[1] - size[3]) > 2:
+            raise Failure(f"场景画布与窗口不一样大，点哪走哪会错位：{size}")
+        self.page.mouse.move(30, 30)  # 指针挪到头像上：没指着人，画布上就不该有字
+        self.wait(150)
+        self.map_words += [n["s"] for n in self.snap()["world"]["labels"]]
         # 借过一回扇之后：买一贴药、分配一次成长、做一环封妖，再接主线
         if c["stage"] == "borrow2" and not self.bounty_done:
             if sum(c["points"].values()) > 0 and not getattr(self, "_grown", False):
@@ -461,6 +544,8 @@ class Run:
                 for member in ("wukong", "bajie", "sha"):
                     self.click(f'[data-member="{member}"]')
                     self.click('[data-act="recommend"]', f"{member}：推荐加点")
+                    if self.page.locator('[data-act="recommend"]').count():
+                        raise Failure(f"{member} 的点数用完了，推荐加点却还在")
                     self.click('[data-tab="skills"]')
                     self.click('[data-act="recommend"]', f"{member}：推荐修炼")
                     self.click('[data-tab="stats"]')
@@ -470,7 +555,7 @@ class Run:
             if b["state"] == "hunt" and self.demon_click is None and any(a["id"].startswith("demon") for a in w["actors"]):
                 return self.click_demon()
             if b["state"] == "idle" or b["state"] == "hunt":
-                return self.click('[data-quest="bounty"]', "点【日常】任务：自动寻路")
+                return self.click('[data-quest="bounty"]', "点封妖令圆牌：自动寻路")
         if c["stage"] == "borrow2" and self.bounty_done and not self.shopped and c["money"] >= 40 and w["scene"] == "village":
             self.shopped = True
             return self.shop()
@@ -479,10 +564,10 @@ class Run:
             self.click('[data-icon="hero"]', "打开【角色】分配成长")
             for member in ("wukong", "bajie", "sha"):
                 self.click(f'[data-member="{member}"]')
-                if self.page.locator('[data-act="recommend"]:not(:disabled)').count():
+                if self.page.locator('[data-act="recommend"]').count():
                     self.click('[data-act="recommend"]')
                 self.click('[data-tab="skills"]')
-                if self.page.locator('[data-act="recommend"]:not(:disabled)').count():
+                if self.page.locator('[data-act="recommend"]').count():
                     self.click('[data-act="recommend"]')
                 self.click('[data-tab="stats"]')
             self.click('[data-ui="panel"] [data-act="close"]')
@@ -490,19 +575,19 @@ class Run:
                 self.click('[data-icon="pet"]', "打开【召唤兽】分配成长")
                 for pet in c["pets"]:
                     self.click(f'[data-member="{pet["key"]}"]')
-                    if self.page.locator('[data-act="recommend"]:not(:disabled)').count():
+                    if self.page.locator('[data-act="recommend"]').count():
                         self.click('[data-act="recommend"]')
                     self.click('[data-tab="skills"]')
-                    if self.page.locator('[data-act="recommend"]:not(:disabled)').count():
+                    if self.page.locator('[data-act="recommend"]').count():
                         self.click('[data-act="recommend"]')
                     self.click('[data-tab="stats"]')
                 self.click('[data-ui="panel"] [data-act="close"]')
             return
-        self.click('[data-quest="main"]', f'点【主线】任务（{c["stage"]}）：自动寻路')
+        self.click('[data-quest="main"]', f'点主线圆牌（{c["stage"]}）：自动寻路')
         self.wait(250)
 
     def click_demon(self) -> None:
-        """封妖令：不用任务追踪，直接点场上游走的火妖；点下去前停一拍（像玩家看准再点），它挪开也该追上去开打。"""
+        """封妖令：不点圆牌，直接点场上游走的火妖；点下去前停一拍（像玩家看准再点），它挪开也该追上去开打。"""
         canvas = self.page.locator(".world-canvas").bounding_box()
         for _ in range(12):
             demon = next((a for a in self.snap()["world"]["actors"] if a["id"].startswith("demon")), None)
@@ -518,7 +603,7 @@ class Run:
                     break
         self.wait(1000)
         self.page.mouse.click(canvas["x"] + demon["sx"], canvas["y"] + demon["sy"] + 30)
-        self.step("停一拍后直接点场上的火妖（点在身子下半与名牌一带）")
+        self.step("停一拍后直接点场上的火妖（点在身子下半）")
         started = time.time()
         while time.time() - started < 15:
             self.wait(150)
@@ -542,17 +627,39 @@ class Run:
         # 头一回搭话先问糕钱：拔毛变钱，当场没有代价
         self.page.wait_for_selector('[data-ui="choice-cake"]', timeout=15000)
         self.pick_choice("choice-cake")
-        self.read_until('[data-ui="npc-menu"]')
+        self.read_until('[data-ui="shop"]')
         if self.snap()["campaign"]["money"] != money:
             raise Failure("拔毛变钱却扣了银两")
-        self.click('[data-ui="npc-menu"] [data-key="shop"]', "卖糕少年：买丹药")
         before = self.snap()["campaign"]["items"].get("jinchuang", 0)
         self.click('[data-buy="jinchuang"]', "买金疮药一贴")
         after = self.snap()["campaign"]["items"].get("jinchuang", 0)
         if after != before + 1:
             raise Failure("买药后金疮药数量没有 +1")
         self.click('[data-ui="panel"] [data-act="close"]')
+        self.check_panels()
         self.offering_book()
+
+    def check_panels(self) -> None:
+        """各面板在四种视口下：没有滚动条、不出画、按钮够手指点，屏上最多一个四字招名。"""
+        home = self.page.viewport_size
+        for w, h in PANEL_VIEWPORTS:
+            self.page.set_viewport_size({"width": w, "height": h})
+            for icon, tabs in (("hero", ("stats", "skills", "gear", "formation")), ("bag", (None,)), ("settings", (None,))):
+                self.wait(250)
+                self.click(f'[data-icon="{icon}"]')
+                for tab in tabs:
+                    if tab:
+                        self.click(f'[data-tab="{tab}"]')
+                    self.wait(260)
+                    facts = self.page.evaluate(PANEL_JS)
+                    name = f"{icon}{'-' + tab if tab else ''} {w}x{h}"
+                    if facts["bad"] or facts["han"] > 4:
+                        self.shot("panel-failure")
+                        raise Failure(f"面板 {name} 有问题：{facts}")
+                    self.panels.append({"panel": name, **facts})
+                self.click('[data-ui="panel"] [data-act="close"]')
+        self.page.set_viewport_size(home)
+        self.wait(400)
 
     def walk_to(self, x: int, y: int, note: str) -> None:
         self.step(note)
@@ -585,11 +692,13 @@ class Run:
         money = self.snap()["campaign"]["money"]
         self.shot("07-offering-book")
         self.click('[data-ui="landmark"] [data-key="sheep"]', "供簿：添一只羊")
-        self.wait(200)
+        try:  # 铜钱落到纸上，空着的那一格当场画出第四只
+            self.page.wait_for_selector('[data-beat="fourth-sheep"]', state="attached", timeout=6000)
+            self.page.wait_for_selector('.closeup.book .sheep:not(.none, .ghost)', timeout=4000)
+        except Exception:
+            raise Failure("添羊后没有当场给他看簿子上的第四只羊")
+        self.page.wait_for_selector('.closeup.book', state="detached", timeout=8000)
         c = self.snap()["campaign"]
-        page = self.page.locator('[data-ui="dialogue"]').inner_text() if self.vis('[data-ui="dialogue"]') else ""
-        if "四只羊" not in page:
-            raise Failure(f"添羊后没有当场翻出末页的第四只羊：{page!r}")
         if c["money"] != money - 60 or c["explored"].get("village_fields") != "sheep":
             raise Failure(f"添羊没有扣六十两或没有落账：{money} → {c['money']}，{c['explored']}")
 
@@ -604,18 +713,80 @@ class Run:
         for _ in range(200):
             if self.vis(sel):
                 return
-            if self.vis('[data-ui="dialogue"]'):
-                self.key("Space")
+            self.advance()
             self.wait(80)
         raise Failure(f"等不到 {sel}")
+
+    # ---------- 气泡、动手与演出 ----------
+    def advance(self) -> bool:
+        """场面正被气泡、动手、演出占着：该点的点掉，该动手的动手，会自己过去的就等。"""
+        name = self.gesture_name()
+        if name == "fan49":
+            return False  # 连扇另有一套量法，见 fan_all
+        if name:
+            self.do_gesture(name)
+            return True
+        if self.vis('[data-ui="bubble"][data-wait]') or self.vis('[data-ui="chapter"]'):
+            self.key("Space")
+            return True
+        return self.vis(STAGED)
+
+    def gesture_name(self) -> str | None:
+        return self.page.evaluate("document.querySelector('[data-ui=\"gesture\"]')?.dataset.gesture ?? null")
+
+    def do_gesture(self, name: str) -> None:
+        """先停一会儿，它不许自己做完；再换着用鼠标、空格连点、读屏的单次点击做。"""
+        k = lambda: self.page.evaluate("(n) => { const g = document.querySelector(`[data-gesture=\"${n}\"]`); return g ? +(g.dataset.k ?? 0) : null; }", name)
+        before = k()
+        self.wait(500 if self.fast else 1500)
+        waited = k() == before
+        if not waited:
+            raise Failure(f"动手「{name}」没人动就自己走了：{before} → {k()}")
+        ways = ("鼠标", "空格", "单击")
+        how = "按住空格" if name == "pond" else ways[len(self.gestures) % len(ways)]
+        if how == "鼠标":
+            home = self.page.viewport_size
+            x, y = home["width"] * 0.5, home["height"] * 0.5
+            self.page.mouse.move(x, y)
+            for _ in range(2 if name == "drum" else 0):  # 敲鼓：前两下在这里，第三下是下面那次按下
+                self.page.mouse.click(x, y)
+                self.wait(240)
+            self.page.mouse.down()
+            for dx, dy in DRAGS.get(name, []):
+                x0, y0 = x, y
+                for i in range(1, 31):  # 拖到做完为止；抓着往后带的那几下手感沉，多拖一点
+                    if k() is None or (name == "giveback" and k() >= 0.985):
+                        break
+                    x, y = x0 + dx * home["width"] * i / 15, y0 + dy * home["height"] * i / 15
+                    self.page.mouse.move(x, y)
+                    self.wait(16)
+            if name == "giveback":  # 另一根手指碰一下抬起来，不算这只手松开了
+                self.page.evaluate("() => { for (const t of ['pointerup', 'pointercancel']) window.dispatchEvent(new PointerEvent(t, { pointerId: 99 })); }")
+                self.wait(300)
+            if name == "giveback" and k() is None:
+                raise Failure("还没松开手指，扇子就算还了")
+            self.page.mouse.up()
+        elif how == "按住空格":
+            self.page.keyboard.down("Space")
+            self.page.wait_for_selector(f'[data-gesture="{name}"]', state="detached", timeout=60000)
+            self.page.keyboard.up("Space")
+        elif how == "空格":
+            for _ in range(4):  # 连点四下必到头
+                self.key("Space")
+                self.wait(60 if self.fast else 320)
+        else:
+            self.page.locator(f'[data-gesture="{name}"]').evaluate("(n) => n.click()")
+        self.page.wait_for_selector(f'[data-gesture="{name}"]', state="detached", timeout=8000)
+        self.gestures.append({"gesture": name, "by": how, "waitedForPlayer": waited})
+        self.step(f"动手 {name}：{how}")
 
     def reload_continue(self, note: str) -> None:
         self.relief += self.page.evaluate("window.__relief || []")  # 页面里记的事随刷新清空，先收下来
         self.page.reload()
         self.page.wait_for_selector('[data-act="continue"]', timeout=30000)
-        label = self.page.locator('[data-act="continue"]').inner_text().strip()
-        if label != "接着西行":
-            raise Failure(f"{note}：火还没断根，标题却写「{label}」")
+        label = self.page.locator('[data-act="continue"]').get_attribute("aria-label")
+        if "接着西行" not in label:
+            raise Failure(f"{note}：火还没断根，标题却是「{label}」")
         self.click('[data-act="continue"]', note)
         self.wait(400)
 
@@ -624,14 +795,14 @@ class Run:
         if flag and not any(r["choice"] == k and r["when"] == "open" for r in self.choice_reloads):
             self.shot(k)
             self.choice_reloads.append({"choice": k, "when": "open"})
-            self.reload_continue(f"抉择 {k} 弹出时刷新，再点「接着西行」")
+            self.reload_continue(f"抉择 {k} 弹出时刷新，再点「继续」")
             if flag in self.snap()["campaign"]["flags"]:
                 raise Failure(f"抉择 {k} 没选就刷新，读档却已定下")
             return  # 主循环接着走，回到同一处再问
         self.pick_choice(k)
         if k in RELOAD_PICKED:
             self.page.wait_for_function(f"window.xiyou.snapshot().campaign.flags['{RELOAD_PICKED[k]}']", timeout=5000)
-            self.reload_continue(f"抉择 {k} 选定后立刻刷新，再点「接着西行」")
+            self.reload_continue(f"抉择 {k} 选定后立刻刷新，再点「继续」")
             flags = self.snap()["campaign"]["flags"]
             self.choice_reloads.append({"choice": k, "when": "picked", "kept": flags.get(RELOAD_PICKED[k]), "replyStillOwed": bool((flags.get("unheard") or {}).get(RELOAD_PICKED[k]))})
             if flags.get(RELOAD_PICKED[k]) != CHOICES[k]:
@@ -680,19 +851,20 @@ class Run:
             note(f"空格连按 {presses} 下")
             self.step(f"空格连按 {presses} 下")
             self.page.keyboard.down("Space")
-            self.page.wait_for_function("document.querySelector('[data-ui=ending]').dataset.step === 'quenched'", timeout=40000)
+            self.page.wait_for_function("document.querySelector('[data-ui=ending]').dataset.step === 'giveback'", timeout=40000)
+            self.page.wait_for_selector('[data-gesture="giveback"]', timeout=8000)
             self.wait(900)
-            still = self.page.locator('[data-ui="ending"]').get_attribute("data-step")
+            still = self.gesture_name(), float(self.page.locator('[data-gesture="giveback"]').get_attribute("data-k") or 0)
             self.page.keyboard.up("Space")
-            self.step("按住空格扇到第四十九扇，仍按着：不该翻页")
+            self.step("按住空格扇到第四十九扇，仍按着：不该顺手把扇子也还了")
             note("空格按住")
             rec["readings"] = seen
-            if still != "quenched":
-                raise Failure(f"按住的余波把收束句翻过去了：{still}")
+            if still != ("giveback", 0):
+                raise Failure(f"按住的余波替玩家把扇子还了：{still}")
             for r in seen:
                 if r["litRoots"] != -(-r["left"] // 7):
                     raise Failure(f"火根与扇数对不上：{r}")
-        self.page.wait_for_function("document.querySelector('[data-ui=ending]').dataset.step === 'quenched'", timeout=10000)
+        self.page.wait_for_function("document.querySelector('[data-ui=ending]').dataset.step !== 'fans'", timeout=10000)
         if self.snap()["campaign"]["flags"].get("fansPending"):
             raise Failure("四十九扇扇完没有落账")
 
@@ -703,48 +875,62 @@ class Run:
             self.page.set_viewport_size({"width": w, "height": h})
             self.wait(400)
             facts = self.page.evaluate("""() => {
-                const out = [...document.querySelectorAll('.ledger p, .ledger h3, .ending-end h1, .ending-end button')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map((el) => el.textContent);
-                const cut = [...document.querySelectorAll('.ledger p')].filter((el) => { const r = el.getBoundingClientRect(), b = el.closest('.ledger').getBoundingClientRect(); return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom || el.scrollHeight > el.clientHeight + 1; }).map((el) => el.textContent);
-                const scrolls = [...document.querySelectorAll('.ending-end, .ledger, .ledger .lines')].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.className);
-                const lines = (k) => [...document.querySelectorAll(`[data-ui=ledger-${k}] p`)].map((el) => el.textContent);
-                return { out, cut, scrolls, heaven: lines('heaven'), village: lines('village') }; }""")
+                const out = [...document.querySelectorAll('.ledger p, .sketch, .sketch figcaption, .ending-end button')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map((el) => el.dataset.ink ?? el.textContent);
+                const cut = [...document.querySelectorAll('.ledger p, .sketch, .sketch figcaption')].filter((el) => { const r = el.getBoundingClientRect(), b = el.closest('.ledger').getBoundingClientRect(); return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom || (el.tagName === 'P' && el.scrollHeight > el.clientHeight + 1); }).map((el) => el.dataset.ink ?? el.textContent);
+                const scrolls = [...document.querySelectorAll('.ending-end, .ledger')].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.className);
+                const piled = [...document.querySelectorAll('.sketch')].filter((a, i, all) => all.slice(i + 1).some((b) => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right - 2 && p.right > q.left + 2 && p.top < q.bottom - 2 && p.bottom > q.top + 2; })).map((el) => el.dataset.ink);
+                return { out, cut, scrolls, piled, heaven: [...document.querySelectorAll('[data-ui=ledger-heaven] p')].map((el) => el.textContent), village: [...document.querySelectorAll('[data-ui=ledger-village] .sketch')].map((el) => ({ ink: el.dataset.ink, says: el.getAttribute('aria-label'), written: el.textContent })) }; }""")
             self.ledgers.append({"viewport": f"{w}x{h}", **facts})
             self.shot(f"09-ledgers-{w}x{h}")
-            if facts["out"] or facts["cut"] or facts["scrolls"]:
+            if facts["out"] or facts["cut"] or facts["scrolls"] or facts["piled"]:
                 raise Failure(f"{w}x{h} 下两本簿子没有一屏放下：{facts}")
-            if len(facts["heaven"]) != 3 or not 1 <= len(facts["village"]) <= 5:
-                raise Failure(f"簿子行数不对：{facts}")
+            if len(facts["heaven"]) != 3 or not 1 <= len(facts["village"]) <= 5 or not all(v["says"] for v in facts["village"]):
+                raise Failure(f"簿子上的行数或墨画幅数不对，或有一幅读屏听不到：{facts}")
+            if [v["written"] for v in facts["village"] if v["written"]] != ["善财，未见。"]:
+                raise Failure(f"庄上的簿子只该写四个字，其余都是画：{facts['village']}")
         self.page.set_viewport_size(home)
 
-    # ---------- 结局字幕 ----------
+    # ---------- 结局 ----------
     def read_ending(self, label: str) -> None:
-        """不操作时每句字幕都得停住（至少按字数给足阅读时间），提示语与行为一致；按空格才翻到下一句。"""
-        self.page.wait_for_function("(() => { const r = document.querySelector('[data-ui=ending]'); return r && r.dataset.step !== '0'; })()", timeout=30000)
+        """一拍接一拍走到末页。她说话、要玩家动手的地方，不操作就得停住；每一拍的地景要对得上演到哪里。重温时不再要他动手。"""
+        self.page.wait_for_selector('[data-ui="ending"]', timeout=30000)
+        where = lambda: self.page.evaluate("(() => { const r = document.querySelector('[data-ui=ending]'); return r ? [r.dataset.step, r.dataset.scene] : null; })()")
+        hands = len(self.gestures)
+        deadline = time.time() + 240
         while not self.vis('[data-ui="ending-end"]'):
-            step = self.page.locator('[data-ui="ending"]').get_attribute("data-step")
-            text = self.page.locator('.ending-text').inner_text().strip()
-            chars = len("".join(text.split()))
-            scene = self.page.locator('[data-ui="ending"]').get_attribute("data-scene")
-            if scene == "fire" and any(k in text for k in ("退去", "灰烬", "落雨", "无火", "雨后")):
-                raise Failure(f"结局第 {step} 句写火已退，画面仍是烈火地景：{text[:20]}")
-            if step == "fans":
+            if time.time() > deadline:
+                raise Failure(f"{label}：结局停在 {where()}")
+            name = self.gesture_name()
+            if name == "fan49":
                 self.must_ink(".ending-stage", f"结局连扇 {label}")
-                if "按住连扇" not in self.page.locator('[data-ui="ending-hint"]').inner_text():
-                    raise Failure("连扇时没有操作提示")
                 self.fan_all(label, skippable=label == "重温")
                 continue
-            hold = max(3.0, chars / 6 + 1)  # 每秒六字再加一秒
-            self.wait(int(hold * 1000))
-            after = self.page.locator('[data-ui="ending"]').get_attribute("data-step")
-            hint = self.page.locator('[data-ui="ending-hint"]').inner_text() if self.vis('[data-ui="ending-hint"]') else ""
-            self.ending_holds.append({"run": label, "step": step, "chars": chars, "heldSeconds": round(hold, 1), "stillOnStep": after == step, "hint": hint, "scene": scene})
-            if after != step:
-                raise Failure(f"结局字幕没等玩家就自己翻了：第 {step} 句（{chars} 字）不到 {hold:.1f} 秒就换成第 {after} 句")
-            if "点击或按空格继续" not in hint:
-                raise Failure(f"结局第 {step} 句没有常驻的继续提示：{hint!r}")
-            self.key("Space")
-            self.step(f"{label}：读完结局第 {step} 句，按空格")
-            self.page.wait_for_function(f"(() => {{ const r = document.querySelector('[data-ui=ending]'); return !r || r.dataset.step !== '{step}'; }})()", timeout=10000)
+            if name:
+                self.hold_ending(label, name)
+                self.do_gesture(name)
+            elif self.vis('[data-ui="bubble"][data-wait]'):
+                said = self.page.locator('[data-ui="bubble"]').inner_text().strip()
+                self.hold_ending(label, said)
+                self.key("Space")
+                self.step(f"{label}：听完「{said}」，按空格")
+            self.wait(40)
+        seen = self.ending_steps[label] = self.page.evaluate("window.__ending")
+        if [tuple(x) for x in seen] != ENDING_STEPS:
+            raise Failure(f"{label}：结局的次序或地景不对：{seen}")
+        done = [g["gesture"] for g in self.gestures[hands:]]
+        if done != ([] if label == "重温" else ["fan1", "fan2", "fan3", "giveback"]):
+            raise Failure(f"{label}：结局里动手的次数不对：{done}")
+
+    def hold_ending(self, label: str, what: str) -> None:
+        """什么都不按，停上几秒：这一拍不许自己过去。"""
+        state = "(() => [document.querySelector('[data-ui=ending]').dataset.step, document.querySelector('[data-gesture]')?.dataset.k ?? '', document.querySelector('[data-ui=bubble]')?.textContent ?? ''].join('|'))()"
+        before = self.page.evaluate(state)
+        hold = max(3.0, len(what) / 6 + 1)
+        self.wait(int(hold * 1000))
+        after = self.page.evaluate(state)
+        self.ending_holds.append({"run": label, "at": before.split("|")[0], "what": what, "heldSeconds": round(hold, 1), "held": before == after})
+        if before != after:
+            raise Failure(f"结局没等玩家就自己走了：{before} → {after}")
 
     # ---------- 主循环 ----------
     def drive(self, until, limit_s: int = 900, label: str = "") -> dict:
@@ -760,28 +946,35 @@ class Run:
                 last_battle = None
             if until(s):
                 return s
-            if self.vis('[data-ui="result"]'):
-                if not self.vis('[data-ui="result"][data-armed="1"]'):
-                    self.wait(60)
-                    continue  # 结算卡刚弹出的那一小会儿不认点击
+            if self.vis('[data-ui="victory"]:not(.off)'):
                 b = s["battle"]
                 if b:
                     self.battles.append({"id": b["id"], "winner": b["winner"], "rounds": b["round"] - 1})
-                    if b["id"] in ("niumowang",) and b["winner"] == "party" and "final" not in self.observations:
+                    if b["id"] == "niumowang" and "final" not in self.observations:
                         self.observations["final"] = {"shot": self.shot("final-victory")}
-                    if b["id"].startswith("bounty") and b["winner"] == "party":
+                    if b["id"].startswith("bounty"):
                         self.bounty_done = True
-                act = "retry" if self.vis('[data-ui="result"] [data-act="retry"]') else "ok"
-                self.click(f'[data-ui="result"] [data-act="{act}"]', f"结算：{act}")
+                self.page.wait_for_selector('[data-ui="victory"]', state="detached", timeout=12000)  # 不点它，自己散
+                self.step("得胜：众人欢呼，自己散场")
+            elif self.vis('[data-ui="result"]'):
+                if not self.vis('[data-ui="result"][data-armed="1"]'):
+                    self.wait(60)
+                    continue  # 败北的两枚去处刚出来的那一小会儿不认点击
+                b = s["battle"]
+                if b:
+                    self.battles.append({"id": b["id"], "winner": b["winner"], "rounds": b["round"] - 1})
+                if self.page.locator('[data-ui="clue"] > *').count() < 2:
+                    raise Failure("败北没有画出下回怎么打")
+                self.click('[data-ui="result"] [data-act="retry"]', "败北：再战")
             elif self.vis('[data-ui="confirm"]'):
                 self.click('[data-ui="confirm"] [data-act="yes"]')
-            elif self.vis('[data-ui="npc-menu"]'):
-                self.click('[data-ui="npc-menu"] [data-key="take"]', "土地：接下封妖令")
             elif self.vis('[data-ui="landmark"]'):
                 self.click('[data-ui="landmark"] .opt')
             elif self.vis('[data-ui="title"]'):
                 raise Failure("中途退回了标题")
             elif any(self.vis(f'[data-ui="{k}"]') for k in CHOICES):
+                if until(self.snap()):
+                    continue  # 就在这一拍里弹出来的，正是要停下的那一道：别替它选了
                 if self.choice_guard is None:
                     k0 = next(k for k in CHOICES if self.vis(f'[data-ui="{k}"]'))
                     focused = self.page.evaluate("document.activeElement?.classList.contains('opt') ?? false")
@@ -792,14 +985,14 @@ class Run:
                     self.step(f"抉择 {k0} 弹出后连按空格、空格、回车（不该替玩家选）")
                     if focused or not self.choice_guard["stillOpenAfterSpaceSpaceEnter"]:
                         raise Failure(f"剧情抉择被空格/回车直接确认了：{self.choice_guard}")
-                self.choice(next(k for k in CHOICES if self.vis(f'[data-ui="{k}"]')))
-            elif self.vis('[data-ui="chapter"]') or self.vis('[data-ui="dialogue"]'):
-                if self.lingji_bg is None and self.page.locator('[data-ui="dialogue"][data-who="lingji"]').count():
-                    self.lingji_bg = self.page.evaluate("document.querySelector('[data-ui=backdrop]')?.style.backgroundImage ?? ''")
+                if self.lingji_bg is None and self.vis('[data-ui="choice-treasure"]'):
+                    self.lingji_bg = self.page.evaluate("document.querySelector('[data-ui=backdrop]')?.dataset.bg ?? ''")
                     self.observations.setdefault("lingji", {"bg": self.lingji_bg, "shot": self.shot("lingji-xumi")})
-                    if "xumi" not in self.lingji_bg:
-                        raise Failure(f"灵吉菩萨在小须弥山说话，底景却是 {self.lingji_bg!r}")
-                self.key("Space")
+                    if self.lingji_bg != "xumi":
+                        raise Failure(f"灵吉菩萨在小须弥山授宝，底景却是 {self.lingji_bg!r}")
+                self.choice(next(k for k in CHOICES if self.vis(f'[data-ui="{k}"]')))
+            elif self.advance():
+                pass
             elif self.vis('[data-ui="hunt"]'):
                 self.hunt_tick()
             elif s["battle"] and not s["battle"]["over"]:
@@ -827,22 +1020,22 @@ def touch_fans(browser, context, url: str, run: Run) -> None:
         page.goto(url)
         page.locator('[data-act="continue"]').tap(timeout=30000)
         at = "document.querySelector('[data-ui=ending]')?.dataset"
-        page.wait_for_function(f"{at}?.step === '1'", timeout=30000)
-        for _ in range(60):
-            step = page.locator('[data-ui="ending"]').get_attribute("data-step")
-            if step == "fans":
+        for _ in range(400):  # 她的话点掉，其余等它自己演；一直到要连扇的那一处
+            if page.locator('[data-gesture="fan49"]').count():
                 break
-            page.touchscreen.tap(195, 420)
-            page.wait_for_function(f"{at}.step !== '{step}'", timeout=10000)
+            if page.locator('[data-ui="bubble"][data-wait]').count():
+                page.touchscreen.tap(195, 620)
+            page.wait_for_timeout(120)
         finger = phone.new_cdp_session(page)
         finger.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 195, "y": 480}]})
         page.wait_for_function(f"+{at}.left <= 24", timeout=30000)
         page.screenshot(path=str(EVIDENCE / "10-fans-touch.jpg"), type="jpeg", quality=80)
-        page.wait_for_function(f"{at}.step === 'quenched'", timeout=40000)
+        page.wait_for_function(f"{at}.step !== 'fans'", timeout=40000)
+        page.wait_for_selector('[data-ui="bubble"][data-wait]', timeout=30000)
         finger.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        page.wait_for_timeout(900)
-        if page.locator('[data-ui="ending"]').get_attribute("data-step") != "quenched":
-            raise Failure("手指抬起的那一下把收束句翻过去了")
+        page.wait_for_timeout(300)
+        if page.locator('[data-ui="bubble"][data-wait]').count() != 1:
+            raise Failure("手指抬起的那一下把她问的话点掉了")
         run.fans.append({"run": "触屏 390x844", "by": "手指按住", "left": 0})
         run.step("390×844 触屏：重温结局，手指按住扇完四十九扇")
     finally:
@@ -850,7 +1043,7 @@ def touch_fans(browser, context, url: str, run: Run) -> None:
 
 
 def lost_title(browser, url: str, run: Run) -> None:
-    """点「踏上火焰山」后镜头正往前推，显卡把画布收走了：照样得走到第一句对白，不能停在没有按钮的标题上。"""
+    """点「开始」后镜头正往前推，显卡把画布收走了：照样得走到第一句话，不能停在没有按钮的标题上。"""
     context = browser.new_context(viewport={"width": 1280, "height": 800})
     page = context.new_page()
     page.on("pageerror", lambda e: run.console.append(f"lost-title pageerror: {e}"))
@@ -863,8 +1056,8 @@ def lost_title(browser, url: str, run: Run) -> None:
         lost = page.evaluate("(() => { const g = document.querySelector('canvas.title-scene')?.getContext('webgl2'); g?.getExtension('WEBGL_lose_context').loseContext(); return !!g; })()")
         if not lost:
             raise Failure("推镜途中没有取到标题画布，丢上下文这一项没验到")
-        page.wait_for_selector('[data-ui="dialogue"]', timeout=20000)
-        run.step("标题推镜途中丢掉画布：开场照走，见到第一句对白")
+        page.wait_for_selector('[data-ui="bubble"]', timeout=20000)
+        run.step("标题推镜途中丢掉画布：开场照走，见到第一句话")
     finally:
         context.close()
 
@@ -908,13 +1101,13 @@ def write_result(run: Run | None, status: dict[str, str], exit_code: int, enviro
     ok = all(v == "PASS" for v in status.values())
     limitations = [
         {"scope": "路径覆盖", "reason": "浏览器只走一条路线：稳阵、定风丹、拔毛变钱后补钱、供簿添羊、先试边火、赦土地、留用火妖、悟空探路并深入、点钢棒箍、许诺接红孩儿、识破假八戒、放摩云洞一众回洞；其余抉择分支与寻宝随机局面由 npm test 的规则回归覆盖，未逐一在浏览器渲染。"},
-        {"scope": "演出速度", "reason": "为缩短时长使用公开的 ?fast=1&seed=42 参数：演出与行走被压缩，规则与随机序列不变；常速下的节奏与手感未在本次运行中计时。"},
+        {"scope": "演出速度", "reason": "为缩短时长使用公开的 ?fast=1&seed=42 参数：演出与行走被压缩，规则与随机序列不变；常速下的节奏与手感未在本次运行中计时。动手的几处轮流用鼠标、空格与单击完成，触屏拖动只走了连扇。"},
         {"scope": "视口与浏览器", "reason": "全程只在 1280×800 的 Chromium（无头）中运行；每场战斗第一次下令另在 1280×720、390×844 与 844×390 量过站位与遮挡，末页两本簿子另在 1440×900 与 390×844 量过排布，390×844 触屏另走了一遍结局与连扇，其余画面的窄屏与其他浏览器未纳入这条命令。"},
         {"scope": "声音", "reason": "无头浏览器不出声：只确认音频文件请求没有失败，不判断听感。"},
         {"scope": "体验判断", "reason": "这条命令只证明能启动、渲染、输入、打通主线并重开，不判断是否好玩、数值是否平衡。"},
-        {"scope": "真机与其他浏览器", "reason": "未在任何手机真机、Safari 或 Firefox 上运行。390×844 窄屏由本命令走结局与触屏连扇；整局的窄屏通关只在第 7 轮盲玩的无头 Chromium 里做过。"},
-        {"scope": "帧率", "reason": "这条命令不量帧率。1440×900 像素比 2 与 390×844 像素比 3 的读数见 qa/playtest-report.md，都在开发机的无头 Chromium 上量得，上限就是 60 帧；手机真机与高刷新率屏没有量过。"},
-        {"scope": "第 7 轮盲玩", "reason": "见 qa/playtest-report.md（2026-12-22，1440×900 与 390×844 触屏，常速各从头打到末页）。盲玩之后又改了画面与少量对白，改动只由验收人定点复查，没有再盲玩一遍；决战在矮屏上顶条挡住牛魔王头脸的那一项又在复查之后才修，只由修的人逐场看过 1280×720，并由本命令逐场量过。未覆盖：横屏手机、常速以外的速度、决战落败后的重打，以及两条路线都没选到的分支。"},
+        {"scope": "真机与其他浏览器", "reason": "未在任何手机真机、Safari 或 Firefox 上运行。390×844 窄屏由本命令走结局与触屏连扇；整局的窄屏通关不在这条命令里。"},
+        {"scope": "帧率", "reason": "这条命令不量帧率。开发机上的读数见 qa/playtest-report.md，都在无头 Chromium 里量得，上限就是 60 帧；手机真机与高刷新率屏没有量过。"},
+        {"scope": "盲玩", "reason": "见 qa/playtest-report.md（2026-12-23，第 8 轮，五位各玩一遍）。每一遍之后都还改过东西，最后一位玩过之后改的那一小批没有再请人盲玩。"},
     ]
     if error:
         limitations.insert(0, {"scope": "本次运行失败", "reason": error[:400]})
@@ -951,6 +1144,7 @@ def main() -> int:
         context = browser.new_context(viewport={"width": 1280, "height": 800})  # 全新上下文：没有任何存档
         context.add_init_script(BANNER_WATCH_JS)
         context.add_init_script(TRIAL_WATCH_JS)
+        context.add_init_script(ENDING_WATCH_JS)
         page = context.new_page()
         run = Run(page, fast=not args.slow)
         try:
@@ -963,7 +1157,7 @@ def main() -> int:
             if had_save:
                 raise Failure("初态不干净：localStorage 非空")
             if run.vis('[data-act="continue"]'):
-                raise Failure("干净初态不该出现「接着西行」")
+                raise Failure("干净初态不该出现「继续」")
             run.observe("launch", "title-screen", ["打开页面，等待标题画面"], {"screen": run.snap()["screen"], "localStorageKeys": had_save, "consoleErrors": len(run.console)}, run.shot("01-title"))
             if run.console:
                 raise Failure(f"启动时控制台报错：{run.console[:3]}")
@@ -973,9 +1167,9 @@ def main() -> int:
 
             # render + input
             status["render"] = status["input"] = "FAIL"
-            run.click('[data-act="new"]', "点「踏上火焰山」")
-            page.wait_for_selector('[data-ui="dialogue"]', timeout=20000)
-            run.drive(lambda s: s["world"] and not s["world"]["busy"] and not run.vis('[data-ui="dialogue"]'), 60, "序幕对白")
+            run.click('[data-act="new"]', "点「开始」")
+            page.wait_for_function(OPENED_JS, timeout=30000)
+            run.drive(lambda s: s["world"] and not s["world"]["busy"] and not run.vis('[data-ui="bubble"]'), 60, "序幕")
             run.wait(400)
             ink = run.canvas_ink()
             first = run.snap()
@@ -991,7 +1185,7 @@ def main() -> int:
             run.wait(200)
             moved2 = run.snap()
             visual = run.shot("02-village")
-            run.observe("render", "village-scene", ["点「踏上火焰山」", "空格读完序幕"], {"scene": first["world"]["scene"], "mapReady": first["world"]["mapReady"], "sampledColors": ink}, visual)
+            run.observe("render", "village-scene", ["点「开始」", "等序幕那一句说完"], {"scene": first["world"]["scene"], "mapReady": first["world"]["mapReady"], "sampledColors": ink}, visual)
             if (first["world"]["x"], first["world"]["y"]) == (moved["world"]["x"], moved["world"]["y"]):
                 raise Failure("点地面后悟空没有移动")
             if moved2["world"]["x"] <= moved["world"]["x"] and (moved2["world"]["x"], moved2["world"]["y"]) == (moved["world"]["x"], moved["world"]["y"]):
@@ -1009,7 +1203,7 @@ def main() -> int:
             # 刷新页面：从存档接着走，证明存读真的恢复了进度
             page.reload()
             page.wait_for_selector('[data-ui="title"]', timeout=30000)
-            run.click('[data-act="continue"]', "刷新页面后点「接着西行」")
+            run.click('[data-act="continue"]', "刷新页面后点「继续」")
             page.wait_for_function("window.xiyou.snapshot().world && window.xiyou.snapshot().world.mapReady", timeout=30000)
             run.wait(300)
             again = run.snap()
@@ -1030,13 +1224,17 @@ def main() -> int:
             if len(won) < 4:
                 raise Failure(f"核心循环没打够：只赢了 {len(won)} 场")
             if not run.cmd_guard or run.cmd_guard["queuedAfterInstantClick"]:
-                raise Failure(f"没有验到指令台防误触：{run.cmd_guard}")
+                raise Failure(f"没有验到圆牌防误触：{run.cmd_guard}")
             if not run.repeat_labels or not run.finisher_goal:
-                raise Failure(f"没看到「沿用」写明内容或二借疲态时的「此战」：{run.repeat_labels} {run.finisher_goal!r}")
+                raise Failure(f"没看到「沿用」画着上一招，或二借疲态时的那一串画面：{run.repeat_labels} {run.finisher_goal!r}")
+            if len(run.panels) != 6 * len(PANEL_VIEWPORTS) or not run.hunt_ways:
+                raise Failure(f"面板或残图去留没有逐个看到：{len(run.panels)} {run.hunt_ways}")
+            if run.map_words:
+                raise Failure(f"没指着谁，地图上却写着字：{set(run.map_words)}")
             if not run.demon_click or not run.demon_click.get("battle"):
                 raise Failure(f"封妖令没有通过直接点火妖开战：{run.demon_click}")
-            run.observe("coreLoop", "walk-talk-battle-grow", ["任务追踪寻路", "首战指令台刚亮起就点一下（不该下令）", "逐个伙伴下令", "「沿用」按钮写明将沿用什么", "二借罗刹女露疲态时「此战」改写", "【角色】推荐加点", "封妖一环（直接点游走的火妖开打）", "买药", "刷新后读档", "火脉残图"],
-                        {"demonClick": run.demon_click, "cmdGuard": run.cmd_guard, "repeatLabels": run.repeat_labels, "finisherGoal": run.finisher_goal, "stage": core["campaign"]["stage"], "level": core["campaign"]["levels"]["wukong"], "battles": run.battles, "bountyRings": core["campaign"]["bounty"]["total"], "reloadRestored": run.reloaded, "hunt": core["campaign"]["hunt"], "pets": core["campaign"]["pets"]},
+            run.observe("coreLoop", "walk-talk-battle-grow", ["点目标圆牌寻路", "首战圆牌刚亮起就点一下（不该下令）", "逐个伙伴下令", "「沿用」圆牌画着将沿用哪一招", "二借罗刹女露疲态：弯腰喘气、小虫飞进「特技」、虫变发光", "【角色】推荐加点", "封妖一环（直接点游走的火妖开打）", "买药", "刷新后读档", "火脉残图：翻砖、两处去路", "角色四页、背囊、设置在四种视口各量一回：无滚动、不出画、按钮够大、字不过四个"],
+                        {"demonClick": run.demon_click, "cmdGuard": run.cmd_guard, "repeatLabels": run.repeat_labels, "finisherGoal": run.finisher_goal, "stage": core["campaign"]["stage"], "level": core["campaign"]["levels"]["wukong"], "battles": run.battles, "panels": run.panels, "huntWays": run.hunt_ways, "bountyRings": core["campaign"]["bounty"]["total"], "reloadRestored": run.reloaded, "hunt": core["campaign"]["hunt"], "pets": core["campaign"]["pets"]},
                         run.shot("04-jilei"))
             status["coreLoop"] = "PASS"
 
@@ -1044,27 +1242,30 @@ def main() -> int:
             status["outcome"] = "FAIL"
             run.drive(lambda s: run.vis('[data-ui="ending"]') or run.vis('[data-ui="ending-end"]'), 900, "决战")
             prompts = [f for f in run.fan_checks if f["fanStage"] == 0 and not f["queuedThisRound"]]
-            if not prompts or not all(f["fanCoach"] and f["itemGlow"] for f in prompts):
-                raise Failure(f"决战真扇一扇未出时，下令处没有一直点明真扇：{run.fan_checks[:6]}")
+            if not prompts or not all(f["itemGlow"] for f in prompts):
+                raise Failure(f"决战真扇一扇未出时，「道具」没有一直发光：{run.fan_checks[:6]}")
             if not any(f["round"] >= 2 for f in prompts):
                 raise Failure("决战第 2 回合起真扇提示没有留住")
-            if any(f["fanCoach"] for f in run.fan_checks if f["fanStage"] >= 1 or f["queuedThisRound"]):
-                raise Failure("真扇已领或已扇过，提示还挂着")
+            if any(f["itemGlow"] for f in run.fan_checks if f["fanStage"] >= 1 or f["queuedThisRound"]):
+                raise Failure("真扇已领或已扇过，「道具」还在发光")
             relief = run.relief + page.evaluate("window.__relief || []")
-            if not any("tudi" in (r.get("art") or "") for r in relief) or not any("全队" in (r.get("banner") or "") or "在场伙伴" in (r.get("banner") or "") for r in relief):
-                raise Failure(f"白牛现形时土地没有上场或没写明回血：{relief}")
+            if not any(r.get("guest") == "tudi" for r in relief) or sum(1 for r in relief if r.get("heal")) < 2:
+                raise Failure(f"白牛现形时土地没有上场，或在场伙伴没有逐个回血：{relief}")
             run.relief = relief
             if not run.charge_checks:
                 raise Failure("决战里没有遇到蓄力预警")
-            if not all(c["namesLocked"] for c in run.charge_checks):
-                raise Failure(f"蓄力预警写的人名与实际锁定的目标不一致：{[c for c in run.charge_checks if not c['namesLocked']][:3]}")
-            if not run.bull_goals or not all("伏地即胜" in g for g in run.bull_goals):
-                raise Failure(f"白牛真身在场时「此战」没写明伏地即胜：{run.bull_goals}")
+            if not all(c["aimsLocked"] for c in run.charge_checks):
+                raise Failure(f"准星没有落在实际锁定的人脚下：{[c for c in run.charge_checks if not c['aimsLocked']][:3]}")
+            if run.bull_goals != ["白旗 土"]:
+                raise Failure(f"白牛真身在场时血条上没有白旗，或五行图没翻成土：{run.bull_goals}")
             run.banner_check()
-            if run.banner_seen < 3 or run.pins_seen < 20 or len({c["battle"] for c in run.stage_checks}) < 6 or not any(c["form"] for c in run.stage_checks):
+            # 哪吒要白牛掉到半血还没倒才来，一个回合打穿就不来
+            if sorted(t for t in run.lettering if t != "哪吒") != sorted(["罗刹女", "玉面公主", "牛魔王", "一扇息火", "二扇生风", "三扇落雨"]) or run.lettering.count("哪吒") > 1:
+                raise Failure(f"战斗里的题字不是首领与哪吒各报一次名加三扇：{run.lettering}")
+            if run.pins_seen < 20 or len({c["battle"] for c in run.stage_checks}) < 6 or not any(c["form"] for c in run.stage_checks):
                 raise Failure(f"舞台布局没有逐场量到：题字 {run.banner_seen} 条，{[(c['battle'], c['form'], c['viewport']) for c in run.stage_checks]}")
             if run.lingji_bg is None:
-                raise Failure("没有看到灵吉菩萨的对白")
+                raise Failure("没有看到灵吉菩萨授宝")
             run.read_ending("首通")
             end = run.snap()
             if end["campaign"]["stage"] != "done":
@@ -1072,29 +1273,31 @@ def main() -> int:
             final = next((b for b in run.battles if b["id"] == "niumowang" and b["winner"] == "party"), None)
             if not final:
                 raise Failure("没有决战得胜的记录")
-            title = " ".join(page.locator('[data-ui="ending-end"] h1').inner_text().split())
             first = next((f for f in run.fans if f["run"] == "首通"), None)
-            if not first or len(first.get("readings", [])) != 3 or not any(e["run"] == "首通" for e in run.ending_holds):
-                raise Failure(f"首通的结局没有逐句读完，或四十九扇没有三种输入接力扇完：{run.fans}")
-            run.wait(1600)
+            if not first or len(first.get("readings", [])) != 3 or sum(e["run"] == "首通" for e in run.ending_holds) != 6:
+                raise Failure(f"首通的结局没有处处停住等他，或四十九扇没有三种输入接力扇完：{run.fans}")
+            run.wait(5000)  # 墨画一幅幅画完
             run.check_ledgers()
+            hands = [g["gesture"] for g in run.gestures]
+            if [g for g in hands if g != "fan49"] != [g for g in GESTURES if g != "fan49"] or len({g["by"] for g in run.gestures}) < 4:
+                raise Failure(f"一路上该动手的地方没有逐个做到，或没有换着输入做：{run.gestures}")
             flags = end["campaign"]["flags"]
             missing = [k for k in ("cake", "guilt", "hair", "vow", "roster") if flags.get(k) != CHOICES[f"choice-{k}"]]
             if missing or flags.get("unheard"):
                 raise Failure(f"抉择没有如实落账：{missing} {flags}")
             if len(run.choice_reloads) != len(RELOAD_OPEN) + len(RELOAD_PICKED):
                 raise Failure(f"抉择中途刷新没有验全：{run.choice_reloads}")
-            run.observe("outcome", "ending-reached", ["首个抉择弹出后连按空格、空格、回车，抉择仍在", "灵吉对白底景为小须弥山", "决战中下令处一直点明真扇，三扇依次扇出", "白牛在场时「此战」写明伏地即胜，白牛伏地战斗即结束", "蓄力预警点名的人就是重击锁定的人", "白牛现形时土地立绘上场并写明回血", "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、标记不压别人名牌、血条不被指令台盖住、上边那条不挡首领的头、换菜单时画面不挪、题字在画面上三分之一内", "结局每句字幕不操作也停住，空格逐句读完，字幕写火退时画面已换地景", "抉择弹出时与选定后各刷新一次，不跳过也不重问", "鼠标按住、空格连按、空格按住接力扇完四十九扇", "末页两本簿子在 1440×900 与 390×844 一屏放下"], {"choiceReloads": run.choice_reloads, "fans": run.fans, "ledgers": run.ledgers, "stage": end["campaign"]["stage"], "terminal": "done", "endingTitle": title, "finalBattle": final, "wins": end["campaign"]["wins"], "flags": end["campaign"]["flags"], "fanPrompts": run.fan_checks, "endingHolds": run.ending_holds, "choiceGuard": run.choice_guard, "lingjiBackdrop": run.lingji_bg, "bullGoals": run.bull_goals, "chargeChecks": run.charge_checks, "relief": run.relief, "stageLayout": [{k: v for k, v in c.items() if k != "anchor"} for c in run.stage_checks], "canvasColors": run.inks, "trial": trials, "bannersMeasured": run.banner_seen, "pinsMeasured": run.pins_seen}, run.shot("05-ending"))
+            run.observe("outcome", "ending-reached", ["首个抉择弹出后连按空格、空格、回车，抉择仍在", "灵吉授宝的底景为小须弥山", "每一处动手先停着不动，再换着用鼠标、空格与读屏的单次点击做完", "决战中真扇未出时「道具」一直发光，三扇依次扇出", "白牛在场时血条插着白旗、五行图翻成土，白牛伏地战斗即结束", "准星落在重击锁定的人脚下", "白牛现形时土地上场，在场伙伴逐个回血", "战斗里只题这几回字：三位首领与赶来的哪吒各报一次名、三扇各一次", "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、头顶的小画不压别人血条、圆牌不挤不出画不盖血条、上边那条不挡首领的头、换层时画面不挪、题字在画面内", "结局里她说话、要他动手的地方不操作就停住，每一拍的地景对得上演到哪里", "抉择弹出时与选定后各刷新一次，不跳过也不重问", "鼠标按住、空格连按、空格按住接力扇完四十九扇", "末页两本簿子在 1440×900 与 390×844 一屏放下"], {"choiceReloads": run.choice_reloads, "fans": run.fans, "ledgers": run.ledgers, "stage": end["campaign"]["stage"], "terminal": "done", "endingSteps": run.ending_steps, "gestures": run.gestures, "finalBattle": final, "wins": end["campaign"]["wins"], "flags": end["campaign"]["flags"], "fanPrompts": run.fan_checks, "endingHolds": run.ending_holds, "choiceGuard": run.choice_guard, "lingjiBackdrop": run.lingji_bg, "bullGoals": run.bull_goals, "chargeChecks": run.charge_checks, "relief": run.relief, "stageLayout": [{k: v for k, v in c.items() if k != "anchor"} for c in run.stage_checks], "canvasColors": run.inks, "trial": trials, "bannersMeasured": run.banner_seen, "pinsMeasured": run.pins_seen}, run.shot("05-ending"))
             status["outcome"] = "PASS"
 
-            # restart：刷新后从标题「重温结局」再读一遍（同样不许自动翻页），再重走这一难 → 回到初态
+            # restart：刷新后从标题「重温结局」再走一遍（她说话处同样要等他），再重走这一难 → 回到初态
             status["restart"] = "FAIL"
             page.reload()
             page.wait_for_selector('[data-ui="title"]', timeout=30000)
-            label = page.locator('[data-act="continue"]').inner_text().strip() if run.vis('[data-act="continue"]') else ""
-            if label != "重温结局":
-                raise Failure(f"通关后刷新，标题上没有「重温结局」：{label!r}")
-            run.click('[data-act="continue"]', "刷新后点「重温结局」")
+            label = page.locator('[data-act="continue"]').get_attribute("aria-label") if run.vis('[data-act="continue"]') else ""
+            if "重温结局" not in label:
+                raise Failure(f"通关后刷新，标题上的「继续」不是重温结局：{label!r}")
+            run.click('[data-act="continue"]', "刷新后点「继续」，重温结局")
             run.read_ending("重温")
             touch_fans(browser, context, url, run)
             run.click('[data-ui="ending-end"] [data-act="restart"]', "点「重走这一难」")
@@ -1102,12 +1305,12 @@ def main() -> int:
             if run.snap()["campaign"]["stage"] != "done":
                 raise Failure("「重走这一难」没等玩家确认就清了存档")
             run.click('[data-ui="confirm"] [data-act="yes"]', "确认盖掉存档")
-            page.wait_for_selector('[data-ui="dialogue"]', timeout=30000)
+            page.wait_for_function(OPENED_JS, timeout=30000)
             fresh = run.snap()
             c = fresh["campaign"]
             if not (c["stage"] == "ask" and c["levels"]["wukong"] == 1 and c["money"] == 100 and not c["items"] and not c["pets"] and c["wins"] == 0 and not c["flags"]):
                 raise Failure(f"重开后不是初态：{c}")
-            run.observe("restart", "fresh-campaign", ["刷新", "点「重温结局」，连扇处点「跳过」，读完", "390×844 触屏重温：手指按住扇完四十九扇", "点「重走这一难」"], {"fans": run.fans, "stage": c["stage"], "restart": "ask", "level": c["levels"]["wukong"], "money": c["money"], "items": c["items"], "pets": c["pets"], "wins": c["wins"]}, run.shot("06-restart"))
+            run.observe("restart", "fresh-campaign", ["刷新", "点「继续」重温结局，连扇处点「跳过」，走完", "390×844 触屏重温：手指按住扇完四十九扇", "点「重走这一难」"], {"fans": run.fans, "stage": c["stage"], "restart": "ask", "level": c["levels"]["wukong"], "money": c["money"], "items": c["items"], "pets": c["pets"], "wins": c["wins"]}, run.shot("06-restart"))
             status["restart"] = "PASS"
             if run.console:
                 raise Failure(f"全程控制台报错 {len(run.console)} 条：{run.console[:3]}")

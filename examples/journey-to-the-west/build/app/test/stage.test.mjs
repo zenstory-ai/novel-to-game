@@ -44,6 +44,19 @@ test('竖屏：敌阵在上且小，我方在下且大', () => {
   assert.ok(Math.max(...SLOTS.tall.enemy.map((s) => s[1])) < Math.min(...SLOTS.tall.party.map((s) => s[1])));
 });
 
+test('敌我分成两边：两队之间的空地明显宽过队内的间距', () => {
+  const xs = (side, n) => SLOTS.wide[side].slice(0, n).map((p) => p[0]).sort((a, b) => a - b);
+  const foes = xs('enemy', 4), ours = xs('party', 4), step = (list) => Math.max(...list.slice(1).map((x, i) => x - list[i]));
+  const gap = ours[0] - foes[foes.length - 1];
+  assert.ok(gap > 2 * Math.max(step(foes), step(ours)), `两队只隔 ${gap}，队内最宽 ${Math.max(step(foes), step(ours))}`);
+  // 竖屏敌上我下：我方最靠后的人，头顶也不碰敌人的脚
+  const rig = RIGS.tall, low = Math.max(...SLOTS.tall.enemy.map((p) => p[1]));
+  for (const [i, k] of ['wukong', 'bajie', 'sha', 'pixie'].entries()) {
+    const [x, y] = SLOTS.tall.party[i], g = ground(rig, x, y);
+    assert.ok(project(rig, g.X, g.d, bodyOf(k).stand).y > low + 20, `${k} 的头顶到敌人脚下`);
+  }
+});
+
 test('首领比例：牛魔王约为常人 1.35 倍；白牛四蹄着地高约 1.4 倍，身长两倍有余', () => {
   const man = ['bajie', 'sha', 'luosha', 'wukong'].reduce((n, k) => n + bodyOf(k).stand, 0) / 4;
   assert.ok(Math.abs(bodyOf('niumowang').stand / man - 1.35) < 0.12);

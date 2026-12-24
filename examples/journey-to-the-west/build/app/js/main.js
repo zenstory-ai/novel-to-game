@@ -5,7 +5,7 @@ import { images } from './core/assets.js';
 import { audio } from './core/audio.js';
 import { settings, saveSettings, loadGame, saveGame, clearGame } from './core/store.js';
 import { newCampaign, pendingScene, fireQuenched, story as S } from './rules/campaign.js';
-import { bgArt, uiArt, unitArt, walkArt } from './data/art.js';
+import { bgArt, uiArt, itemArt, placeArt, unitArt, walkArt } from './data/art.js';
 import { TITLE_LAYERS, TITLE_LETTERING } from './data/poses.js';
 import { createHub } from './game/hub.js';
 import { createStory } from './game/story.js';
@@ -13,6 +13,7 @@ import { runEnding } from './game/ending.js';
 import { confirmBox, wipe, toast } from './ui/dialogue.js';
 import { createTitleScene } from './ui/title-scene.js';
 import { playOpening } from './ui/opening.js';
+import { recap } from './ui/recap.js';
 import { openSettings } from './ui/panels.js';
 
 const params = new URLSearchParams(location.search);
@@ -23,7 +24,6 @@ const stage = document.getElementById('stage');
 const game = {
   c: null, stage, hub: null, story: null, battle: null, screen: 'boot',
   save() { if (game.c) saveGame(game.c); },
-  log(text, sys = false) { game.hub?.log(text, sys); },
   applySettings() { pace.base = FAST ? 0.12 : 1; pace.speed = settings.speed === 2 ? 2 : 1; audio.refresh(); },
   async toTitle() { await wipe('close'); teardown(); showTitle(); await wipe('open'); },
   async ending() {
@@ -61,7 +61,6 @@ async function startNew(onCovered = dropTitle) {
   setup(newCampaign(SEED ?? ((Date.now() ^ (Math.random() * 1e9)) >>> 0)));
   game.screen = 'world';
   await game.hub.enter('village', { fade: true });
-  game.log('师徒四人来到火焰山脚的火焰山庄。');
   game.save();
   await game.hub.run(() => game.story.opening());
 }
@@ -69,7 +68,7 @@ async function startNew(onCovered = dropTitle) {
 async function resume(saved) {
   titleScene?.push(1300);
   await wipe('close');
-  await loadCast();
+  await Promise.all([loadCast(), recap(saved.stage)]);
   setup(saved);
   const owed = pendingScene(saved);
   if (owed === 'aftermath') { game.screen = 'world'; await game.story.aftermath(); return; }
@@ -77,7 +76,6 @@ async function resume(saved) {
   game.screen = 'world';
   await game.hub.enter(saved.world?.scene ?? 'village', { fade: !owed });
   if (owed) await game.hub.run(() => game.story[owed]());
-  game.log('接着上回的路往下走。');
 }
 
 let titleScene = null;
@@ -93,17 +91,20 @@ function showTitle() {
   const lettering = (key, cls) => h(`img.${cls}`, { src: TITLE_LETTERING[key].src, width: TITLE_LETTERING[key].w, height: TITLE_LETTERING[key].h, alt: '', draggable: false });
   const root = h('div.screen.title', { data: { ui: 'title' } },
     h('div.title-art', { style: { backgroundImage: `url(${bgArt('title')})` } }), canvas,
-    h('div.title-main', {}, h('h1', { 'aria-label': '西游记 三借芭蕉扇' }, lettering('main', 'name'), lettering('sub', 'part')), h('div.title-from', {}, '第五十九回至六十一回'), menu),
-    h('div.title-foot', {}, '约一小时 · 进度自动存于本机'));
+    h('div.title-main', {}, h('h1', { 'aria-label': '西游记 三借芭蕉扇', data: { lettering: '' } }, lettering('main', 'name'), lettering('sub', 'part')), menu));
   const go = async (fn) => { root.classList.add('leaving'); menu.querySelectorAll('button').forEach((b) => { b.disabled = true; }); audio.sfx('quest'); await fn(); };
-  const add = (label, cls, act, fn) => menu.append(h(`button.btn${cls}`, { type: 'button', data: { act }, onclick: fn }, label));
-  if (saved) add(saved.stage === 'done' && fireQuenched(saved) ? '重温结局' : '接着西行', '.primary', 'continue', () => go(() => resume(saved)));
-  add('踏上火焰山', saved ? '' : '.primary', 'new', async () => {
-    if (saved && !(await confirmBox({ title: '从头再走一遍？', text: '会盖掉现在这份存档。', yes: '重新开始', no: '再想想', danger: true }))) return;
+  const add = (sel, act, label, fn, ...kids) => menu.append(h(sel, { type: 'button', data: { act }, 'aria-label': label, onclick: fn }, kids));
+  if (saved) {
+    // 上回停在哪，圆画里就是哪；火已经灭了的，画的是那把扇
+    const over = saved.stage === 'done' && fireQuenched(saved);
+    add('button.title-go', 'continue', over ? '继续：重温结局' : '继续：接着西行', () => go(() => resume(saved)), h('img', { src: over ? itemArt('truefan') : placeArt(saved.world?.scene ?? 'village'), alt: '' }), h('b', {}, over ? '重温' : '继续'));
+  }
+  add(saved ? 'button.title-new' : 'button.title-go', 'new', saved ? '从头：旧存档会被覆盖' : '开始：踏上火焰山', async () => {
+    if (saved && !(await confirmBox({ text: '旧存档会被覆盖', yes: '重新开始', no: '再想想' }))) return;
     clearGame();
     go(startNew);
-  });
-  add('设置', '', 'settings', () => openSettings({ inGame: false, onApply: () => game.applySettings() }));
+  }, !saved && h('img', { src: placeArt('huokou'), alt: '' }), h('b', {}, saved ? '从头' : '开始'));
+  add('button.knob', 'settings', '设置', () => openSettings({ inGame: false, onApply: () => game.applySettings() }), h('img', { src: uiArt('settings'), alt: '' }));
   stage.append(root);
   const scene = createTitleScene(canvas, { still: calm() });
   titleScene = scene;
@@ -114,7 +115,7 @@ function showTitle() {
 
 // 进了场景才用得上的人物与图标：标题露面以后接着取，不让标题等它们；真要进场时再等齐
 let cast = null;
-const loadCast = () => (cast ??= images([...['attack', 'spell', 'defend', 'bag', 'special', 'hero', 'pet', 'quest', 'formation', 'settings', 'coin'].map(uiArt),
+const loadCast = () => (cast ??= images([...['attack', 'spell', 'defend', 'bag', 'special', 'hero', 'pet', 'quest', 'settings', 'coin', 'element-fire'].map(uiArt),
   ...['wukong', 'bajie', 'sha', 'tang', 'tudi'].flatMap((k) => [unitArt(k), walkArt(k)])]).catch(() => toast('有图片没读出来，请刷新重试')));
 
 async function boot() {

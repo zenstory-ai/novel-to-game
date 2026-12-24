@@ -50,9 +50,14 @@ def assert_true(cond: bool, msg: str):
         raise AssertionError(msg)
 
 
+def pressed(page, key: str) -> str | None:
+    """设置里那一枚开关按下了没有：图标不写字，状态在 aria-pressed 上。"""
+    return page.locator(f'[data-set="{key}"]').get_attribute("aria-pressed")
+
+
 def clear_dialogues(page, max_steps: int = 40):
     for _ in range(max_steps):
-        if page.locator('[data-ui="dialogue"]').count() > 0 and page.locator('[data-ui="dialogue"]').first.is_visible():
+        if page.locator('[data-ui="bubble"]').count() > 0 and page.locator('[data-ui="bubble"]').first.is_visible():
             page.keyboard.press("Space")
             page.wait_for_timeout(80)
         elif page.locator('[data-ui="chapter"]').count() > 0 and page.locator('[data-ui="chapter"]').first.is_visible():
@@ -61,6 +66,18 @@ def clear_dialogues(page, max_steps: int = 40):
             page.wait_for_timeout(120)
         else:
             break
+
+
+def play_on(page, reached, max_steps: int = 300):
+    """一路演到 reached() 为真：气泡、章节卡与要动手的地方按空格，抉择点头一项。"""
+    for _ in range(max_steps):
+        if reached():
+            return
+        if page.locator('[data-ui^="choice-"][data-armed="1"]').count() > 0:
+            page.locator('[data-ui^="choice-"] [data-key]').first.click()
+        elif page.locator('[data-ui="bubble"], [data-ui="chapter"], [data-ui="gesture"]').count() > 0:
+            page.keyboard.press("Space")
+        page.wait_for_timeout(120)
 
 
 def set_range(page, selector: str, value: int):
@@ -99,7 +116,7 @@ def run() -> dict:
 
             # 点击设置：触发首次手势解锁并打开面板
             page.locator('[data-act="settings"]').click()
-            page.wait_for_selector('[data-panel="settings"]', timeout=5000)
+            page.wait_for_selector('[data-panel="settings"][data-armed="1"]', timeout=5000)
             page.wait_for_function("window.xiyou.snapshot().audio.unpausedTracks === 1", timeout=5000)
             page.wait_for_timeout(450)  # 让淡入完成
 
@@ -107,9 +124,9 @@ def run() -> dict:
             assert_eq(s1["active"], "title", "title BGM active")
             assert_eq(s1["unpausedTracks"], 1, "strictly 1 track playing")
             assert_true(s1["musicGain"] > 0.3, f"expected musicGain > 0.3, got {s1['musicGain']}")
-            assert_eq(page.locator('[data-set="musicOn"]').inner_text().strip(), "开", "musicOn label")
-            assert_eq(page.locator('[data-set="soundOn"]').inner_text().strip(), "开", "soundOn label")
-            assert_eq(page.locator('[data-set="mute"]').inner_text().strip(), "有声", "mute label")
+            assert_eq(pressed(page, "musicOn"), "true", "musicOn label")
+            assert_eq(pressed(page, "soundOn"), "true", "soundOn label")
+            assert_eq(pressed(page, "mute"), "false", "mute label")
 
             # 单独关闭音乐：立即归零且暂停，音效仍保持开启
             page.locator('[data-set="musicOn"]').click()
@@ -119,7 +136,7 @@ def run() -> dict:
             assert_eq(s_bgm_off["musicGain"], 0, "musicGain === 0 when musicOn off")
             assert_eq(s_bgm_off["musicEnabled"], False, "musicEnabled false")
             assert_eq(s_bgm_off["sfxEnabled"], True, "sfxEnabled stays true")
-            assert_eq(page.locator('[data-set="musicOn"]').inner_text().strip(), "关", "musicOn label off")
+            assert_eq(pressed(page, "musicOn"), "false", "musicOn label off")
 
             # 重新打开音乐：立即恢复
             page.locator('[data-set="musicOn"]').click()
@@ -142,16 +159,15 @@ def run() -> dict:
             assert_eq(s_muted["unpausedTracks"], 0, "all BGM stopped on mute")
             assert_eq(s_muted["musicGain"], 0, "musicGain 0 on mute")
             assert_eq(s_muted["sfxGain"], 0, "sfxGain 0 on mute")
-            assert_eq(page.locator('[data-set="mute"]').inner_text().strip(), "已静音", "mute text")
-            assert_eq(page.locator('[data-set="musicOn"]').inner_text().strip(), "关", "music shows off while muted")
-            assert_eq(page.locator('[data-set="soundOn"]').inner_text().strip(), "关", "sfx shows off while muted")
+            assert_eq(pressed(page, "mute"), "true", "mute text")
+            assert_eq(pressed(page, "musicOn"), "false", "music shows off while muted")
+            assert_eq(pressed(page, "soundOn"), "false", "sfx shows off while muted")
 
             blocked_before = s_muted["sfxBlockedCount"]
             page.locator('[data-panel="settings"] [data-act="close"]').click()
 
             # 2. 静音状态开新局进大地图：绝不偷跑 BGM，且拦下 SFX
             page.locator('[data-act="new"]').click()
-            page.wait_for_selector('[data-ui="dialogue"]', timeout=15000)
             clear_dialogues(page)
             page.wait_for_function("window.xiyou.snapshot().world && window.xiyou.snapshot().world.mapReady && !window.xiyou.snapshot().world.busy", timeout=15000)
 
@@ -162,10 +178,9 @@ def run() -> dict:
             assert_true(s_world_muted["sfxBlockedCount"] > blocked_before, "SFX blocked count grew while muted")
 
             # 3. 局内打开设置：UI 与实时状态一致 -> 取消静音并调节音量 -> 重载验证持久化 + 首点切轨不叠音
-            page.locator('[data-icon="more"]').click()
             page.locator('[data-icon="settings"]').click()
-            page.wait_for_selector('[data-panel="settings"]', timeout=5000)
-            assert_eq(page.locator('[data-set="mute"]').inner_text().strip(), "已静音", "in-game panel reflects mute")
+            page.wait_for_selector('[data-panel="settings"][data-armed="1"]', timeout=5000)
+            assert_eq(pressed(page, "mute"), "true", "in-game panel reflects mute")
 
             page.locator('[data-set="mute"]').click()
             page.locator('[data-set="soundOn"]').click()
@@ -198,26 +213,12 @@ def run() -> dict:
 
             # 4. 推进主线进入第一场战斗（overworld -> battle）：验证单轨切换与 SFX 正常播放
             # 点击主线追踪自动找土地 -> 问完土地 -> 追踪去翠云山找罗刹女开战
-            page.locator('[data-ui="quests"] button').first.click()
-            page.wait_for_selector('[data-ui="dialogue"]', timeout=15000)
-            clear_dialogues(page)
+            page.locator('[data-ui="goal-disc"][data-quest="main"]').click()
+            play_on(page, lambda: snap(page)["campaign"]["stage"] == "borrow1")
             page.wait_for_function("window.xiyou.snapshot().world && !window.xiyou.snapshot().world.busy", timeout=10000)
             # 现在任务指向翠云山罗刹女，点主线追踪自动过阵并触发剧情战
-            page.locator('[data-ui="quests"] button').first.click()
-            # 等进入对话、章节卡或选择框，一路推到开战
-            for _ in range(140):
-                cur = snap(page)
-                if cur["screen"] == "battle":
-                    break
-                choice_btn = page.locator('[data-ui^="choice-"] [data-key]')
-                if choice_btn.count() > 0 and choice_btn.first.is_visible():
-                    page.wait_for_function("() => !document.querySelector('[data-ui^=\"choice-\"][data-armed=\"0\"]')", timeout=5000)
-                    choice_btn.first.click()
-                elif page.locator('[data-ui="dialogue"]').count() > 0 and page.locator('[data-ui="dialogue"]').first.is_visible():
-                    page.keyboard.press("Space")
-                elif page.locator('[data-ui="chapter"]').count() > 0 and page.locator('[data-ui="chapter"]').first.is_visible():
-                    page.keyboard.press("Space")
-                page.wait_for_timeout(120)
+            page.locator('[data-ui="goal-disc"][data-quest="main"]').click()
+            play_on(page, lambda: snap(page)["screen"] == "battle")
 
             assert_eq(snap(page)["screen"], "battle", "reached first battle")
             page.wait_for_timeout(500)
@@ -239,7 +240,7 @@ def run() -> dict:
             mpage.goto(base, wait_until="networkidle")
             mpage.wait_for_selector('[data-ui="title"]', timeout=15000)
             mpage.locator('[data-act="settings"]').click()
-            mpage.wait_for_selector('[data-panel="settings"]', timeout=5000)
+            mpage.wait_for_selector('[data-panel="settings"][data-armed="1"]', timeout=5000)
             overflow = mpage.evaluate(
                 "() => { const p = document.querySelector('[data-panel=\"settings\"] .panel'); return p.scrollWidth - p.clientWidth; }"
             )
@@ -248,13 +249,12 @@ def run() -> dict:
             mpage.locator('[data-set="musicOn"]').click()
             mpage.locator('[data-panel="settings"] [data-act="close"]').click()
             mpage.locator('[data-act="new"]').click()
-            mpage.wait_for_selector('[data-ui="dialogue"]', timeout=15000)
             clear_dialogues(mpage)
             mpage.wait_for_function("window.xiyou.snapshot().world && window.xiyou.snapshot().world.mapReady && !window.xiyou.snapshot().world.busy", timeout=15000)
             assert_eq(snap(mpage)["audio"]["unpausedTracks"], 0, "mobile world stays silent when musicOn=false")
             # 回到标题再重新开局
-            mpage.locator('[data-icon="more"]').click()
             mpage.locator('[data-icon="settings"]').click()
+            mpage.wait_for_selector('[data-panel="settings"][data-armed="1"]', timeout=5000)  # 面板刚开的一瞬不收点击
             mpage.locator('[data-act="title"]').click()
             mpage.wait_for_selector('[data-ui="title"]', timeout=10000)
             mpage.locator('[data-act="new"]').click()

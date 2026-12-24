@@ -1,75 +1,57 @@
-// 主线剧情与交战流程：对白 → 抉择 → 战斗 → 落账 → 回到场景。每一步的状态变化都调用 rules/campaign.js。
+// 主线剧情与交战流程：演 → 抉择 → 战斗 → 落账 → 回到场景。每一步的状态变化都调用 rules/campaign.js。
+// 戏演在三处：地图上、战场上、幕里（acts.js）。能做给人看的不写字，话在 data/story.js。
 
 import { h, wait } from '../core/dom.js';
-import { STORY, CHOICES, CHAPTERS, STORY_BG, fanHandover } from '../data/story.js';
-import { BATTLES, PARTY, SKILLS, ITEMS, EQUIPS, TREASURES, ECONOMY } from '../data/combat.js';
+import { STORY, CHOICES, CHAPTERS } from '../data/story.js';
+import { BATTLES, ECONOMY } from '../data/combat.js';
 import { SCENES } from '../data/maps.js';
-import { bgArt, unitArt } from '../data/art.js';
-import { POSES, FAN } from '../data/poses.js';
+import { itemArt, placeArt, faceStyle, uiArt } from '../data/art.js';
+import { FAN as LEAF } from '../data/poses.js';
 import { createBattle } from '../rules/battle.js';
 import {
-  story as S, battleParty, battleItems, battleSeed, battleSetup, settleBattle, itemLabel, winBounty, levelCap, retryTip, activePet,
+  story as S, battleParty, battleItems, battleSeed, battleSetup, settleBattle, itemLabel, winBounty, retryTip, explore,
 } from '../rules/campaign.js';
-import { runBattleView, resultCard } from '../battle/view.js';
+import { runBattleView, resultCard, clueOf } from '../battle/view.js';
+import { crossed } from '../battle/signs.js';
 import { inkClose, inkOpen } from '../battle/ink.js';
-import { say, choose, toast, banner, chapterCard, wipe } from '../ui/dialogue.js';
+import { say, chooseHere, chapterCard, wipe, room } from '../ui/dialogue.js';
+import { fly } from '../ui/kit.js';
+import { gesture } from '../ui/gesture.js';
 import { decide } from './decide.js';
+import { openAct, onStage, clearActs, beat, disc } from './acts.js';
+import { gripFan, furnaceFalls, stepPrint } from './closeups.js';
+import { gate, griefAtGate, askApproach, flyAway, openXumi, tumbleDown, pickTreasure, wearTreasure, againstWind } from './gate.js';
+import { FAN_TRIAL_CAST, dressFireMouth, aimFan, knownFake, bringCaught, askDeal, settleCaught } from './firemouth.js';
+import { CLIFF_CAST, standAgain, lowerStaff, yieldDown, leash, askRoster, goHome, walkOff } from './cliff.js';
+import { burntRoad, askWithScroll, beatDrum, meetBajie, unmask, askLoot, lootAt, askNiu } from './field.js';
+import { playPond } from './pond.js';
 import { runHunt } from './hunt.js';
 import { playTrial } from './trial.js';
-import { setTalkBattle } from '../ui/talk.js';
 import { audio } from '../core/audio.js';
+
+const face = (key) => h('span.face', { style: faceStyle(key) });
+const pic = (src) => h('img', { src, alt: '' });
+const FAN = itemArt('truefan'), FAN_LEAF = LEAF.up.src;
 
 export function createStory(game) {
   const C = () => game.c;
   const hub = () => game.hub;
-  setTalkBattle(() => game.battle?.view);
 
-  function backdrop(bg, cls = '') {
-    const el = h(`div.screen.backdrop${cls ? `.${cls}` : ''}`, { data: { ui: 'backdrop' }, style: { backgroundImage: `url(${bgArt(bg)})` } });
-    game.stage.append(el);
-    return el;
-  }
-
-  // 立在底景上的人：各姿势按同一身量摆，left 是两脚之间落在画面的哪里（%），high 是站直时的身高（vh）
-  function actor(art, pose, left, high) {
-    const el = h('div.prop.actor');
-    const strike = (name) => {
-      const p = POSES[art][name];
-      // 握扇的姿势手里只留一截柄，扇叶接在柄口（与战斗里同一套量法，扇叶约九成身高）
-      const leaf = FAN.up, k = (0.9 * p.h) / leaf.h;
-      el.replaceChildren(...(name === 'fanup' ? [h('i', { style: {
-        position: 'absolute', background: `url(${leaf.src}) center / 100% 100%`, zIndex: -1, height: '90%', aspectRatio: `${leaf.w} / ${leaf.h}`,
-        left: `${(100 * (p.gripX - leaf.gripX * k)) / p.w}%`, top: `${(100 * (p.gripY - leaf.gripY * k)) / p.h}%`,
-        transformOrigin: `${(100 * leaf.gripX) / leaf.w}% ${(100 * leaf.gripY) / leaf.h}%`, rotate: `${-p.gripTilt}deg` } })] : []));
-      Object.assign(el.style, { backgroundImage: `url(${p.src})`, height: `calc(var(--k, 1) * ${((high * p.h) / p.bodyH).toFixed(2)}vh)`, aspectRatio: `${p.w} / ${p.h}`, translate: `${(-100 * p.footX) / p.w}% ${(100 * (p.h - p.footY)) / p.h}%` });
-    };
-    el.style.left = `${left}%`;
-    strike(pose);
-    return { el, pose: strike, to: (x) => { el.style.left = `${x}%`; } };
-  }
-
-  const levelLines = (ups) => {
-    const lines = [];
-    const lv = Object.values(ups)[0]?.level;
-    if (lv) lines.push(['升级', `全队升到 Lv.${lv}，每人得 5 点潜力、1 点修炼`]);
-    for (const [key, up] of Object.entries(ups)) if (up.newSkills.length) lines.push(['新法术', `${PARTY[key].name}习得「${up.newSkills.map((s) => SKILLS[s].name).join('」「')}」`]);
-    return lines;
-  };
-  const growthHint = (ups) => (Object.keys(ups).length ? '已得潜力与修炼点，可在【角色】分配。' : null);
-
-  // 打一场。败北可再战或回场景整顿；得胜时先落账再出结算卡。返回 { winner, state, close }
-  async function fight(battleId, { tutorial = false, enemyLevel = null, salt = 0, onWin = null, onBeat = null } = {}) {
+  // 打一场。败北可再战或回场景整顿；得胜时先落账再演。onWin 给出这一战所得，见 battle/finale.js；onSpoils 是落了账、欢呼之前就地演的一段。
+  // 返回 { winner, state, view, close }
+  async function fight(battleId, { tutorial = false, enemyLevel = null, salt = 0, onWin = null, onBelly = null, onSpoils = null } = {}) {
     const c = C();
     const def = BATTLES[battleId];
     for (;;) {
       await inkClose();
       hub().leave();
-      game.stage.querySelectorAll('.backdrop').forEach((n) => n.remove());
+      clearActs();
       const state = createBattle({
         battleId, party: battleParty(c), formation: c.formation, items: battleItems(c, battleId), seed: battleSeed(c, battleId, salt),
         treasure: c.treasure, setup: battleSetup(c, battleId), enemyLevel,
       });
-      const view = runBattleView(game.stage, { state, labels: (k) => itemLabel(c, k), tutorial, canAutoAll: !def.boss && !def.storyExit, onBeat });
+      const view = runBattleView(game.stage, { state, labels: (k) => itemLabel(c, k), tutorial, canAutoAll: !def.boss && !def.storyExit, onBelly });
+      const leaveRoom = room((who) => view.head(who));
       game.battle = { state, view };
       audio.music(def.music);
       await view.ready;
@@ -77,313 +59,441 @@ export function createStory(game) {
       view.begin();
       await view.done;
       const joined = settleBattle(c, state);
-      const close = () => { view.destroy(); game.battle = null; };
+      const close = () => { leaveRoom(); view.destroy(); game.battle = null; };
       if (state.winner === 'enemy') {
-        const pick = await resultCard({ title: '败北', lost: true, hint: retryTip(state), buttons: [{ key: 'retry', label: '重整旗鼓，再战' }, { key: 'back', label: '先回去整顿' }] });
+        const pick = await resultCard({ hint: retryTip(state), clue: clueOf(state) });
         close();
         if (pick === 'retry') continue;
-        return { winner: 'enemy', state, close: () => {} };
+        return { winner: 'enemy', state, view, close: () => {} };
       }
       if (state.winner === 'party') {
-        const extra = onWin ? onWin(state, joined) : { lines: [] };
-        const lines = [...(extra.lines ?? [])];
-        for (const key of joined) lines.push(['收服', activePet(c)?.key === key ? `${PARTY[key].name}入队，已上阵` : `${PARTY[key].name}入队，可在【召唤兽】里让它上阵`]);
+        const gain = { ...(onWin?.(state) ?? {}), joined };
         game.save();
-        await resultCard({ title: '此战得胜', foeDown: view.root.dataset.foeDown === '1', lines, hint: extra.hint ?? null, buttons: [{ key: 'ok', label: '继续' }] });
+        await onSpoils?.(view);
+        await view.victory(gain);
       }
-      return { winner: state.winner, state, close, joined };
+      return { winner: state.winner, state, view, close, joined };
     }
   }
 
-  // 回到场景：先合上墨圈，再撤掉战场或底景
-  const back = async (sceneId, at = null, r = null, hold = false) => { await wipe('close'); r?.close(); game.stage.querySelectorAll('.backdrop').forEach((n) => n.remove()); await hub().enter(sceneId, { at, fade: true, hold }); };
+  // 回到场景：先合上墨圈，再撤掉战场或幕
+  const back = async (sceneId, at = null, r = null, hold = false) => { await wipe('close'); r?.close(); clearActs(); await hub().enter(sceneId, { at, fade: true, hold }); };
+  // 换一幕：墨圈合上再撤旧的，人都站好了才展开
+  async function stageAct(bg, cast, opt) {
+    await wipe('close');
+    hub().leave();
+    clearActs();
+    const act = openAct(game.stage, bg, cast, opt);
+    await act.ready;
+    return act;
+  }
   const first = (battleId) => !(C().attempts[battleId] > 0);
 
   // ---------- 各段 ----------
   async function askTudi() {
     const c = C();
-    await say(STORY.tudi);
+    await hub().film(askWithScroll);
     S.askedTudi(c);
     audio.sfx('quest');
-    toast('土地相赠：金疮药 ×2、法力丹 ×1、捕妖绳 ×2', 'good');
-    game.log('土地相赠：金疮药 ×2、法力丹 ×1、捕妖绳 ×2。', true);
     game.save();
-    banner('一借芭蕉扇', '从庄南的山路上翠云山', 1400);
+    await hub().gift('tudi', ['jinchuang', 'falidan', 'buyaosheng']);
   }
 
+  // 一借：洞门前她先说孩儿，再拔剑
   async function borrow1() {
     const c = C();
-    if (first('luosha1')) {
-      await chapterCard(CHAPTERS.c1);
-      await say(STORY.luoshaPre1);
-    }
+    // 选过怎么上去的，门前的话与题名都不重来，直接开打
     if (!c.flags.approach) {
-      S.setApproach(c, await choose({ ...CHOICES.approach, id: 'choice-approach' }));
+      const act = await gate(game, CHAPTERS.c1);
+      await griefAtGate(act);
+      S.setApproach(c, await askApproach(act));
       game.save();
-      await say(c.flags.approach === 'calm' ? STORY.approachCalm : STORY.approachRush);
     }
-    const r = await fight('luosha1', { tutorial: true, onBeat: async (kind) => { if (kind === 'blow') await say(STORY.blowDare); } });
+    const r = await fight('luosha1', { tutorial: true });
     if (r.winner !== 'story') { await back('cuiyun', null, r); return; }
-    const ups = S.blownAway(c);
-    await say(STORY.blowAway);
-    await wipe('close');
-    r.close();
-    backdrop(STORY_BG.lingji, 'cloud');
-    audio.music('title');
-    await wipe('open');
-    await say(STORY.lingji);
-    const pick = await choose({ ...CHOICES.treasure, cols: true, id: 'choice-treasure' });
-    S.chooseTreasure(c, pick);
-    game.save();
-    audio.sfx('levelup');
-    await banner('虽未取胜，也有所得', `全队升到 Lv.${ups.wukong.level} · 得法宝${TREASURES[pick].name}`, 1700);
+    S.blownAway(c);
+    await lingji(r);
     await back('cuiyun', SCENES.cuiyun.arrivals.village);
-    game.log(`灵吉菩萨授${TREASURES[pick].name}。升级得了潜力与修炼点，可在【角色】里分配。`, true);
-    game.log('土地开始发封妖令了（可选）：收服火妖，得历练与银两。', true);
-    toast('已得潜力与修炼点，点【角色】可加点', 'good');
   }
 
+  // 一扇吹出去：翻过群山和海，一头栽在小须弥山；灵吉托出两件法宝，带上一件，另一件收进背囊
+  async function lingji(r) {
+    const c = C();
+    await wipe('close');
+    r.close();
+    hub().leave();
+    const sky = await flyAway(game.stage);
+    const act = openXumi(game.stage);
+    await act.ready;
+    audio.music('title');
+    sky.close();
+    await wipe('open');
+    await tumbleDown(act);
+    const pick = await pickTreasure(act);
+    S.chooseTreasure(c, pick);
+    game.save();
+    await wearTreasure(act, pick);
+  }
+
+  // 二借：她一见面就扇。顶着风走到她跟前才动得了手
   async function borrow2() {
     const c = C();
     if (first('luosha')) {
-      await chapterCard(CHAPTERS.c2);
-      await say(STORY.luoshaPre2[c.treasure] ?? STORY.luoshaPre2.dingfengdan);
-      if (c.flags.approach) await say(c.flags.approach === 'calm' ? STORY.recallCalm : STORY.recallRush);
-      await say(STORY.wukongPlan);
+      const act = await gate(game, CHAPTERS.c2);
+      if (c.flags.approach === 'calm') await say(STORY.recallCalm);
+      await againstWind(act, c.treasure);
     }
-    let ups = {};
-    const r = await fight('luosha', { onWin: () => { ups = S.gotFan(c); return { lines: [...levelLines(ups), ['银两', `+${ECONOMY.storyMoney}`], ['所得', '金疮药 ×1']], hint: growthHint(ups) }; } });
+    const r = await fight('luosha', {
+      // 里头由玩家亲手翻腾：往下一蹬，再往上一顶
+      onBelly: async (kick, where) => {
+        let low = false;
+        await gesture({
+          name: 'belly', label: '往下一蹬，往上一顶', near: 0, knock: true, enough: 0.6, weight: () => 0.8, onMove: (k) => { kick.push(k); if (k > 0.4 && !low) { low = true; kick.thud(1.2); } },
+          path: () => { const p = where(), tall = Math.max(260, p.bottom - p.y); return [[p.x, p.cy], [p.x, p.cy + tall * 0.34], [p.x, p.cy - tall * 0.16]]; },
+        }).done;
+      },
+      onWin: () => ({ ups: S.gotFan(c), money: ECONOMY.storyMoney, items: [['jinchuang', 1]] }),
+      onSpoils: async () => { await gripFan({ fake: true }); await say(STORY.gotFan); },
+    });
     if (r.winner !== 'party') { await back('cuiyun', null, r); return; }
-    await say(fanHandover(r.state.finished));
-    toast('得芭蕉扇一把', 'good'); // 她松了手才算到手
     await back('village', SCENES.village.arrivals.cuiyun, r);
-    game.log('借到芭蕉扇。去东北的火口试扇。', true);
-    banner('火焰山试扇', '庄子东北，过传送阵便是火口', 1400);
+    await hub().gift('hero', ['truefan']); // 她松了手才算到手：扇子落进背囊
   }
 
+  // 试扇：扇子指向哪里就扇哪里。封妖战里已经用过、知道是假的，就不再问，扇子自己露了底
   async function tryFan() {
     const c = C();
     if (!c.flags.fanTrial) {
-      if (c.flags.fakeFanKnown) { S.setFanTrial(c, 'known'); await say(STORY.trialKnown); } else {
-        S.setFanTrial(c, await choose({ ...CHOICES.fanTrial, id: 'choice-fantrial' }));
-        // 悟空先开口，再动手；火怎么回他，看过了旁人才说话
-        const [first, ...rest] = c.flags.fanTrial === 'ember' ? STORY.trialEmber : STORY.trialFull;
-        await say([first]);
-        await trial(c.flags.fanTrial);
-        await say(rest);
+      const act = await stageAct('huoyan', FAN_TRIAL_CAST, { flames: true }), set = await dressFireMouth(act);
+      audio.music('overworld');
+      await wipe('open');
+      if (c.flags.fakeFanKnown) { S.setFanTrial(c, 'known'); await knownFake(act, set); } else {
+        S.setFanTrial(c, await aimFan(act, set));
+        await trial(act, set, c.flags.fanTrial);
       }
+      await say(STORY.trial);
       game.save();
     }
-    let ups = {};
-    const r = await fight('firemobs', { onWin: (state) => { ups = S.firemobsWon(c, state.caught.includes('huobao')); return { lines: [...levelLines(ups), ['银两', `+${ECONOMY.storyMoney}`]], hint: growthHint(ups) }; } });
+    const r = await fight('firemobs', { onWin: (state) => ({ ups: S.firemobsWon(c, state.caught.includes('huobao')), money: ECONOMY.storyMoney }) });
     if (r.winner !== 'party') { await back('huokou', null, r); return; }
-    await fireMap(r);
+    await wipe('close');
+    r.close();
+    await fireMap();
   }
 
-  async function trial(kind) {
+  // 推近看这一扇：盖在幕上演，演完撤掉，底下已是扇过之后的样子
+  async function trial(act, set, kind) {
     await wipe('close');
-    hub().leave();
     const t = playTrial(game.stage, kind);
+    onStage(t);
+    act.doze(true);
     await Promise.race([t.loaded, wait(4000)]);
     await wipe('open');
     t.begin();
     await t.done;
+    await wipe('close');
+    t.close();
+    act.doze(false);
+    set.after(kind);
+    await wipe('open');
+    if (kind === 'full') await set.catchFire(); // 火是在眼前烧过去的
   }
 
-  const BRICKS = [1560, 735]; // 火口残砖跟前：听完来历回到场上，抬眼就是那只脚印
-  async function fireMap(r = null) {
+  const BRICKS = [1560, 735]; // 火口残砖跟前：演完回到场上，抬眼就是那只脚印
+  // 求赦：土地伏在地上不敢抬头。扶他，或把棒一顿；两条路都把脚踩进那只脚印里
+  async function fireMap() {
     const c = C();
-    await wipe('close');
-    r?.close();
-    hub().leave();
-    game.stage.querySelectorAll('.backdrop').forEach((n) => n.remove());
-    backdrop('huoyan');
+    const told = !!c.flags.guilt; // 问过了再接着演的，他已经伏在那里
+    const act = await stageAct('huoyan', [
+      { id: 'sha', art: 'sha', at: [[0.13, 0.78], [0.14, 0.63]], face: 1 },
+      { id: 'bajie', art: 'bajie', at: [[0.25, 0.83], [0.38, 0.61]], face: 1 },
+      { id: 'wukong', art: 'wukong', at: [[0.43, 0.88], [0.32, 0.82]], face: 1, poses: ['windup', 'strike', 'reach', 'cast'] },
+      { id: 'tudi', art: 'tudi', at: [[0.68, 0.87], [0.74, 0.82]], face: -1, pose: told ? 'bow' : 'idle', poses: ['bow', 'low'] },
+      { id: 'huobao', art: 'huobao', at: [[0.86, 0.83], [0.8, 0.72]], face: -1, alpha: 0 },
+    ], { flames: true });
     audio.music('overworld');
     await wipe('open');
-    if (!c.flags.guilt) await say(STORY.guiltAsk);
-    await decide(game, 'guilt', STORY.guilt);
-    // 没赦他，他就一直伏着说话；赦了，站起来仍低着头
-    const pose = c.flags.guilt === 'press' ? 'bow' : 'low', posed = (l) => (l.who === 'tudi' ? { ...l, pose } : { ...l, ear: pose });
-    await say([...STORY.huntLead[c.flags.guilt], ...STORY.fanWhere].map(posed));
-    // 来历到此说完。换到火口残砖边，再论火妖与残图
-    await back('huokou', BRICKS, null, true);
+    if (!told) {
+      await act.strike('wukong', 'cast');
+      await say([{ who: 'wukong', pics: [face('niumowang'), uiArt('element-fire'), 'ask'] }]); // 这火是牛魔王放的？
+      act.pose('wukong', 'idle');
+      await beat('kneel', async () => { act.stage.tween(act.U('tudi'), { sy: 0.8 }, 200, 'in2'); await wait(180); act.U('tudi').sy = 1; await act.strike('tudi', 'bow'); audio.sfx('thud', { volume: 0.5 }); await wait(700); });
+      await say(STORY.guiltAsk);
+    }
+    await decide(game, 'guilt', async (pick) => { await (pick === 'pardon' ? pardon : press)(act); }, {
+      ask: () => chooseHere({
+        id: 'choice-guilt',
+        onSelect: (key) => act.pose('wukong', key === 'pardon' ? 'reach' : key === 'press' ? 'windup' : 'idle'),
+        options: CHOICES.guilt.options.map((o) => ({ ...o, pic: disc('wukong', o.key === 'pardon' ? 'reach' : 'windup'), at: () => (o.key === 'pardon' ? act.at('tudi', act.tall ? 1.75 : 1.5, act.tall ? 0.3 : 0.7) : act.at('wukong', act.tall ? 1.24 : 1.2, 0)) })),
+      }),
+    });
+    if (!c.explored.huokou_bricks && await stepPrint({ told: c.flags.guilt === 'pardon' }) === 'done') { explore(c, 'huokou', 'huokou_bricks', 'look'); game.save(); }
+    // 八戒拽着他就走。土地在背后把话交代完：她手里那把不是，真的在摩云洞那头牛手里
+    await beat('tug', async () => {
+      await act.walk('bajie', [[0.37, 0.86], [0.2, 0.78]], 420, { hop: 0.03 });
+      act.stage.tween(act.U('wukong'), { rot: -0.12 }, 300, 'io');
+    });
+    await say(STORY.guilt.tug, { stay: true }); // 泡挂在他头顶，一路拽着走
+    await beat('tugged', async () => {
+      await Promise.all([act.walk('bajie', [[0.3, 0.83], [0.12, 0.74]], 760), act.walk('wukong', [[0.42, 0.86], [0.34, 0.79]], 760, { back: true })]);
+      act.turn('bajie', 1);
+    });
+    await say([{ who: 'tudi', pics: [crossed(pic(FAN))] }, { who: 'tudi', pics: [pic(FAN), 'arrow', face('niumowang'), h('img.round.place', { src: placeArt('jilei'), alt: '' })] }]);
+    await beat('relic', async () => { act.pose('tudi', 'low'); await fly(uiArt('tile-relic'), () => act.at('tudi', 0.4), () => act.at('wukong', 0.6), { size: 68 }); audio.sfx('quest'); await wait(300); });
     if (c.flags.dealPending) {
-      const pick = await choose({ ...CHOICES.deal, id: 'choice-deal' });
+      const lead = await bringCaught(act), pick = await askDeal(act);
       S.setDeal(c, pick);
       game.save();
-      await say(pick === 'keep' ? STORY.dealKeep : STORY.dealRelease);
+      await settleCaught(act, lead, pick);
     }
-    await say(STORY.huntIntro.map((l) => (l.who === 'tudi' ? posed(l) : l)));
     await wipe('close');
-    hub().leave();
+    clearActs();
     const hunt = runHunt(game.stage, { seed: (c.seed + 260) >>> 0, clue: c.flags.deal === 'release' });
     await wipe('open');
     const result = await hunt.done;
     S.huntDone(c, result);
     game.save();
-    await back('huokou', BRICKS, hunt, true);
-    await say([...(result.forced ? STORY.huntForced : result.deepened ? STORY.huntDeep : STORY.huntSafe),
-      { who: null, text: `带回的东西都进了背囊；${result.relics ? `${result.relics} 卷残简化作${PARTY[result.guide].name}的 ${result.potential} 点潜力` : '这一趟没翻到残简'}${result.skillPoint ? '，深处另得一重修炼心得。' : '。'}` }]);
-    if (c.flags.guilt === 'press' && !c.explored.huokou_bricks) await say(STORY.footHint);
-    game.log('火脉旧藏已探。上积雷山摩云洞找牛魔王。', true);
-    banner('上积雷山', '从火焰山庄东边的山道上去', 1400);
+    await back('huokou', BRICKS, hunt);
   }
+
+  // 赦：一把将他拉起来。他说出火的来历，画里跌下来那个看炉人，就是眼前这一个
+  async function pardon(act) {
+    await act.walk('wukong', [[0.55, 0.88], [0.5, 0.82]], 520);
+    await act.strike('wukong', 'reach');
+    await beat('raise', async () => { await wait(260); await act.stage.tween(act.U('tudi'), { sy: 1.1, sx: 0.97 }, 420, 'io'); act.U('tudi').sy = 1; await act.strike('tudi', 'low'); await wait(500); });
+    act.pose('wukong', 'idle');
+    await say(STORY.guilt.pardon.slice(0, 1));
+    await furnaceFalls(() => { const p = act.head('tudi'), tall = p.bottom - p.y; return { x: p.x, y: p.y + tall * 0.44, h: tall * 1.02 }; });
+    await say(STORY.guilt.pardon.slice(1));
+  }
+  // 逼：棒往地上一顿。他不抬头，拐杖尖一直朝着悟空脚边那块砖
+  async function press(act) {
+    act.pose('wukong', 'windup');
+    await beat('stamp', async () => {
+      const w = act.U('wukong'), t = act.U('tudi');
+      await act.stage.tween(w, { z: 0.26, rot: -0.05 }, 240, 'out'); await act.stage.tween(w, { z: 0, rot: 0 }, 120, 'in2');
+      act.pose('wukong', 'strike');
+      const p = act.stage.pt('wukong', 'feet'); act.fx.smash(p.x + 40, p.y, { el: '土', big: true }); audio.sfx('heavy');
+      await act.stage.tween(t, { ox: 0.14, sy: 0.93 }, 120, 'out');
+      for (let i = 0; i < 3; i += 1) { await act.stage.tween(t, { ox: 0.1 }, 60, 'io'); await act.stage.tween(t, { ox: 0.16 }, 60, 'io'); }
+      await wait(420);
+      act.pose('wukong', 'idle');
+    });
+    await say(STORY.guilt.press);
+  }
+
+  // 战利品没拿、或水潭还没下就退出的，读档不必把那一仗重打：升过的那一级就是打过的凭据
+  const WON = { moyun: 5, niu: 6 };
+  const beaten = () => C().storyLevel >= WON[C().stage];
 
   async function moyun() {
     const c = C();
-    if (first('yumian')) await say(STORY.preYumian);
-    let ups = {};
-    const r = await fight('yumian', { onWin: () => { ups = S.yumianWon(c); return { lines: [...levelLines(ups), ['银两', `+${ECONOMY.storyMoney}`]], hint: growthHint(ups) }; } });
-    if (r.winner !== 'party') { await back('jilei', null, r); return; }
-    const pick = await choose({ ...CHOICES.loot, cols: true, id: 'choice-loot' });
-    S.chooseLoot(c, pick);
+    let r = null;
+    if (beaten()) r = await afterFight(); else {
+      if (first('yumian')) await hub().film(beatDrum, { hold: true });
+      r = await fight('yumian', { onWin: () => ({ ups: S.yumianWon(c), money: ECONOMY.storyMoney }) });
+      if (r.winner !== 'party') { await back('jilei', null, r); return; }
+    }
+    const loot = await askLoot(r.view);
+    S.chooseLoot(c, loot);
     game.save();
-    toast(`悟空换上${EQUIPS[pick].name}（${EQUIPS[pick].desc}）`, 'good');
+    await fly(itemArt(loot), lootAt(r.view, CHOICES.loot.options.findIndex((o) => o.key === loot)), () => { const p = r.view.head('wukong'); return { x: p.x, y: p.y + (p.bottom - p.y) * 0.4 }; }, { size: 84 });
+    await beat('bull-comes', () => r.view.arrive('niumowang'));
     await say(STORY.afterYumian);
-    game.log(`摩云洞前得${EQUIPS[pick].name}。牛魔王出洞了。`, true);
     // 话说到要算账，便当场开打；想先换装加点的，自己退开
-    if (await choose({ ...CHOICES.niu, id: 'choice-niu' }) === 'fight') { await wipe('close'); r.close(); await niu(); return; }
+    if (await askNiu(r.view) === 'fight') { await wipe('close'); r.close(); await niu(); return; }
+    await beat('step-back', () => r.view.retire());
     await back('jilei', null, r);
+  }
+  // 打完那一刻的场面照样摆一遍，给读档的人接着选
+  async function afterFight() {
+    const act = await stageAct('moyundong', [
+      { id: 'yumian', art: 'yumian', at: [[0.27, 0.8], [0.24, 0.66]], face: 1, pose: 'hit', poses: ['hit'] },
+      { id: 'niumowang', art: 'niumowang', at: [[-0.2, 0.86], [-0.3, 0.74]], face: 1, alpha: 0 },
+      ...['wukong', 'bajie', 'sha'].map((id, i) => ({ id, art: id, at: [[0.62 + i * 0.12, 0.88 - i * 0.03], [0.56 + i * 0.17, 0.84 - i * 0.05]], face: -1 })),
+    ]);
+    await wipe('open');
+    return { close: () => act.close(), view: {
+      head: (who) => (act.U(who) ? act.head(who) : null),
+      async arrive(id) { act.U(id).alpha = 1; act.pose('yumian', 'idle'); await Promise.all([act.walk(id, [[0.32, 0.86], [0.3, 0.74]], 1100), act.walk('yumian', [[0.12, 0.76], [0.1, 0.62]], 900)]); await act.turn('yumian', 1); },
+      retire: () => Promise.all(['wukong', 'bajie', 'sha'].map((id, i) => act.walk(id, [[1.2 + i * 0.1, 0.88], [1.3 + i * 0.1, 0.84]], 700))),
+    } };
   }
 
   async function niu() {
     const c = C();
-    const r = await fight('niu1', { onBeat: async (kind) => { if (kind === 'retreat') await say(STORY.niuCalled); } });
-    if (r.winner !== 'story') { await back('jilei', null, r); return; }
-    S.niuLeft(c);
-    await say(STORY.niuLeaves);
-    await wipe('close');
-    r.close();
-    await pond();
+    if (!beaten()) {
+      const r = await fight('niu1');
+      if (r.winner !== 'story') { await back('jilei', null, r); return; }
+      S.niuLeft(c);
+      game.save();
+      await wipe('close');
+      r.close();
+    } else { await wipe('close'); hub().leave(); }
+    await playPond(game.stage);
     S.gotTrueFan(c);
     game.save();
-    await trick();
+    await trick({ fresh: true });
   }
 
-  // 变牛魔王骗扇。真扇已记账，这段话没说完就退出的话，读档从这里接着演
-  async function trick() {
+  // 变牛魔王骗扇。真扇已记账，这段没演完就退出的话，读档从她捧着扇那一拍接；话已经回过的，从她答话接
+  async function trick({ fresh = false } = {}) {
     const c = C();
     await wipe('close');
     hub().leave();
-    game.stage.querySelectorAll('.backdrop').forEach((n) => n.remove());
-    backdrop('cuiyun');
-    await wipe('open');
-    if (!c.flags.vow) {
-      await chapterCard(CHAPTERS.c3);
-      await say(STORY.trickFan);
+    clearActs();
+    let act = null;
+    const niuAt = [[0.38, 0.88], [0.33, 0.82]];
+    const open = () => { act = openAct(game.stage, 'cuiyun', [
+      { id: 'monkey', art: 'wukong', at: niuAt, face: 1, alpha: fresh ? 1 : 0, poses: ['cast'] },
+      { id: 'niu', art: 'niumowang', who: 'wukongAsNiu', at: niuAt, face: 1, alpha: fresh ? 0 : 1, poses: ['cast'] },
+      { id: 'luosha', art: 'luosha', at: [[0.68, 0.87], [0.78, 0.82]], face: -1, alpha: fresh ? 0 : 1, pose: fresh ? 'idle' : 'give', poses: ['home', 'give'] },
+    ]); act.tail('niu'); };
+    if (fresh) { await wipe('open'); await chapterCard(CHAPTERS.c3, open); } else open();
+    await act.ready;
+    if (!fresh) await wipe('open'); else {
+      await act.strike('monkey', 'cast');
+      await beat('morph', () => act.morph('monkey', 'niu', 2100));
+      // 她收了双剑迎出来，捧出那把真扇
+      await beat('welcome', async () => {
+        const u = act.U('luosha'); u.alpha = 1; u.X = u.hx + 4;
+        await act.walk('luosha', [[0.68, 0.87], [0.78, 0.82]], 1000);
+        await act.turn('luosha', -1); await act.strike('luosha', 'home');
+      });
+      await say(STORY.trickFan.slice(0, 1));
+      await act.strike('luosha', 'give');
     }
-    await decide(game, 'vow', STORY.vow);
-    await say(STORY.trickDone);
+    let asked = null;
+    await decide(game, 'vow', async (pick) => {
+      if (pick === 'comfort') await beat('unsaid', async () => { act.pose('luosha', 'home'); await act.walk('luosha', [[0.77, 0.86], [0.88, 0.81]], 900); await wait(1100); await act.walk('luosha', [[0.68, 0.87], [0.78, 0.82]], 700); }); // 她没接话，走开几步，好一会儿才走回来
+      if (pick !== 'promise') await drip(act);
+      await say(STORY.vow[pick]);
+      if (pick !== 'promise') await say([{ who: 'wukongAsNiu', pics: [h('span.cup')] }]); // 喝酒去了
+    }, {
+      ask: async () => {
+        await say(STORY.trickFan.slice(1));
+        asked = await say([{ who: 'luosha', pics: [h('img.round.big', { src: 'assets/story/family-gap.webp', alt: '' }), 'ask'] }], { stay: true }); // 话说完，她惦着的那个空位子留在头顶，等他答
+        const key = await chooseHere({
+          id: 'choice-vow',
+          onSelect: (k) => act.pose('niu', k === 'silent' ? 'cast' : 'idle'),
+          options: CHOICES.vow.options.map((o, i) => ({ ...o, pic: o.say ? null : h('img', { src: FAN, alt: '' }), at: () => { const p = act.head('niu'); return !o.say ? act.at('luosha', 0.5, 0.24) : act.tall ? { x: innerWidth * 0.42, y: p.bottom + 44 + i * 60 } : { x: p.x - (p.bottom - p.y) * 0.5, y: p.y + (p.bottom - p.y) * 0.24 + i * Math.max(56, (p.bottom - p.y) * 0.13) }; } })),
+        });
+        asked.close(); act.pose('niu', 'idle');
+        return key;
+      },
+    });
+    await act.walk('niu', [[0.5, 0.88], [0.46, 0.82]], 700);
+    await gripFan({ touch: true });
+    act.pose('luosha', 'home');
+    await fly(FAN, () => act.at('luosha', 0.5, 0.2), () => act.at('niu', 0.5), { size: 84 });
+    await beat('off', () => act.walk('niu', [[-0.3, 0.88], [-0.6, 0.82]], 1000));
     S.trickDone(c);
     game.save();
     audio.sfx('levelup');
-    await banner('真扇到手', `全队升到 Lv.${c.levels.wukong} · 辟水金睛兽入队`, 1700);
     await back('cuiyun', SCENES.cuiyun.arrivals.cave);
-    game.log('辟水金睛兽入队（已上阵）。真芭蕉扇到手，决战时在【道具】里用。', true);
-    toast('全队与金睛兽有新点数可分配', 'good');
+    await hub().recruit('pixie'); // 骑来的那头金睛兽，跟着他了
   }
-
-  // 碧波潭：两个短判断，错的那条只演一次，悟空自己改主意
-  async function pond() {
-    const el = backdrop('bibotan');
-    audio.music('title');
-    // 各人站位随 data-beat 走（css/world.css）：shore 潭边、crab 潜下去、patrol 撞上巡守、near 摸到廊下、ride 骑着冲出来、away 去远
-    const prop = (cls, art) => h(`div.prop.${cls}`, { data: { ui: `pond-${cls}` }, style: { backgroundImage: `url(${unitArt(art)})` } });
-    const beat = (name) => { el.dataset.beat = name; };
-    el.classList.add('pond');
-    beat('shore');
-    el.append(h('div.bubbles', { 'aria-hidden': 'true' }, Array.from({ length: 16 }, (_, i) => h('i', { style: { left: `${(i * 37) % 104}%`, top: `${8 + ((i * 53) % 78)}%`, width: `${10 + ((i * 7) % 5) * 6}px`, animationDelay: `${-((i * 0.17) % 1.1).toFixed(2)}s` } }))),
-      prop('beast', 'pixie'), prop('crab', 'crab'), prop('wukong', 'wukong'), prop('patrol', 'patrol'), prop('ride', 'pixie_ride'));
-    await wipe('open');
-    await say(STORY.pondIntro);
-    const a = await choose({ ...CHOICES.pond1, id: 'choice-pond1' });
-    if (a !== 'crab') { audio.sfx('thud'); await say(STORY.pondInsect); }
-    audio.sfx('transform');
-    beat('crab'); await wait(420); // 变化先让人看见，再说话
-    await say(STORY.pondCrab);
-    const b = await choose({ ...CHOICES.pond2, id: 'choice-pond2' });
-    if (b !== 'shift') { audio.sfx('thud'); beat('patrol'); await wait(520); await say(STORY.pondRush); }
-    beat('near'); await wait(420);
-    await say(STORY.pondShift);
-    audio.sfx('levelup');
-    beat('ride'); await wait(620);
-    await say(STORY.pondSteal);
-    beat('away');
-    await wait(620);
-    await say(STORY.pondAway);
-  }
+  // 从潭里出来的人，衣甲上还往下滴水
+  const drip = (act) => beat('drip', async () => {
+    for (let i = 0; i < 6; i += 1) { const p = act.at('niu', 0.5 - (i % 3) * 0.12, ((i % 2) - 0.5) * 0.24), m = act.stage.camera.matrix(); act.fx.burst((p.x - m.tx) / m.z, (p.y - m.ty) / m.z, { colors: ['#dff6ff', '#8fd4ee', '#ffffff'], count: 7, speed: 60, g: 900, life: 0.6, size: 6, shape: 'drop' }); await wait(200); }
+  });
 
   async function finalBattle() {
     const c = C();
-    if (!c.flags.fooled) {
-      await say(STORY.meetBajie);
-      const pick = await choose({ ...CHOICES.bajie, id: 'choice-bajie' });
+    if (!c.flags.fooled) await hub().film(async (world) => {
+      const pick = await meetBajie(world);
       S.setFooled(c, pick === 'give');
       game.save();
-      await say(pick === 'give' ? STORY.giveBajie : STORY.checkBajie);
-      // 一路斗回积雷山：章节卡盖严了才换山景，翠云山与那张假脸不再露一眼
-      let hill = null;
-      await chapterCard(CHAPTERS.c4, () => { hub().leave(); hill = backdrop('leiji', 'skirmish'); });
-      const [first, ...rest] = c.flags.fooled === 'yes' ? STORY.finalFooled : STORY.finalKept;
-      const clash = skirmish(hill, c.flags.fooled === 'yes');
-      await say([first]);
-      clash.end();
-      await say(rest);
-    } else await say([{ who: 'niumowang', text: '泼猴，又来！这回看你还有什么手段！' }]);
-    const r = await fight('niumowang', {
-      onBeat: (kind) => say(kind === 'phase' ? STORY.phase2 : STORY.assist),
-      onWin: () => { S.finalWon(c); return { lines: [['降伏', '白牛伏地，牛魔王罢手']] }; },
-    });
+      await unmask(world, pick === 'give', () => hub().refresh());
+    }, { hold: true });
+    // 一路斗回积雷山：章节卡盖严了才换山景，翠云山与那张假脸不再露一眼。输过一回再来的不重说，他横着棍已经等在路上
+    const fooled = c.flags.fooled === 'yes', fresh = first('niumowang');
+    const cast = [
+      { id: 'niumowang', art: 'niumowang', at: [[0.34, 0.86], [0.27, 0.8]], face: 1, pose: fooled && fresh ? 'idle' : 'windup', poses: ['windup', 'strike', 'hit'] },
+      { id: 'wukong', art: 'wukong', at: [[0.76, 0.87], [0.78, 0.8]], face: -1, pose: fooled ? 'windup' : 'fanup', poses: ['windup', 'strike', 'fanup'] },
+    ];
+    if (fresh) {
+      let act = null;
+      await chapterCard(CHAPTERS.c4, () => { hub().leave(); clearActs(); act = openAct(game.stage, 'leiji', cast); });
+      await act.ready;
+      await beat('clash', () => skirmish(act, fooled));
+      await say(STORY.final);
+    } else {
+      const act = await stageAct('leiji', cast);
+      await wipe('open');
+      await beat('barred', () => barTheWay(act));
+    }
+    const r = await fight('niumowang', { onWin: () => { S.finalWon(c); return {}; } });
     if (r.winner !== 'party') { await back('cuiyun', null, r); return; }
     await aftermath(r);
   }
+  // 他往前踏一步，棍尾往地上一顿，横在路当中
+  async function barTheWay(act) {
+    const u = act.U('niumowang');
+    await wait(260);
+    await act.stage.tween(u, { ox: act.tall ? 0.3 : 0.9, z: 0.24 }, 300, 'out'); await act.stage.tween(u, { z: 0 }, 130, 'in2');
+    const p = act.stage.pt('niumowang', 'feet'); act.fx.smash(p.x + 30, p.y, { el: '土', big: true }); audio.sfx('heavy');
+    act.stage.tween(act.U('wukong'), { ox: 0.3 }, 160, 'out').then(() => act.stage.tween(act.U('wukong'), { ox: 0 }, 260, 'io'));
+    await wait(700);
+  }
 
   // 斗回积雷山：真扇在谁手里，画面上先看得见。被骗走的一棒挑回来，护住的就一直在悟空手里
-  function skirmish(el, fooled) {
-    const bull = actor('niumowang', fooled ? 'idle' : 'windup', 30, 46), edge = window.innerWidth < 700 ? 64 : 74, monkey = actor('wukong', fooled ? 'windup' : 'fanup', fooled ? 88 : edge - 2, 34);
-    const fan = fooled && h('img.duel-fan', { src: FAN.up.src, alt: '', data: { at: 'bull' } });
-    el.append(bull.el, monkey.el, ...(fan ? [fan] : []));
-    let on = true;
-    (async () => {
-      await wait(420); if (!on) return;
-      const [hitter, other] = fooled ? [monkey, bull] : [bull, monkey];
-      hitter.pose('strike'); hitter.to(fooled ? 54 : 44);
-      audio.sfx('heavy', { volume: 0.5 });
-      await wait(260); if (!on) return;
-      if (fooled) { bull.pose('hit'); fan.dataset.at = 'monkey'; }
-      other.to(fooled ? 26 : edge + 5);
-      await wait(620); if (!on) return;
-      bull.pose('idle'); bull.to(28); monkey.to(edge);
-      if (fooled) { monkey.pose('fanup'); fan.remove(); }
-    })();
-    return { end() { on = false; el.classList.add('parted'); } };
+  async function skirmish(act, fooled) {
+    act.fan('wukong'); // 只有举扇那一姿手里才画得出扇叶
+    const stolen = fooled ? await act.prop(FAN_LEAF, { at: [[0.42, 0.86], [0.42, 0.8]], h: 1, z: 0.5, rot: 0.5 }) : null;
+    await wait(300);
+    const [hitter, other, dir] = fooled ? ['wukong', 'niumowang', -1] : ['niumowang', 'wukong', 1];
+    act.pose(hitter, 'strike'); audio.sfx('heavy', { volume: 0.5 });
+    await act.stage.tween(act.U(hitter), { ox: dir * (act.tall ? 0.5 : 1.4) }, 240, 'in2');
+    const p = act.stage.pt(other); act.fx.smash(p.x, p.y, { el: '金' });
+    if (fooled) {
+      act.pose('niumowang', 'hit');
+      const u = act.U('wukong');
+      act.stage.tween(stolen, { X: u.hx, z: 1.6, rot: 0.5 + 12.5 }, 620, 'io').then(() => { stolen.remove(); act.pose('wukong', 'fanup'); });
+    }
+    await act.stage.tween(act.U(other), { ox: dir * 0.4 }, 200, 'out');
+    await wait(620);
+    act.pose('niumowang', 'idle');
+    await Promise.all([act.stage.tween(act.U(hitter), { ox: 0 }, 260, 'io'), act.stage.tween(act.U(other), { ox: 0 }, 260, 'io')]);
+    await wait(260);
   }
 
   // 收场：罗刹女劝降、摩云洞一众去留，再接结局。读档从没定下的那一步接着演
   async function aftermath(r = null) {
-    const c = C();
-    if (r && !c.flags.roster) await say(surrenderLines(c));
+    const c = C(), asked = !!c.flags.roster;
     await wipe('close');
     r?.close();
     hub().leave();
-    game.stage.querySelectorAll('.backdrop').forEach((n) => n.remove());
+    clearActs();
     // 被点名与没被点名的都站在崖边
-    const cliff = backdrop('leiji', 'cliff');
-    const left = ['yumian', 'yaojiang'].map((k) => h(`div.prop.${k}`, { data: { ui: `cliff-${k}` }, style: { backgroundImage: `url(${unitArt(k)})` } }));
-    cliff.append(...left);
+    const act = openAct(game.stage, 'leiji', CLIFF_CAST(asked));
+    act.root.dataset.roster = c.flags.roster ?? 'open';
+    await act.ready;
     audio.music('title');
     await wipe('open');
-    if (!r && !c.flags.roster) await say(surrenderLines(c));
-    if (!c.flags.roster) await say(STORY.rosterAsk);
-    cliff.dataset.roster = c.flags.roster ?? 'open';
-    await decide(game, 'roster', STORY.roster, undefined, (pick) => { cliff.dataset.roster = pick; });
+    if (!asked) {
+      await standAgain(act);
+      // 她跑进来，挡在两人中间，一手按着他的铁棍，一手朝悟空拦着
+      await beat('between', async () => { const u = act.U('luosha'); u.alpha = 1; u.X = u.hx + 1; u.z = 0; await act.stage.tween(u, { X: u.hx }, 420, 'out'); await wait(420); });
+      await say(STORY.surrender.slice(0, 1));
+      await lowerStaff(act);
+      await say(STORY.surrender.slice(1));
+      await yieldDown(act);
+      if (c.flags.vow === 'promise') {
+        await act.turn('luosha', 1);
+        await say(STORY.surrenderPromise);
+        await beat('no-answer', async () => { await act.strike('wukong', 'away'); await wait(2000); act.pose('wukong', 'idle'); await act.turn('luosha', -1); });
+      }
+      await leash(act);
+      await say(STORY.rosterAsk);
+    }
+    await decide(game, 'roster', async (pick) => { act.root.dataset.roster = pick; await (pick === 'free' ? goHome : walkOff)(act); }, { ask: () => askRoster(act) });
     S.aftermathDone(c);
     game.save();
     await wipe('close');
-    cliff.remove();
+    act.close();
     await game.ending();
   }
-  const surrenderLines = (c) => [...STORY.surrender, ...(c.flags.vow === 'promise' ? STORY.surrenderPromise : [])];
 
   // 日常封妖：点明处的火妖开打
   async function bountyFight() {
@@ -391,21 +501,15 @@ export function createStory(game) {
     const demon = c.bounty.demon;
     if (!demon) return;
     const scene = hub().sceneId;
-    let out = null;
     const r = await fight(demon.battle, {
       enemyLevel: c.levels.wukong, salt: c.bounty.total + 1,
       onWin: () => {
-        out = winBounty(c);
-        const lines = [['历练', out.capped ? `已满上限（Lv.${levelCap(c)}）` : `+${out.reward.exp}`], ['银两', `+${out.reward.money}`]];
-        const drops = [...Object.entries(out.reward.items).map(([k, n]) => `${ITEMS[k].name} ×${n}`), ...out.reward.equips.map((k) => EQUIPS[k].name)];
-        if (drops.length) lines.push(['掉落', drops.join('、')]);
-        lines.push(...levelLines(out.ups));
-        if (out.roundDone) lines.push(['十环已满', '土地另赠兵甲一件，已放进背囊']);
-        return { lines, hint: growthHint(out.ups) ?? '回报土地，可领下一环。' };
+        const out = winBounty(c);
+        if (out.roundDone) hub().owe(out.reward.equips); // 满十环的谢礼已入账，等土地亲手抛过来才演
+        return { ups: out.ups, money: out.reward.money, items: Object.entries(out.reward.items), equips: out.roundDone ? [] : out.reward.equips };
       },
     });
     await back(scene, null, r);
-    if (r.winner === 'party') game.log(`封妖得胜：银两 +${out.reward.money}。回报土地可领下一环。`, true);
   }
 
   const MAIN = { ask: askTudi, borrow1, borrow2, tryfan: tryFan, firemap: fireMap, moyun, niu, descend: finalBattle };
@@ -415,7 +519,7 @@ export function createStory(game) {
     trick,
     aftermath,
     async opening() {
-      await say(STORY.prologue);
+      await hub().film(burntRoad);
       hub().firstMinute();
     },
   };

@@ -7,21 +7,22 @@
     "url": "http://127.0.0.1:<port>/index.html?seed=42&fast=1",
     "os": "darwin",
     "browserVersion": "161.0.8219.4",
-    "seconds": 383,
+    "seconds": 411,
     "consoleErrors": []
   },
   "inputTrace": [
-    "标题推镜途中丢掉画布：开场照走，见到第一句对白",
-    "点「踏上火焰山」",
+    "标题推镜途中丢掉画布：开场照走，见到第一句话",
+    "点「开始」",
     "点地面：向左下走几步",
     "按住方向键右",
-    "点【主线】任务（ask）：自动寻路",
-    "点【主线】任务（borrow1）：自动寻路",
+    "点主线圆牌（ask）：自动寻路",
+    "动手 scroll：鼠标",
+    "点主线圆牌（borrow1）：自动寻路",
     "抉择 choice-approach 弹出后连按空格、空格、回车（不该替玩家选）",
     "抉择 choice-approach = calm",
     "进入战斗：luosha1",
-    "首战指令台刚亮起就点「防御」的位置（连点余波）",
-    "孙悟空：攻击，点场上的罗刹女",
+    "首战圆牌刚亮起就点「防御」的位置（连点余波）",
+    "孙悟空：直接点场上的罗刹女",
     "猪八戒：法术 jiuchipaba",
     "沙悟净：防御",
     "孙悟空：法术 ruyibang → 罗刹女",
@@ -36,10 +37,8 @@
     "sha：推荐加点",
     "sha：推荐修炼",
     "关闭面板",
-    "点【日常】任务：自动寻路",
-    "土地：接下封妖令",
-    "点地面：朝游走的火妖走近",
-    "停一拍后直接点场上的火妖（点在身子下半与名牌一带）",
+    "点封妖令圆牌：自动寻路",
+    "停一拍后直接点场上的火妖（点在身子下半）",
     "进入战斗：bounty_a",
     "孙悟空：法术 ruyibang → 砖缝火苗·甲",
     "猪八戒：法术 jiuchipaba",
@@ -47,15 +46,15 @@
     "孙悟空：法术 ruyibang → 砖缝火苗·乙",
     "猪八戒：攻击 砖缝火苗·乙",
     "沙悟净：法术 xiangyaozhang → 砖缝火苗·乙",
-    "结算：ok",
+    "得胜：众人欢呼，自己散场",
     "点小地图：走到卖糕少年附近",
     "点场上的卖糕少年",
     "抉择 choice-cake = hair",
-    "卖糕少年：买丹药",
     "买金疮药一贴",
     "点小地图：走到田头",
     "供簿：添一只羊",
-    "点【主线】任务（borrow2）：自动寻路",
+    "点主线圆牌（borrow2）：自动寻路",
+    "动手 wind：空格",
     "进入战斗：luosha",
     "孙悟空：法术 ruyibang → 罗刹女",
     "猪八戒：法术 jiuchipaba",
@@ -66,10 +65,12 @@
     "孙悟空：七十二变 chongzi",
     "猪八戒：法术 jiuchipaba",
     "沙悟净：法术 xiangyaozhang → 罗刹女",
-    "结算：ok",
-    "刷新页面后点「接着西行」",
+    "动手 belly：单击",
+    "动手 grip：鼠标",
+    "得胜：众人欢呼，自己散场",
+    "刷新页面后点「继续」",
     "打开【角色】分配成长",
-    "点【主线】任务（tryfan）：自动寻路",
+    "点主线圆牌（tryfan）：自动寻路",
     "抉择 choice-fantrial = ember",
     "进入战斗：firemobs",
     "孙悟空：七十二变 xuangui",
@@ -87,25 +88,26 @@
     "孙悟空：攻击 火兵·乙",
     "猪八戒：攻击 火兵·乙",
     "沙悟净：法术 xiangyaozhang → 火兵·乙",
-    "结算：ok",
-    "抉择 choice-guilt 弹出时刷新，再点「接着西行」",
+    "得胜：众人欢呼，自己散场",
+    "抉择 choice-guilt 弹出时刷新，再点「继续」",
     "打开【角色】分配成长",
-    "点【主线】任务（firemap）：自动寻路",
+    "点主线圆牌（firemap）：自动寻路",
     "抉择 choice-guilt = pardon",
-    "抉择 choice-guilt 选定后立刻刷新，再点「接着西行」",
-    "点【主线】任务（firemap）：自动寻路",
+    "抉择 choice-guilt 选定后立刻刷新，再点「继续」",
+    "点主线圆牌（firemap）：自动寻路",
+    "动手 step：空格",
     "火脉残图：悟空探路",
     "火脉残图：掘第 0 块",
     "火脉残图：掘第 1 块",
     "火脉残图：掘第 2 块",
-    "火脉残图：deep",
+    "火脉残图：走进通火光的那一处",
     "火脉残图：掘第 0 块",
     "火脉残图：掘第 1 块",
-    "火脉残图：leave",
     "打开【角色】分配成长",
-    "点【主线】任务（moyun）：自动寻路",
+    "点主线圆牌（moyun）：自动寻路",
     "抉择 choice-hair = pay",
-    "点【主线】任务（moyun）：自动寻路",
+    "点主线圆牌（moyun）：自动寻路",
+    "动手 drum：单击",
     "进入战斗：yumian",
     "孙悟空：法术 qitian → 妖将·甲",
     "猪八戒：法术 hengpa",
@@ -122,7 +124,7 @@
     "孙悟空：攻击 玉面公主",
     "猪八戒：攻击 玉面公主",
     "沙悟净：法术 liusha → 玉面公主",
-    "结算：ok",
+    "得胜：众人欢呼，自己散场",
     "抉择 choice-loot = ruyibang_jing",
     "进入战斗：yumian",
     "抉择 choice-niu = fight",
@@ -134,14 +136,17 @@
     "猪八戒：法术 tunshan → 牛魔王",
     "沙悟净：法术 liusha → 牛魔王",
     "抉择 choice-pond1 = crab",
-    "抉择 choice-pond2 = shift",
-    "抉择 choice-vow 弹出时刷新，再点「接着西行」",
+    "动手 pond：按住空格",
+    "动手 rein：空格",
+    "抉择 choice-vow 弹出时刷新，再点「继续」",
     "抉择 choice-vow = promise",
+    "动手 grip：单击",
     "打开【角色】分配成长",
     "打开【召唤兽】分配成长",
-    "点【主线】任务（descend）：自动寻路",
+    "点主线圆牌（descend）：自动寻路",
     "抉择 choice-bajie = check",
     "进入战斗：niumowang",
+    "决战：摊开另一阵",
     "决战：换六丁阵",
     "孙悟空：法术 qitian → 牛魔王",
     "猪八戒：法术 tunshan → 牛魔王",
@@ -171,33 +176,25 @@
     "猪八戒：攻击 白牛真身",
     "沙悟净：法术 liusha → 白牛真身",
     "辟水金睛兽：防御（被蓄力盯上）",
-    "结算：ok",
-    "抉择 choice-roster 弹出时刷新，再点「接着西行」",
+    "得胜：众人欢呼，自己散场",
+    "动手 staff：鼠标",
+    "抉择 choice-roster 弹出时刷新，再点「继续」",
+    "动手 staff：空格",
     "抉择 choice-roster = free",
-    "抉择 choice-roster 选定后立刻刷新，再点「接着西行」",
-    "首通：读完结局第 1 句，按空格",
-    "首通：读完结局第 2 句，按空格",
-    "首通：读完结局第 3 句，按空格",
-    "首通：读完结局第 4 句，按空格",
-    "首通：读完结局第 5 句，按空格",
-    "首通：读完结局第 6 句，按空格",
+    "抉择 choice-roster 选定后立刻刷新，再点「继续」",
+    "首通：听完「扇子拿去。你说过，火一熄就还我。」，按空格",
+    "动手 fan1：单击",
+    "动手 fan2：鼠标",
+    "动手 fan3：空格",
     "按住鼠标连扇，松手",
     "空格连按 14 下",
-    "按住空格扇到第四十九扇，仍按着：不该翻页",
-    "首通：读完结局第 quenched 句，按空格",
-    "首通：读完结局第 7 句，按空格",
-    "首通：读完结局第 8 句，按空格",
-    "刷新后点「重温结局」",
-    "重温：读完结局第 1 句，按空格",
-    "重温：读完结局第 2 句，按空格",
-    "重温：读完结局第 3 句，按空格",
-    "重温：读完结局第 4 句，按空格",
-    "重温：读完结局第 5 句，按空格",
-    "重温：读完结局第 6 句，按空格",
+    "按住空格扇到第四十九扇，仍按着：不该顺手把扇子也还了",
+    "动手 giveback：单击",
+    "首通：听完「他几时来？」，按空格",
+    "刷新后点「继续」，重温结局",
+    "重温：听完「扇子拿去。你说过，火一熄就还我。」，按空格",
     "重温：点「跳过」",
-    "重温：读完结局第 quenched 句，按空格",
-    "重温：读完结局第 7 句，按空格",
-    "重温：读完结局第 8 句，按空格",
+    "重温：听完「他几时来？」，按空格",
     "390×844 触屏：重温结局，手指按住扇完四十九扇",
     "点「重走这一难」",
     "确认盖掉存档"
@@ -218,8 +215,8 @@
     "render": {
       "id": "village-scene",
       "inputs": [
-        "点「踏上火焰山」",
-        "空格读完序幕"
+        "点「开始」",
+        "等序幕那一句说完"
       ],
       "state": {
         "scene": "village",
@@ -237,59 +234,65 @@
       "state": {
         "before": [
           790,
-          640
+          630
         ],
         "afterClick": [
-          746,
-          653
+          608,
+          636
         ],
         "afterKey": [
-          824,
-          653
+          790,
+          636
         ]
       }
     },
     "coreLoop": {
       "id": "walk-talk-battle-grow",
       "inputs": [
-        "任务追踪寻路",
-        "首战指令台刚亮起就点一下（不该下令）",
+        "点目标圆牌寻路",
+        "首战圆牌刚亮起就点一下（不该下令）",
         "逐个伙伴下令",
-        "「沿用」按钮写明将沿用什么",
-        "二借罗刹女露疲态时「此战」改写",
+        "「沿用」圆牌画着将沿用哪一招",
+        "二借罗刹女露疲态：弯腰喘气、小虫飞进「特技」、虫变发光",
         "【角色】推荐加点",
         "封妖一环（直接点游走的火妖开打）",
         "买药",
         "刷新后读档",
-        "火脉残图"
+        "火脉残图：翻砖、两处去路",
+        "角色四页、背囊、设置在四种视口各量一回：无滚动、不出画、按钮够大、字不过四个"
       ],
       "state": {
         "demonClick": {
           "clickedAt": [
-            791,
-            486
+            1182,
+            508
           ],
           "battle": "bounty_a",
-          "seconds": 0.2
+          "seconds": 1.2
         },
         "cmdGuard": {
           "queuedAfterInstantClick": []
         },
         "repeatLabels": [
-          "攻击 → 罗刹女",
-          "钉耙乱筑",
-          "防御",
-          "棒打 → 砖缝火苗·乙",
-          "宝杖降妖 → 砖缝火苗·乙",
-          "棒打 → 罗刹女",
-          "宝杖降妖 → 罗刹女",
-          "变 玄甲龟将",
-          "宝杖降妖 → 火炎校尉",
-          "攻击 → 火炎校尉",
-          "攻击 → 火兵·乙",
-          "宝杖降妖 → 火兵·乙"
+          "attack 沿用：攻击罗刹女",
+          "skill 沿用：钉耙乱筑",
+          "defend 沿用：防御",
+          "skill 沿用：棒打砖缝火苗·乙。按住，全队自动",
+          "skill 沿用：钉耙乱筑。按住，全队自动",
+          "skill 沿用：宝杖降妖砖缝火苗·乙。按住，全队自动",
+          "skill 沿用：棒打罗刹女。按住，全队自动",
+          "skill 沿用：宝杖降妖罗刹女。按住，全队自动",
+          "attack 沿用：攻击火兵·甲。按住，全队自动",
+          "skill 沿用：宝杖降妖火炎校尉。按住，全队自动",
+          "attack 沿用：攻击火炎校尉。按住，全队自动",
+          "attack 沿用：攻击火兵·乙。按住，全队自动"
         ],
-        "finisherGoal": "罗刹女已气喘：轮到悟空时点【特技】，变蟭蟟虫钻进她腹中（硬打到认输也行）",
+        "finisherGoal": {
+          "stance": "weary",
+          "bug": true,
+          "notch": true,
+          "glow": true
+        },
         "stage": "niu",
         "level": 5,
         "battles": [
@@ -319,6 +322,132 @@
             "rounds": 7
           }
         ],
+        "panels": [
+          {
+            "panel": "hero-stats 1280x800",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-skills 1280x800",
+            "han": 3,
+            "bad": []
+          },
+          {
+            "panel": "hero-gear 1280x800",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-formation 1280x800",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "bag 1280x800",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "settings 1280x800",
+            "han": 2,
+            "bad": []
+          },
+          {
+            "panel": "hero-stats 1280x720",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-skills 1280x720",
+            "han": 3,
+            "bad": []
+          },
+          {
+            "panel": "hero-gear 1280x720",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-formation 1280x720",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "bag 1280x720",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "settings 1280x720",
+            "han": 2,
+            "bad": []
+          },
+          {
+            "panel": "hero-stats 390x844",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-skills 390x844",
+            "han": 3,
+            "bad": []
+          },
+          {
+            "panel": "hero-gear 390x844",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-formation 390x844",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "bag 390x844",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "settings 390x844",
+            "han": 2,
+            "bad": []
+          },
+          {
+            "panel": "hero-stats 844x390",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-skills 844x390",
+            "han": 3,
+            "bad": []
+          },
+          {
+            "panel": "hero-gear 844x390",
+            "han": 1,
+            "bad": []
+          },
+          {
+            "panel": "hero-formation 844x390",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "bag 844x390",
+            "han": 0,
+            "bad": []
+          },
+          {
+            "panel": "settings 844x390",
+            "han": 2,
+            "bad": []
+          }
+        ],
+        "huntWays": {
+          "settle": true,
+          "named": 2
+        },
         "bountyRings": 1,
         "reloadRestored": true,
         "hunt": {
@@ -336,13 +465,15 @@
       "id": "ending-reached",
       "inputs": [
         "首个抉择弹出后连按空格、空格、回车，抉择仍在",
-        "灵吉对白底景为小须弥山",
-        "决战中下令处一直点明真扇，三扇依次扇出",
-        "白牛在场时「此战」写明伏地即胜，白牛伏地战斗即结束",
-        "蓄力预警点名的人就是重击锁定的人",
-        "白牛现形时土地立绘上场并写明回血",
-        "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、标记不压别人名牌、血条不被指令台盖住、上边那条不挡首领的头、换菜单时画面不挪、题字在画面上三分之一内",
-        "结局每句字幕不操作也停住，空格逐句读完，字幕写火退时画面已换地景",
+        "灵吉授宝的底景为小须弥山",
+        "每一处动手先停着不动，再换着用鼠标、空格与读屏的单次点击做完",
+        "决战中真扇未出时「道具」一直发光，三扇依次扇出",
+        "白牛在场时血条插着白旗、五行图翻成土，白牛伏地战斗即结束",
+        "准星落在重击锁定的人脚下",
+        "白牛现形时土地上场，在场伙伴逐个回血",
+        "战斗里只题这几回字：三位首领与赶来的哪吒各报一次名、三扇各一次",
+        "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、头顶的小画不压别人血条、圆牌不挤不出画不盖血条、上边那条不挡首领的头、换层时画面不挪、题字在画面内",
+        "结局里她说话、要他动手的地方不操作就停住，每一拍的地景对得上演到哪里",
         "抉择弹出时与选定后各刷新一次，不跳过也不重问",
         "鼠标按住、空格连按、空格按住接力扇完四十九扇",
         "末页两本簿子在 1440×900 与 390×844 一屏放下"
@@ -414,17 +545,38 @@
             "out": [],
             "cut": [],
             "scrolls": [],
+            "piled": [],
             "heaven": [
               "路阻火焰山四十七难",
               "求取芭蕉扇四十八难",
               "收缚魔王四十九难"
             ],
             "village": [
-              "守炉道人：大圣赦了。老君的法旨，没来。",
-              "罗刹女：扇子还了。善财，未见。",
-              "摩云洞余众：回洞去了。",
-              "末页的羊：四只，齐了。",
-              "卖糕少年：糕钱补上了。"
+              {
+                "ink": "pardon",
+                "says": "守炉道人：大圣赦了。法旨没来。",
+                "written": ""
+              },
+              {
+                "ink": "son",
+                "says": "罗刹女：扇子还了。善财，未见。",
+                "written": "善财，未见。"
+              },
+              {
+                "ink": "free",
+                "says": "摩云洞余众：回洞去了。",
+                "written": ""
+              },
+              {
+                "ink": "sheep",
+                "says": "末页的羊：四只，齐了。",
+                "written": ""
+              },
+              {
+                "ink": "hairPaid",
+                "says": "卖糕少年：糕钱补上了。",
+                "written": ""
+              }
             ]
           },
           {
@@ -432,23 +584,214 @@
             "out": [],
             "cut": [],
             "scrolls": [],
+            "piled": [],
             "heaven": [
               "路阻火焰山四十七难",
               "求取芭蕉扇四十八难",
               "收缚魔王四十九难"
             ],
             "village": [
-              "守炉道人：大圣赦了。老君的法旨，没来。",
-              "罗刹女：扇子还了。善财，未见。",
-              "摩云洞余众：回洞去了。",
-              "末页的羊：四只，齐了。",
-              "卖糕少年：糕钱补上了。"
+              {
+                "ink": "pardon",
+                "says": "守炉道人：大圣赦了。法旨没来。",
+                "written": ""
+              },
+              {
+                "ink": "son",
+                "says": "罗刹女：扇子还了。善财，未见。",
+                "written": "善财，未见。"
+              },
+              {
+                "ink": "free",
+                "says": "摩云洞余众：回洞去了。",
+                "written": ""
+              },
+              {
+                "ink": "sheep",
+                "says": "末页的羊：四只，齐了。",
+                "written": ""
+              },
+              {
+                "ink": "hairPaid",
+                "says": "卖糕少年：糕钱补上了。",
+                "written": ""
+              }
             ]
           }
         ],
         "stage": "done",
         "terminal": "done",
-        "endingTitle": "火息路开 · 继续西行",
+        "endingSteps": {
+          "首通": [
+            [
+              "return",
+              "battle"
+            ],
+            [
+              "refuse",
+              "fire"
+            ],
+            [
+              "fan1",
+              "fire"
+            ],
+            [
+              "fan2",
+              "ash"
+            ],
+            [
+              "fan3",
+              "wind"
+            ],
+            [
+              "roots",
+              "ask"
+            ],
+            [
+              "fans",
+              "ask"
+            ],
+            [
+              "giveback",
+              "bow"
+            ],
+            [
+              "bow",
+              "bow"
+            ],
+            [
+              "ask",
+              "bow"
+            ],
+            [
+              "west",
+              "west"
+            ]
+          ],
+          "重温": [
+            [
+              "return",
+              "battle"
+            ],
+            [
+              "refuse",
+              "fire"
+            ],
+            [
+              "fan1",
+              "fire"
+            ],
+            [
+              "fan2",
+              "ash"
+            ],
+            [
+              "fan3",
+              "wind"
+            ],
+            [
+              "roots",
+              "ask"
+            ],
+            [
+              "fans",
+              "ask"
+            ],
+            [
+              "giveback",
+              "bow"
+            ],
+            [
+              "bow",
+              "bow"
+            ],
+            [
+              "ask",
+              "bow"
+            ],
+            [
+              "west",
+              "west"
+            ]
+          ]
+        },
+        "gestures": [
+          {
+            "gesture": "scroll",
+            "by": "鼠标",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "wind",
+            "by": "空格",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "belly",
+            "by": "单击",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "grip",
+            "by": "鼠标",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "step",
+            "by": "空格",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "drum",
+            "by": "单击",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "pond",
+            "by": "按住空格",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "rein",
+            "by": "空格",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "grip",
+            "by": "单击",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "staff",
+            "by": "鼠标",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "staff",
+            "by": "空格",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "fan1",
+            "by": "单击",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "fan2",
+            "by": "鼠标",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "fan3",
+            "by": "空格",
+            "waitedForPlayer": true
+          },
+          {
+            "gesture": "giveback",
+            "by": "单击",
+            "waitedForPlayer": true
+          }
+        ],
         "finalBattle": {
           "id": "niumowang",
           "winner": "party",
@@ -473,7 +816,6 @@
             "turn": "p0",
             "fanStage": 0,
             "queuedThisRound": false,
-            "fanCoach": true,
             "itemGlow": true
           },
           {
@@ -481,7 +823,6 @@
             "turn": "p1",
             "fanStage": 0,
             "queuedThisRound": false,
-            "fanCoach": true,
             "itemGlow": true
           },
           {
@@ -489,7 +830,6 @@
             "turn": "p2",
             "fanStage": 0,
             "queuedThisRound": false,
-            "fanCoach": true,
             "itemGlow": true
           },
           {
@@ -497,7 +837,6 @@
             "turn": "p3",
             "fanStage": 0,
             "queuedThisRound": false,
-            "fanCoach": true,
             "itemGlow": true
           },
           {
@@ -505,7 +844,6 @@
             "turn": "p0",
             "fanStage": 0,
             "queuedThisRound": false,
-            "fanCoach": true,
             "itemGlow": true
           },
           {
@@ -513,7 +851,6 @@
             "turn": "p1",
             "fanStage": 0,
             "queuedThisRound": false,
-            "fanCoach": true,
             "itemGlow": true
           },
           {
@@ -521,7 +858,6 @@
             "turn": "p2",
             "fanStage": 0,
             "queuedThisRound": false,
-            "fanCoach": true,
             "itemGlow": true
           },
           {
@@ -529,7 +865,6 @@
             "turn": "p3",
             "fanStage": 0,
             "queuedThisRound": true,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -537,7 +872,6 @@
             "turn": "p0",
             "fanStage": 1,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -545,7 +879,6 @@
             "turn": "p1",
             "fanStage": 1,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -553,7 +886,6 @@
             "turn": "p2",
             "fanStage": 1,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -561,7 +893,6 @@
             "turn": "p3",
             "fanStage": 1,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -569,7 +900,6 @@
             "turn": "p0",
             "fanStage": 1,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -577,7 +907,6 @@
             "turn": "p1",
             "fanStage": 1,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -585,7 +914,6 @@
             "turn": "p2",
             "fanStage": 1,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -593,7 +921,6 @@
             "turn": "p3",
             "fanStage": 1,
             "queuedThisRound": true,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -601,7 +928,6 @@
             "turn": "p0",
             "fanStage": 2,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -609,7 +935,6 @@
             "turn": "p1",
             "fanStage": 2,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -617,7 +942,6 @@
             "turn": "p2",
             "fanStage": 2,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -625,7 +949,6 @@
             "turn": "p3",
             "fanStage": 2,
             "queuedThisRound": true,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -633,7 +956,6 @@
             "turn": "p0",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -641,7 +963,6 @@
             "turn": "p1",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -649,7 +970,6 @@
             "turn": "p2",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -657,7 +977,6 @@
             "turn": "p3",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -665,7 +984,6 @@
             "turn": "p0",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -673,7 +991,6 @@
             "turn": "p1",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -681,7 +998,6 @@
             "turn": "p2",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           },
           {
@@ -689,172 +1005,65 @@
             "turn": "p3",
             "fanStage": 3,
             "queuedThisRound": false,
-            "fanCoach": false,
             "itemGlow": false
           }
         ],
         "endingHolds": [
           {
             "run": "首通",
-            "step": "1",
-            "chars": 23,
-            "heldSeconds": 4.8,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 1/8",
-            "scene": "battle"
+            "at": "refuse",
+            "what": "扇子拿去。你说过，火一熄就还我。",
+            "heldSeconds": 3.7,
+            "held": true
           },
           {
             "run": "首通",
-            "step": "2",
-            "chars": 19,
-            "heldSeconds": 4.2,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 2/8",
-            "scene": "fire"
-          },
-          {
-            "run": "首通",
-            "step": "3",
-            "chars": 34,
-            "heldSeconds": 6.7,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 3/8",
-            "scene": "ash"
-          },
-          {
-            "run": "首通",
-            "step": "4",
-            "chars": 25,
-            "heldSeconds": 5.2,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 4/8",
-            "scene": "wind"
-          },
-          {
-            "run": "首通",
-            "step": "5",
-            "chars": 26,
-            "heldSeconds": 5.3,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 5/8",
-            "scene": "rain"
-          },
-          {
-            "run": "首通",
-            "step": "6",
-            "chars": 30,
-            "heldSeconds": 6.0,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 6/8",
-            "scene": "rain"
-          },
-          {
-            "run": "首通",
-            "step": "quenched",
-            "chars": 0,
+            "at": "fan1",
+            "what": "fan1",
             "heldSeconds": 3.0,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续",
-            "scene": "rain"
+            "held": true
           },
           {
             "run": "首通",
-            "step": "7",
-            "chars": 39,
-            "heldSeconds": 7.5,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 7/8",
-            "scene": "farewell"
-          },
-          {
-            "run": "首通",
-            "step": "8",
-            "chars": 31,
-            "heldSeconds": 6.2,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 8/8",
-            "scene": "west"
-          },
-          {
-            "run": "重温",
-            "step": "1",
-            "chars": 23,
-            "heldSeconds": 4.8,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 1/8",
-            "scene": "battle"
-          },
-          {
-            "run": "重温",
-            "step": "2",
-            "chars": 19,
-            "heldSeconds": 4.2,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 2/8",
-            "scene": "fire"
-          },
-          {
-            "run": "重温",
-            "step": "3",
-            "chars": 34,
-            "heldSeconds": 6.7,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 3/8",
-            "scene": "ash"
-          },
-          {
-            "run": "重温",
-            "step": "4",
-            "chars": 25,
-            "heldSeconds": 5.2,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 4/8",
-            "scene": "wind"
-          },
-          {
-            "run": "重温",
-            "step": "5",
-            "chars": 26,
-            "heldSeconds": 5.3,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 5/8",
-            "scene": "rain"
-          },
-          {
-            "run": "重温",
-            "step": "6",
-            "chars": 30,
-            "heldSeconds": 6.0,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 6/8",
-            "scene": "rain"
-          },
-          {
-            "run": "重温",
-            "step": "quenched",
-            "chars": 0,
+            "at": "fan2",
+            "what": "fan2",
             "heldSeconds": 3.0,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续",
-            "scene": "rain"
+            "held": true
+          },
+          {
+            "run": "首通",
+            "at": "fan3",
+            "what": "fan3",
+            "heldSeconds": 3.0,
+            "held": true
+          },
+          {
+            "run": "首通",
+            "at": "giveback",
+            "what": "giveback",
+            "heldSeconds": 3.0,
+            "held": true
+          },
+          {
+            "run": "首通",
+            "at": "ask",
+            "what": "他几时来？",
+            "heldSeconds": 3.0,
+            "held": true
           },
           {
             "run": "重温",
-            "step": "7",
-            "chars": 39,
-            "heldSeconds": 7.5,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 7/8",
-            "scene": "farewell"
+            "at": "refuse",
+            "what": "扇子拿去。你说过，火一熄就还我。",
+            "heldSeconds": 3.7,
+            "held": true
           },
           {
             "run": "重温",
-            "step": "8",
-            "chars": 31,
-            "heldSeconds": 6.2,
-            "stillOnStep": true,
-            "hint": "点击或按空格继续 · 8/8",
-            "scene": "west"
+            "at": "ask",
+            "what": "他几时来？",
+            "heldSeconds": 3.0,
+            "held": true
           }
         ],
         "choiceGuard": {
@@ -863,75 +1072,99 @@
           "stillOpenAfterSpaceSpaceEnter": true,
           "flags": {}
         },
-        "lingjiBackdrop": "url(\"assets/bg/xumi.jpg\")",
+        "lingjiBackdrop": "xumi",
         "bullGoals": [
-          "白牛伏地即胜"
+          "白旗 土"
         ],
         "chargeChecks": [
           {
             "round": 4,
             "turn": "p0",
-            "warn": "蓄力锁定：孙悟空（防御/保护）",
-            "locked": "孙悟空",
-            "namesLocked": true
+            "marked": [
+              "p0"
+            ],
+            "locked": "p0",
+            "aimsLocked": true
           },
           {
             "round": 4,
             "turn": "p1",
-            "warn": "蓄力锁定：孙悟空（防御/保护）",
-            "locked": "孙悟空",
-            "namesLocked": true
+            "marked": [
+              "p0"
+            ],
+            "locked": "p0",
+            "aimsLocked": true
           },
           {
             "round": 4,
             "turn": "p2",
-            "warn": "蓄力锁定：孙悟空（防御/保护）",
-            "locked": "孙悟空",
-            "namesLocked": true
+            "marked": [
+              "p0"
+            ],
+            "locked": "p0",
+            "aimsLocked": true
           },
           {
             "round": 4,
             "turn": "p3",
-            "warn": "蓄力锁定：孙悟空（防御/保护）",
-            "locked": "孙悟空",
-            "namesLocked": true
+            "marked": [
+              "p0"
+            ],
+            "locked": "p0",
+            "aimsLocked": true
           },
           {
             "round": 7,
             "turn": "p0",
-            "warn": "蓄力锁定：辟水金睛兽（防御/保护）",
-            "locked": "辟水金睛兽",
-            "namesLocked": true
+            "marked": [
+              "p3"
+            ],
+            "locked": "p3",
+            "aimsLocked": true
           },
           {
             "round": 7,
             "turn": "p1",
-            "warn": "蓄力锁定：辟水金睛兽（防御/保护）",
-            "locked": "辟水金睛兽",
-            "namesLocked": true
+            "marked": [
+              "p3"
+            ],
+            "locked": "p3",
+            "aimsLocked": true
           },
           {
             "round": 7,
             "turn": "p2",
-            "warn": "蓄力锁定：辟水金睛兽（防御/保护）",
-            "locked": "辟水金睛兽",
-            "namesLocked": true
+            "marked": [
+              "p3"
+            ],
+            "locked": "p3",
+            "aimsLocked": true
           },
           {
             "round": 7,
             "turn": "p3",
-            "warn": "蓄力锁定：辟水金睛兽（防御/保护）",
-            "locked": "辟水金睛兽",
-            "namesLocked": true
+            "marked": [
+              "p3"
+            ],
+            "locked": "p3",
+            "aimsLocked": true
           }
         ],
         "relief": [
           {
-            "art": "url(\"assets/units/tudi.webp\")",
-            "at": 1797995942036
+            "guest": "tudi"
           },
           {
-            "banner": "土地接力山神地气护阵——在场伙伴各回 30% 气血"
+            "heal": "+259"
+          },
+          {
+            "heal": "+331"
+          },
+          {
+            "heal": "+364"
+          },
+          {
+            "heal": "+267"
           }
         ],
         "stageLayout": [
@@ -942,9 +1175,9 @@
             "viewport": "390x844",
             "units": 6,
             "pins": 0,
-            "bossHead": 205,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "bossHead": 251,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -953,10 +1186,10 @@
             "mode": "target",
             "viewport": "390x844",
             "units": 6,
-            "pins": 3,
-            "bossHead": 205,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "pins": 0,
+            "bossHead": 251,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -966,9 +1199,9 @@
             "viewport": "390x844",
             "units": 6,
             "pins": 0,
-            "bossHead": 205,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "bossHead": 251,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -978,9 +1211,9 @@
             "viewport": "844x390",
             "units": 6,
             "pins": 0,
-            "bossHead": 87,
-            "floorLine": 145,
-            "highestFeet": 161,
+            "bossHead": 134,
+            "floorLine": 191,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -989,10 +1222,10 @@
             "mode": "target",
             "viewport": "844x390",
             "units": 6,
-            "pins": 3,
-            "bossHead": 87,
-            "floorLine": 145,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 134,
+            "floorLine": 191,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1002,9 +1235,9 @@
             "viewport": "844x390",
             "units": 6,
             "pins": 0,
-            "bossHead": 87,
-            "floorLine": 145,
-            "highestFeet": 161,
+            "bossHead": 134,
+            "floorLine": 191,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1014,9 +1247,9 @@
             "viewport": "1280x720",
             "units": 6,
             "pins": 0,
-            "bossHead": 151,
-            "floorLine": 324,
-            "highestFeet": 350,
+            "bossHead": 236,
+            "floorLine": 408,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1025,10 +1258,10 @@
             "mode": "target",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 3,
-            "bossHead": 151,
-            "floorLine": 324,
-            "highestFeet": 350,
+            "pins": 0,
+            "bossHead": 236,
+            "floorLine": 408,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1038,9 +1271,9 @@
             "viewport": "1280x720",
             "units": 6,
             "pins": 0,
-            "bossHead": 151,
-            "floorLine": 324,
-            "highestFeet": 350,
+            "bossHead": 236,
+            "floorLine": 408,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1050,9 +1283,9 @@
             "viewport": "1280x800",
             "units": 6,
             "pins": 0,
-            "bossHead": 221,
-            "floorLine": 394,
-            "highestFeet": 420,
+            "bossHead": 300,
+            "floorLine": 472,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1061,10 +1294,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 3,
-            "bossHead": 221,
-            "floorLine": 394,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 300,
+            "floorLine": 472,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1074,9 +1307,9 @@
             "viewport": "1280x800",
             "units": 6,
             "pins": 0,
-            "bossHead": 221,
-            "floorLine": 394,
-            "highestFeet": 420,
+            "bossHead": 300,
+            "floorLine": 472,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1085,10 +1318,10 @@
             "mode": "main",
             "viewport": "390x844",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1097,10 +1330,10 @@
             "mode": "target",
             "viewport": "390x844",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1109,10 +1342,10 @@
             "mode": "skill",
             "viewport": "390x844",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1121,10 +1354,10 @@
             "mode": "main",
             "viewport": "844x390",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 143,
-            "highestFeet": 161,
+            "floorLine": 188,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1133,10 +1366,10 @@
             "mode": "target",
             "viewport": "844x390",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 143,
-            "highestFeet": 161,
+            "floorLine": 188,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1145,10 +1378,10 @@
             "mode": "skill",
             "viewport": "844x390",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 143,
-            "highestFeet": 161,
+            "floorLine": 188,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1157,10 +1390,10 @@
             "mode": "main",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 321,
-            "highestFeet": 351,
+            "floorLine": 404,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1169,10 +1402,10 @@
             "mode": "target",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 321,
-            "highestFeet": 351,
+            "floorLine": 404,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1181,10 +1414,10 @@
             "mode": "skill",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 321,
-            "highestFeet": 351,
+            "floorLine": 404,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1193,10 +1426,10 @@
             "mode": "main",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 390,
-            "highestFeet": 420,
+            "floorLine": 468,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1205,10 +1438,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 390,
-            "highestFeet": 420,
+            "floorLine": 468,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1217,10 +1450,10 @@
             "mode": "skill",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 1,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 390,
-            "highestFeet": 420,
+            "floorLine": 468,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1230,9 +1463,9 @@
             "viewport": "390x844",
             "units": 6,
             "pins": 0,
-            "bossHead": 205,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "bossHead": 251,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1241,10 +1474,10 @@
             "mode": "target",
             "viewport": "390x844",
             "units": 6,
-            "pins": 3,
-            "bossHead": 205,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "pins": 0,
+            "bossHead": 251,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1254,9 +1487,9 @@
             "viewport": "390x844",
             "units": 6,
             "pins": 0,
-            "bossHead": 205,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "bossHead": 251,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1266,9 +1499,9 @@
             "viewport": "844x390",
             "units": 6,
             "pins": 0,
-            "bossHead": 87,
-            "floorLine": 145,
-            "highestFeet": 161,
+            "bossHead": 134,
+            "floorLine": 191,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1277,10 +1510,10 @@
             "mode": "target",
             "viewport": "844x390",
             "units": 6,
-            "pins": 3,
-            "bossHead": 87,
-            "floorLine": 145,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 134,
+            "floorLine": 191,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1290,9 +1523,9 @@
             "viewport": "844x390",
             "units": 6,
             "pins": 0,
-            "bossHead": 87,
-            "floorLine": 145,
-            "highestFeet": 161,
+            "bossHead": 134,
+            "floorLine": 191,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1302,9 +1535,9 @@
             "viewport": "1280x720",
             "units": 6,
             "pins": 0,
-            "bossHead": 152,
-            "floorLine": 325,
-            "highestFeet": 351,
+            "bossHead": 236,
+            "floorLine": 408,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1313,10 +1546,10 @@
             "mode": "target",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 3,
-            "bossHead": 152,
-            "floorLine": 325,
-            "highestFeet": 351,
+            "pins": 0,
+            "bossHead": 236,
+            "floorLine": 408,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1326,9 +1559,9 @@
             "viewport": "1280x720",
             "units": 6,
             "pins": 0,
-            "bossHead": 152,
-            "floorLine": 325,
-            "highestFeet": 351,
+            "bossHead": 236,
+            "floorLine": 408,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1338,9 +1571,9 @@
             "viewport": "1280x800",
             "units": 6,
             "pins": 0,
-            "bossHead": 221,
-            "floorLine": 394,
-            "highestFeet": 420,
+            "bossHead": 300,
+            "floorLine": 472,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1349,10 +1582,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 3,
-            "bossHead": 221,
-            "floorLine": 394,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 300,
+            "floorLine": 472,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1362,9 +1595,9 @@
             "viewport": "1280x800",
             "units": 6,
             "pins": 0,
-            "bossHead": 221,
-            "floorLine": 394,
-            "highestFeet": 420,
+            "bossHead": 300,
+            "floorLine": 472,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1375,8 +1608,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1385,10 +1618,10 @@
             "mode": "target",
             "viewport": "390x844",
             "units": 6,
-            "pins": 3,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1399,8 +1632,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1411,8 +1644,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 143,
-            "highestFeet": 161,
+            "floorLine": 188,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1421,10 +1654,10 @@
             "mode": "target",
             "viewport": "844x390",
             "units": 6,
-            "pins": 3,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 143,
-            "highestFeet": 161,
+            "floorLine": 188,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1435,8 +1668,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 143,
-            "highestFeet": 161,
+            "floorLine": 188,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1447,8 +1680,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 321,
-            "highestFeet": 351,
+            "floorLine": 404,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1457,10 +1690,10 @@
             "mode": "target",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 3,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 321,
-            "highestFeet": 351,
+            "floorLine": 404,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1471,8 +1704,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 321,
-            "highestFeet": 351,
+            "floorLine": 404,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1483,8 +1716,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 390,
-            "highestFeet": 420,
+            "floorLine": 468,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1493,10 +1726,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 3,
+            "pins": 0,
             "bossHead": null,
-            "floorLine": 390,
-            "highestFeet": 420,
+            "floorLine": 468,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1507,8 +1740,8 @@
             "units": 6,
             "pins": 0,
             "bossHead": null,
-            "floorLine": 390,
-            "highestFeet": 420,
+            "floorLine": 468,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1517,10 +1750,10 @@
             "mode": "main",
             "viewport": "390x844",
             "units": 6,
-            "pins": 1,
-            "bossHead": 204,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "pins": 0,
+            "bossHead": 249,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1529,10 +1762,10 @@
             "mode": "target",
             "viewport": "390x844",
             "units": 6,
-            "pins": 4,
-            "bossHead": 204,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "pins": 0,
+            "bossHead": 249,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1541,10 +1774,10 @@
             "mode": "skill",
             "viewport": "390x844",
             "units": 6,
-            "pins": 1,
-            "bossHead": 204,
-            "floorLine": 238,
-            "highestFeet": 294,
+            "pins": 0,
+            "bossHead": 249,
+            "floorLine": 272,
+            "highestFeet": 340,
             "bad": []
           },
           {
@@ -1553,10 +1786,10 @@
             "mode": "main",
             "viewport": "844x390",
             "units": 6,
-            "pins": 1,
-            "bossHead": 85,
-            "floorLine": 138,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 132,
+            "floorLine": 183,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1565,10 +1798,10 @@
             "mode": "target",
             "viewport": "844x390",
             "units": 6,
-            "pins": 4,
-            "bossHead": 85,
-            "floorLine": 138,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 132,
+            "floorLine": 183,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1577,10 +1810,10 @@
             "mode": "skill",
             "viewport": "844x390",
             "units": 6,
-            "pins": 1,
-            "bossHead": 85,
-            "floorLine": 138,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 132,
+            "floorLine": 183,
+            "highestFeet": 206,
             "bad": []
           },
           {
@@ -1589,10 +1822,10 @@
             "mode": "main",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 1,
-            "bossHead": 149,
-            "floorLine": 313,
-            "highestFeet": 351,
+            "pins": 0,
+            "bossHead": 234,
+            "floorLine": 396,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1601,10 +1834,10 @@
             "mode": "target",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 4,
-            "bossHead": 149,
-            "floorLine": 313,
-            "highestFeet": 351,
+            "pins": 0,
+            "bossHead": 234,
+            "floorLine": 396,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1613,10 +1846,10 @@
             "mode": "skill",
             "viewport": "1280x720",
             "units": 6,
-            "pins": 1,
-            "bossHead": 149,
-            "floorLine": 313,
-            "highestFeet": 351,
+            "pins": 0,
+            "bossHead": 234,
+            "floorLine": 396,
+            "highestFeet": 434,
             "bad": []
           },
           {
@@ -1625,10 +1858,10 @@
             "mode": "main",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 1,
-            "bossHead": 218,
-            "floorLine": 382,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 298,
+            "floorLine": 460,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1637,10 +1870,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 4,
-            "bossHead": 218,
-            "floorLine": 382,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 298,
+            "floorLine": 460,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1649,10 +1882,10 @@
             "mode": "skill",
             "viewport": "1280x800",
             "units": 6,
-            "pins": 1,
-            "bossHead": 218,
-            "floorLine": 382,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 298,
+            "floorLine": 460,
+            "highestFeet": 498,
             "bad": []
           },
           {
@@ -1662,9 +1895,9 @@
             "viewport": "390x844",
             "units": 5,
             "pins": 0,
-            "bossHead": 163,
-            "floorLine": 238,
-            "highestFeet": 298,
+            "bossHead": 206,
+            "floorLine": 272,
+            "highestFeet": 348,
             "bad": []
           },
           {
@@ -1673,10 +1906,10 @@
             "mode": "target",
             "viewport": "390x844",
             "units": 5,
-            "pins": 1,
-            "bossHead": 163,
-            "floorLine": 238,
-            "highestFeet": 298,
+            "pins": 0,
+            "bossHead": 206,
+            "floorLine": 272,
+            "highestFeet": 348,
             "bad": []
           },
           {
@@ -1686,9 +1919,9 @@
             "viewport": "390x844",
             "units": 5,
             "pins": 0,
-            "bossHead": 163,
-            "floorLine": 238,
-            "highestFeet": 298,
+            "bossHead": 206,
+            "floorLine": 272,
+            "highestFeet": 348,
             "bad": []
           },
           {
@@ -1698,9 +1931,9 @@
             "viewport": "844x390",
             "units": 5,
             "pins": 0,
-            "bossHead": 41,
-            "floorLine": 138,
-            "highestFeet": 178,
+            "bossHead": 88,
+            "floorLine": 183,
+            "highestFeet": 227,
             "bad": []
           },
           {
@@ -1709,10 +1942,10 @@
             "mode": "target",
             "viewport": "844x390",
             "units": 5,
-            "pins": 1,
-            "bossHead": 41,
-            "floorLine": 138,
-            "highestFeet": 178,
+            "pins": 0,
+            "bossHead": 88,
+            "floorLine": 183,
+            "highestFeet": 227,
             "bad": []
           },
           {
@@ -1722,9 +1955,9 @@
             "viewport": "844x390",
             "units": 5,
             "pins": 0,
-            "bossHead": 41,
-            "floorLine": 138,
-            "highestFeet": 178,
+            "bossHead": 88,
+            "floorLine": 183,
+            "highestFeet": 227,
             "bad": []
           },
           {
@@ -1734,9 +1967,9 @@
             "viewport": "1280x720",
             "units": 5,
             "pins": 0,
-            "bossHead": 45,
-            "floorLine": 313,
-            "highestFeet": 379,
+            "bossHead": 129,
+            "floorLine": 396,
+            "highestFeet": 468,
             "bad": []
           },
           {
@@ -1745,10 +1978,10 @@
             "mode": "target",
             "viewport": "1280x720",
             "units": 5,
-            "pins": 1,
-            "bossHead": 45,
-            "floorLine": 313,
-            "highestFeet": 379,
+            "pins": 0,
+            "bossHead": 129,
+            "floorLine": 396,
+            "highestFeet": 468,
             "bad": []
           },
           {
@@ -1758,9 +1991,9 @@
             "viewport": "1280x720",
             "units": 5,
             "pins": 0,
-            "bossHead": 45,
-            "floorLine": 313,
-            "highestFeet": 379,
+            "bossHead": 129,
+            "floorLine": 396,
+            "highestFeet": 468,
             "bad": []
           },
           {
@@ -1770,9 +2003,9 @@
             "viewport": "1280x800",
             "units": 5,
             "pins": 0,
-            "bossHead": 114,
-            "floorLine": 382,
-            "highestFeet": 448,
+            "bossHead": 193,
+            "floorLine": 460,
+            "highestFeet": 532,
             "bad": []
           },
           {
@@ -1781,10 +2014,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 5,
-            "pins": 1,
-            "bossHead": 114,
-            "floorLine": 382,
-            "highestFeet": 448,
+            "pins": 0,
+            "bossHead": 193,
+            "floorLine": 460,
+            "highestFeet": 532,
             "bad": []
           },
           {
@@ -1794,9 +2027,9 @@
             "viewport": "1280x800",
             "units": 5,
             "pins": 0,
-            "bossHead": 114,
-            "floorLine": 382,
-            "highestFeet": 448,
+            "bossHead": 193,
+            "floorLine": 460,
+            "highestFeet": 532,
             "bad": []
           },
           {
@@ -1804,95 +2037,95 @@
             "form": "",
             "mode": "main",
             "viewport": "390x844",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 144,
+            "floorLine": 210,
+            "highestFeet": 278,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "target",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 144,
+            "floorLine": 210,
+            "highestFeet": 278,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "skill",
+            "viewport": "390x844",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 144,
+            "floorLine": 210,
+            "highestFeet": 278,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "main",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 79,
+            "floorLine": 177,
+            "highestFeet": 198,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "target",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 79,
+            "floorLine": 177,
+            "highestFeet": 198,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "skill",
+            "viewport": "844x390",
+            "units": 7,
+            "pins": 0,
+            "bossHead": 79,
+            "floorLine": 177,
+            "highestFeet": 198,
+            "bad": []
+          },
+          {
+            "battle": "niumowang",
+            "form": "",
+            "mode": "main",
+            "viewport": "1280x720",
             "units": 7,
             "pins": 0,
             "bossHead": 115,
-            "floorLine": 190,
-            "highestFeet": 246,
+            "floorLine": 386,
+            "highestFeet": 420,
             "bad": []
           },
           {
             "battle": "niumowang",
             "form": "",
             "mode": "target",
-            "viewport": "390x844",
-            "units": 7,
-            "pins": 1,
-            "bossHead": 115,
-            "floorLine": 190,
-            "highestFeet": 246,
-            "bad": []
-          },
-          {
-            "battle": "niumowang",
-            "form": "",
-            "mode": "skill",
-            "viewport": "390x844",
+            "viewport": "1280x720",
             "units": 7,
             "pins": 0,
             "bossHead": 115,
-            "floorLine": 190,
-            "highestFeet": 246,
-            "bad": []
-          },
-          {
-            "battle": "niumowang",
-            "form": "",
-            "mode": "main",
-            "viewport": "844x390",
-            "units": 7,
-            "pins": 0,
-            "bossHead": 41,
-            "floorLine": 140,
-            "highestFeet": 161,
-            "bad": []
-          },
-          {
-            "battle": "niumowang",
-            "form": "",
-            "mode": "target",
-            "viewport": "844x390",
-            "units": 7,
-            "pins": 1,
-            "bossHead": 41,
-            "floorLine": 140,
-            "highestFeet": 161,
-            "bad": []
-          },
-          {
-            "battle": "niumowang",
-            "form": "",
-            "mode": "skill",
-            "viewport": "844x390",
-            "units": 7,
-            "pins": 0,
-            "bossHead": 41,
-            "floorLine": 140,
-            "highestFeet": 161,
-            "bad": []
-          },
-          {
-            "battle": "niumowang",
-            "form": "",
-            "mode": "main",
-            "viewport": "1280x720",
-            "units": 7,
-            "pins": 0,
-            "bossHead": 44,
-            "floorLine": 316,
-            "highestFeet": 350,
-            "bad": []
-          },
-          {
-            "battle": "niumowang",
-            "form": "",
-            "mode": "target",
-            "viewport": "1280x720",
-            "units": 7,
-            "pins": 1,
-            "bossHead": 44,
-            "floorLine": 316,
-            "highestFeet": 350,
+            "floorLine": 386,
+            "highestFeet": 420,
             "bad": []
           },
           {
@@ -1902,9 +2135,9 @@
             "viewport": "1280x720",
             "units": 7,
             "pins": 0,
-            "bossHead": 44,
-            "floorLine": 316,
-            "highestFeet": 350,
+            "bossHead": 115,
+            "floorLine": 386,
+            "highestFeet": 420,
             "bad": []
           },
           {
@@ -1914,9 +2147,9 @@
             "viewport": "1280x800",
             "units": 7,
             "pins": 0,
-            "bossHead": 114,
-            "floorLine": 386,
-            "highestFeet": 420,
+            "bossHead": 179,
+            "floorLine": 450,
+            "highestFeet": 484,
             "bad": []
           },
           {
@@ -1925,10 +2158,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 7,
-            "pins": 1,
-            "bossHead": 114,
-            "floorLine": 386,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 179,
+            "floorLine": 450,
+            "highestFeet": 484,
             "bad": []
           },
           {
@@ -1938,9 +2171,9 @@
             "viewport": "1280x800",
             "units": 7,
             "pins": 0,
-            "bossHead": 114,
-            "floorLine": 386,
-            "highestFeet": 420,
+            "bossHead": 179,
+            "floorLine": 450,
+            "highestFeet": 484,
             "bad": []
           },
           {
@@ -1949,10 +2182,10 @@
             "mode": "main",
             "viewport": "390x844",
             "units": 7,
-            "pins": 1,
-            "bossHead": 119,
-            "floorLine": 190,
-            "highestFeet": 246,
+            "pins": 0,
+            "bossHead": 148,
+            "floorLine": 210,
+            "highestFeet": 278,
             "bad": []
           },
           {
@@ -1961,10 +2194,10 @@
             "mode": "target",
             "viewport": "390x844",
             "units": 7,
-            "pins": 1,
-            "bossHead": 119,
-            "floorLine": 190,
-            "highestFeet": 246,
+            "pins": 0,
+            "bossHead": 148,
+            "floorLine": 210,
+            "highestFeet": 278,
             "bad": []
           },
           {
@@ -1973,10 +2206,10 @@
             "mode": "skill",
             "viewport": "390x844",
             "units": 7,
-            "pins": 1,
-            "bossHead": 119,
-            "floorLine": 190,
-            "highestFeet": 246,
+            "pins": 0,
+            "bossHead": 148,
+            "floorLine": 210,
+            "highestFeet": 278,
             "bad": []
           },
           {
@@ -1985,10 +2218,10 @@
             "mode": "main",
             "viewport": "844x390",
             "units": 7,
-            "pins": 1,
-            "bossHead": 46,
-            "floorLine": 140,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 84,
+            "floorLine": 177,
+            "highestFeet": 198,
             "bad": []
           },
           {
@@ -1997,10 +2230,10 @@
             "mode": "target",
             "viewport": "844x390",
             "units": 7,
-            "pins": 1,
-            "bossHead": 46,
-            "floorLine": 140,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 84,
+            "floorLine": 177,
+            "highestFeet": 198,
             "bad": []
           },
           {
@@ -2009,10 +2242,10 @@
             "mode": "skill",
             "viewport": "844x390",
             "units": 7,
-            "pins": 1,
-            "bossHead": 46,
-            "floorLine": 140,
-            "highestFeet": 161,
+            "pins": 0,
+            "bossHead": 84,
+            "floorLine": 177,
+            "highestFeet": 198,
             "bad": []
           },
           {
@@ -2021,10 +2254,10 @@
             "mode": "main",
             "viewport": "1280x720",
             "units": 7,
-            "pins": 1,
-            "bossHead": 50,
-            "floorLine": 312,
-            "highestFeet": 346,
+            "pins": 0,
+            "bossHead": 125,
+            "floorLine": 386,
+            "highestFeet": 420,
             "bad": []
           },
           {
@@ -2033,10 +2266,10 @@
             "mode": "target",
             "viewport": "1280x720",
             "units": 7,
-            "pins": 1,
-            "bossHead": 50,
-            "floorLine": 312,
-            "highestFeet": 346,
+            "pins": 0,
+            "bossHead": 125,
+            "floorLine": 386,
+            "highestFeet": 420,
             "bad": []
           },
           {
@@ -2045,10 +2278,10 @@
             "mode": "skill",
             "viewport": "1280x720",
             "units": 7,
-            "pins": 1,
-            "bossHead": 50,
-            "floorLine": 312,
-            "highestFeet": 346,
+            "pins": 0,
+            "bossHead": 125,
+            "floorLine": 386,
+            "highestFeet": 420,
             "bad": []
           },
           {
@@ -2057,10 +2290,10 @@
             "mode": "main",
             "viewport": "1280x800",
             "units": 7,
-            "pins": 1,
-            "bossHead": 124,
-            "floorLine": 386,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 189,
+            "floorLine": 450,
+            "highestFeet": 484,
             "bad": []
           },
           {
@@ -2069,10 +2302,10 @@
             "mode": "target",
             "viewport": "1280x800",
             "units": 7,
-            "pins": 1,
-            "bossHead": 124,
-            "floorLine": 386,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 189,
+            "floorLine": 450,
+            "highestFeet": 484,
             "bad": []
           },
           {
@@ -2081,25 +2314,25 @@
             "mode": "skill",
             "viewport": "1280x800",
             "units": 7,
-            "pins": 1,
-            "bossHead": 124,
-            "floorLine": 386,
-            "highestFeet": 420,
+            "pins": 0,
+            "bossHead": 189,
+            "floorLine": 450,
+            "highestFeet": 484,
             "bad": []
           }
         ],
         "canvasColors": {
-          "标题": 296,
-          "战场 luosha1": 185,
-          "战场 bounty_a": 144,
-          "战场 luosha": 185,
-          "战场 firemobs": 166,
-          "战场 yumian": 169,
-          "战场 niu1": 163,
-          "战场 niumowang": 223,
-          "战场 niumowangwhitebull": 206,
-          "结局连扇 首通": 252,
-          "结局连扇 重温": 248
+          "标题": 305,
+          "战场 luosha1": 232,
+          "战场 bounty_a": 156,
+          "战场 luosha": 230,
+          "战场 firemobs": 167,
+          "战场 yumian": 182,
+          "战场 niu1": 159,
+          "战场 niumowang": 252,
+          "战场 niumowangwhitebull": 202,
+          "结局连扇 首通": 243,
+          "结局连扇 重温": 234
         },
         "trial": [
           {
@@ -2107,8 +2340,8 @@
             "canvas": true
           }
         ],
-        "bannersMeasured": 11,
-        "pinsMeasured": 105
+        "bannersMeasured": 7,
+        "pinsMeasured": 100
       },
       "visual": "qa/evidence/05-ending.jpg"
     },
@@ -2116,7 +2349,7 @@
       "id": "fresh-campaign",
       "inputs": [
         "刷新",
-        "点「重温结局」，连扇处点「跳过」，读完",
+        "点「继续」重温结局，连扇处点「跳过」，走完",
         "390×844 触屏重温：手指按住扇完四十九扇",
         "点「重走这一难」"
       ],

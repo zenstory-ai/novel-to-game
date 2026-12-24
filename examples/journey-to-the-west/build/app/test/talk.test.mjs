@@ -1,65 +1,79 @@
-// 对话的座次：每一句的说话人与听话人总在两边，同一段话里谁也不换边。
+// 台词与演出的约定：话都由场上的人自己说，短到一眼读完；谁摆什么姿势，都有那张图；结局先谢后问。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORY, SPEAKERS, CHOICES } from '../js/data/story.js';
-import { TALK_POSES } from '../js/data/poses.js';
-import { seatOf, listenerOf } from '../js/ui/talk.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { STORY, SPEAKERS, CHOICES, CHAPTERS, ENDING } from '../js/data/story.js';
+import { POSES, FACING } from '../js/data/poses.js';
+import { STAGES } from '../js/data/stages.js';
+import { bgArt, unitArt } from '../js/data/art.js';
 
+const APP = fileURLToPath(new URL('..', import.meta.url));
+const has = (rel) => existsSync(`${APP}/${rel}`);
+const source = (f) => readFileSync(`${APP}/js/game/${f}.js`, 'utf8');
 const talks = [];
-const collect = (x, path) => { if (Array.isArray(x) && x[0]?.text) { if (path !== 'ending') talks.push([path, x]); } else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) collect(v, path ? `${path}.${k}` : k); };
+const collect = (x, path) => { if (Array.isArray(x) && x[0]?.text) talks.push([path, x]); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) collect(v, path ? `${path}.${k}` : k); };
 collect(STORY, '');
+const chars = (s) => [...s.replace(/\s/g, '')].length;
 
-test('说话的与听着的分在两边', () => {
-  assert.ok(talks.length > 40);
+test('没有旁白：每句话都有说话的人；一泡至多两行，一段至多四泡，其中要点的至多两泡', () => {
+  assert.ok(talks.length >= 20);
   for (const [path, lines] of talks) {
-    const cast = lines.map((l) => l.who).filter(Boolean);
-    lines.forEach((l, i) => {
-      if (!l.who) return;
-      const ear = listenerOf(lines, i, cast);
-      if (!ear) return;
-      assert.ok(SPEAKERS[ear], `${path} 第 ${i + 1} 句的听话人 ${ear} 没有立绘`);
-      assert.notEqual(seatOf(ear, [...cast, ear]), seatOf(l.who, cast), `${path} 第 ${i + 1} 句：${l.who} 与 ${ear} 挤在一边`);
-      assert.notEqual(SPEAKERS[ear].name, SPEAKERS[l.who].name);
-    });
+    for (const l of lines) {
+      assert.ok(SPEAKERS[l.who]?.name, `${path} 有一句没人认领：${l.text}`);
+      assert.ok(chars(l.text) <= 28, `${path} 一泡 ${chars(l.text)} 字：${l.text}`);
+      assert.ok(!/^（|）$/.test(l.text), `${path} 不许拿括号写动作`);
+    }
+    assert.ok(lines.length <= 4 && lines.filter((l) => l.wait).length <= 2, `${path} 一口气太长`);
   }
+  assert.ok(talks.flatMap(([, ls]) => ls).reduce((n, l) => n + chars(l.text), 0) <= 460, '全剧台词连两条路都算上，不过四百六十字');
+  for (const c of Object.values(CHAPTERS)) assert.ok(chars(c.title) <= 4, c.title);
 });
 
-test('悟空总在左；变作牛魔王时，对面的罗刹女听的是「牛魔王」，不露本相', () => {
-  assert.equal(seatOf('wukong', ['wukong', 'tang']), 'left');
-  assert.equal(seatOf('tang', ['wukong', 'tang']), 'right');
-  for (const [path, lines] of talks) lines.forEach((l, i) => { if (l.who === 'luoshaHome') assert.equal(listenerOf(lines, i), 'wukongAsNiu', path); });
-  assert.equal(listenerOf([{ who: 'wukong', text: '' }], 0), null, '独白没有听话人');
+test('场上的抉择：选项只写要说出口的话，其余是画，画的名字留给读屏', () => {
+  for (const [key, c] of Object.entries(CHOICES)) {
+    assert.deepEqual(Object.keys(c), ['options'], `${key} 不出题面`);
+    assert.ok(c.options.length >= 2, key);
+    for (const o of c.options) assert.ok(!o.note && (o.say || o.label), `${key} 的 ${o.key}：不写说明，读屏要听得到`);
+    if (key !== 'vow') assert.ok(!c.options.some((o) => o.say), `${key} 该用画来选`);
+  }
+  assert.equal(CHOICES.vow.options.filter((o) => o.say).length, 2, '伸手去拿扇子那一样没有话');
 });
 
-test('写明姿势的话，说话人确有那张图', () => {
-  const posed = [...talks.flatMap(([, lines]) => lines), ...Object.values(CHOICES).map((c) => c.figure)].filter((l) => l?.pose);
-  assert.ok(posed.length >= 4);
-  for (const l of posed) assert.ok(TALK_POSES[SPEAKERS[l.who].art]?.[l.pose]?.src, `${l.who} 没有 ${l.pose} 的图`);
-  assert.ok(TALK_POSES.tudi.low.src, '赦了以后土地站着低头');
-  // 听话人的身段也要落在真坐在对面的那一位身上
-  for (const [path, lines] of talks) lines.forEach((l, i) => { if (l.ear) assert.ok(TALK_POSES[SPEAKERS[listenerOf(lines, i)]?.art]?.[l.ear], `${path} 第 ${i + 1} 句：听的人没有 ${l.ear} 的图`); });
+test('幕里每个人要换的姿势都有图，也说得清原图朝哪边；底景与舞台都登记过', () => {
+  let cast = 0;
+  for (const f of ['story', 'pond', 'gate', 'firemouth', 'cliff']) {
+    for (const [, art, rest] of source(f).matchAll(/\{ id: '\w+', art: '(\w+)'([^\n]*)\}/g)) {
+      cast += 1;
+      assert.ok(has(unitArt(art)), `${f}：缺立绘 ${art}`);
+      const named = [...rest.matchAll(/poses?: (\[[^\]]*\]|[^,}]+)/g)].flatMap(([, v]) => [...v.matchAll(/'(\w+)'/g)].map((m) => m[1]));
+      for (const p of named) if (p !== 'idle') { assert.ok(POSES[art]?.[p]?.src, `${f}：${art} 没有「${p}」这一姿`); assert.ok(has(POSES[art][p].src), POSES[art][p].src); }
+    }
+    for (const [, bg] of source(f).matchAll(/(?:openAct|stageAct)\((?:game\.stage, |host, )?'(\w+)'/g)) { assert.ok(STAGES[bg], `${bg} 没有登记舞台`); assert.ok(has(bgArt(bg)), bg); }
+  }
+  assert.ok(cast >= 25, `${cast}`);
+  for (const k of Object.keys(FACING)) assert.ok(POSES[k], k);
 });
 
-test('身段跟着话走：认输、求情、交扇的话不配持剑站着的立绘', () => {
-  const say = (text) => talks.flatMap(([, lines]) => lines).find((l) => l.text.startsWith(text));
-  for (const [text, pose] of [['疼死我了', 'down'], ['罢了，罢了', 'hit'], ['大王，住手吧', 'home'], ['他要扇子，这回我肯借', 'home'], ['……连你也这样说', 'down'], ['“接他回来见你”', 'home'], ['猴哥，火不曾低', 'hit'], ['这是假的', 'low'], ['你回来就好。扇子在这里', 'give']]) assert.equal(say(text)?.pose, pose, text);
-  // 旁白说到手上动作时，那个人也站在台面上；扇子交出去之后她手里就空了
-  assert.deepEqual(say('她的手指仍扣着扇柄').figure, { who: 'luoshaHome', pose: 'give' });
-  assert.deepEqual(say('罗刹女把真扇交到').figure, { who: 'luoshaHome' });
-  for (const [path, lines] of talks) for (const l of lines) if (l.figure) assert.ok(!l.who && SPEAKERS[l.figure.who] && (!l.figure.pose || TALK_POSES[SPEAKERS[l.figure.who].art]?.[l.figure.pose]), path);
+test('近处的几幅画都在包里', () => {
+  for (const k of ['grip-hold', 'grip-strain', 'grip-free', 'footprint', 'foot', 'furnace', 'furnace-kick', 'furnace-pot', 'furnace-bricks', 'furnace-keeper', 'furnace-sleeve', 'ledger-paper', 'ledger-ink', 'offering', 'offering-burnt', 'offering-sheep', 'palm', 'palm-hair', 'scroll', 'scroll-rod', 'scroll-cells', 'family', 'family-gap', 'lotus']) assert.ok(has(`assets/story/${k}.webp`), k);
 });
 
-test('识破假八戒：旁白说破之前对面站的是八戒的脸，说到那一句当面变成牛魔王', () => {
-  const lines = STORY.checkBajie, turn = lines.findIndex((l) => l.reveal);
-  assert.ok(turn > 0);
-  assert.equal(listenerOf(lines, 1), 'fakeBajie');
-  for (const l of [lines[turn], STORY.giveBajie[0]]) { assert.equal(l.who, null); assert.deepEqual(l.reveal, ['fakeBajie', 'niumowang']); }
-  assert.equal(listenerOf([...lines, { who: 'wukong', text: '' }], lines.length), 'niumowang');
-  assert.equal(listenerOf(STORY.giveBajie, 2), 'niumowang');
+test('骗扇：当面许了诺，她不再追问；安抚与不答，她都要问一句衣甲上的水', () => {
+  assert.match(STORY.vow.promise[0].text, /早去早回/);
+  assert.deepEqual(STORY.vow.comfort, STORY.vow.silent);
+  assert.match(STORY.vow.silent[0].text, /水/);
+  assert.match(CHOICES.vow.options.find((o) => o.key === 'promise').say, /接他回来见你/);
+  assert.match(STORY.surrenderPromise[0].text, /接他回来见你/, '收场时她回头问的就是那一句');
 });
 
-test('先说后动：罢战与挥扇的话在人还在场时说，走后只剩悟空开口', () => {
-  assert.equal(STORY.blowDare.at(-1).who, 'luosha');
-  assert.deepEqual([STORY.niuCalled[0].who, STORY.niuCalled.at(-1).who], [null, 'niumowang']);
-  for (const after of [STORY.blowAway, STORY.niuLeaves]) assert.ok(after.every((l) => l.who === 'wukong'));
+test('结局的次序：她推回扇子、三扇、火根又冒、连扇、还扇；先拜谢，再开口问；末了西行', () => {
+  const steps = ENDING.map((e) => e.step), at = (k) => { assert.ok(steps.includes(k), k); return steps.indexOf(k); };
+  const order = ['return', 'refuse', 'fan1', 'fan2', 'fan3', 'roots', 'fans', 'giveback', 'bow', 'ask', 'west'];
+  assert.deepEqual(steps, order);
+  assert.ok(at('bow') < at('ask'), '先谢后问');
+  assert.match(STORY.ending.ask[0].text, /他几时来/);
+  assert.ok(STORY.ending.ask[0].wait && STORY.ending.refuse[0].wait, '这两句要等玩家点');
+  assert.match(STORY.ending.roots[0].text, /四十九扇/);
+  assert.ok(has(POSES.luosha.bow.src), '拜谢是画出来的');
 });

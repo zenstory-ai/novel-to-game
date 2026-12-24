@@ -6,7 +6,7 @@ import {
   finisherOpen, heavyTarget, chargingBoss, switchFormation, fieldGuardActive, effStat, fanPrompt,
 } from '../js/rules/battle.js';
 import { SKILLS, BASIC_ATTACK, FORMS, BATTLES, ENEMIES, PARTY } from '../js/data/combat.js';
-import { COACH } from '../js/data/story.js';
+import { BRIEF } from '../js/data/brief.js';
 import { newCampaign, battleParty, battleItems, storyLevelUp, recommendPoints, recommendSkills, addPet, TEAM } from '../js/rules/campaign.js';
 
 const ORDER = ['luosha1', 'luosha', 'firemobs', 'yumian', 'niu1', 'niumowang'];
@@ -342,10 +342,8 @@ test('决战真扇提示：一扇未出就每次下令都点明，有人领扇�
   assert.equal(fanPrompt(battle('luosha', 9)), false);
   const empty = battle('niumowang', 9, { items: { truefan: 0 } });
   assert.equal(fanPrompt(empty), false);
-  // 提示是世界内的话，点明入口与顺序
-  assert.match(COACH.fan, /土地/);
-  assert.match(COACH.fan, /【道具】/);
-  assert.match(COACH.fan, /息火.*生风.*落雨/);
+  // 发光的「道具」点开以后，长按真扇：三扇各说各的用处
+  for (const [n, does] of [[1, /灭火/], [2, /起风/], [3, /落雨/]]) assert.match(BRIEF[`truefan${n}`], does);
 });
 
 test('减伤叠加有上限，不会把伤害变成回血', () => {

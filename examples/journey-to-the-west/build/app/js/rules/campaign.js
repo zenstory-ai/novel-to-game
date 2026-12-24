@@ -527,16 +527,14 @@ export function npcLook(c, sceneId, id) {
 export function landmarkLook(c, sceneId, id) {
   const def = LANDMARKS[id];
   const picked = c.explored[id];
-  const burnt = !!def.burnt && shedsBurnt(c);
+  const burnt = !!def.burntName && shedsBurnt(c);
   return {
     name: burnt ? def.burntName : SCENES[sceneId].landmarks[id].name,
-    intro: burnt ? `${def.intro}${def.burnt}` : def.intro,
-    revisit: burnt ? def.burnt : def[picked] ?? def.revisit,
     done: !!picked && !(burnt && !c.flags.burntSeen),
   };
 }
 
-// 末页两本簿子。庄上那本至多五行，没了结的排在前头
+// 末页两本簿子。庄上那本至多五幅（给的是 LEDGER.village 的键），没了结的排在前头
 export function ledger(c) {
   const f = c.flags;
   const open = [
@@ -554,5 +552,5 @@ export function ledger(c) {
     f.deal === 'release' && 'dealRelease',
   ];
   const keys = [...open, ...closed].filter(Boolean).slice(0, 5);
-  return { heaven: LEDGER.heaven.lines, village: keys.map((k) => LEDGER.village.lines[k]) };
+  return { heaven: LEDGER.heaven, village: keys };
 }

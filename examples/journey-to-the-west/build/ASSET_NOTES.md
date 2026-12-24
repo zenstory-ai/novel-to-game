@@ -1,5 +1,60 @@
 # 图像资产记录
 
+## 2026-12-22 以画代字：剧情一批
+
+生图由 Codex 内置 ImageGen 完成，共 32 次，送出去的只有画面描述与本作已有画面。人物沿用姿势图的做法：立绘铺纯色底、附脸部特写，要求同一画师画新姿势，再闭式抠图、清底色、按头身比例缩放。要叠化的几张（全家福空位、供簿空格、供簿焦角、空手掌）都是在前一张上改一处，再逐像素对齐，只取改动的那一块或整张叠化。
+
+| 资产 | 画面 | 用处 |
+|---|---|---|
+| `story/scroll.webp`、`scroll-rod.webp`、`scroll-cells.webp` | 空画卷、右轴、五格画 | 问路 |
+| `story/family.webp`、`family-gap.webp`、`lotus.webp` | 全家福、少了孩子的同一张、孩子上莲座 | 问路、一借、骗扇 |
+| `story/grip-{hold,strain,free}.webp` | 她攥扇柄、拉扯、松手 | 二借、骗扇、还扇 |
+| `story/furnace*.webp` | 云台底景与踢炉、炉、火砖、看炉人、白袖五层 | 求赦、脚印合脚 |
+| `story/footprint.webp`、`foot.webp` | 砖上旧脚印、悟空的脚 | 脚印 |
+| `story/offering*.webp` | 供簿、焦了一角的供簿、第四只羊 | 供簿 |
+| `story/palm.webp`、`palm-hair.webp` | 少年的手掌、一根猴毛 | 糕与毛 |
+| `story/ledger-ink.webp`、`ledger-paper.webp` | 十三幅墨画、两本册子的纸面 | 末页 |
+| `stage/sheds.webp`、`hens.webp` | 两间完好草棚、三只跑开的鸡 | 试扇 |
+| `units/{luosha_bow,luosha_plead,wukong_reach,wukong_away,bajie_reach,niumowang_ride,nezha_book}.webp` | 深拜、拦在中间、弯腰扶人、背过身、伸手要扇、骑兽离去、翻册 | 求赦、会牛、假八戒、劝降、结局 |
+| `units/{yaojiang_down,pixie_down}.webp` | 摩云洞妖将跪倒伏地、辟水金睛兽伏地（12-23 补，品红底） | 战斗里倒下；原先借受击或站立那张歪着放 |
+| `units/tail.webp` | 从弯腰扶人那张裁出的猴尾 | 骗扇 |
+| `items/invite.webp` | 请帖、酒盏 | 会牛、骗扇 |
+| `world/bajie_reach.webp`（343×420） | 由 `units/bajie_reach.webp` 缩小，不是另画的 | 假八戒在地图上跑过来 |
+
+本地修补：十道刻痕原画只有九道，抹平后重刻成十道；云台栏柱红板上的花纹像字，抹成素面；背影的毛色偏青，按待机图拉回；牛魔王骑兽的皮毛去掉品红残色。
+
+已知瑕疵：第一格与第四格缩得很小时只差底下那排刻痕与枯秆；八戒伸手那张没带钉耙；弯腰深拜时发冠比待机图略大；供簿左页的仙人是村里人画的样子，衣着与罗刹女不同。
+
+画里的位置（原图像素），换图时要一并核对 `js/game/closeups.js`：
+
+- `palm.webp` 里没有毛，`offering.webp` 里没有第四只羊，都是单独一层：毛叠在 (195, 198)，羊落在 (764, 448)，空格是 740–944 × 447–593。
+- `foot.webp` 与 `footprint.webp` 同一比例，合上的位置是 (284, 18)。
+- `scroll-rod.webp` 展到底时在 x 1272；`scroll-cells.webp` 五格，一格小于 90 像素就看不清，手机上排成两行。
+- `family` 与 `family-gap`、`grip-hold` 与 `grip-strain`、`grip-free` 各是同一机位，直接叠化。`grip-strain` 里有猴毛手臂，变成牛魔王时不能用。
+- 炉倒砖落各层在底景 1024×640 里的左上角与高度：踢炉 (95, 20) 高 185，炉 (300, 55) 高 200，看炉人 (560, 190) 高 175，白袖 (768, 0) 高 180，六块火砖由高到低、由大到小，末一块落在 (690, 545) 的红山上。
+- `ledger-ink.webp` 5 列 3 行，次序同 `js/data/story.js` 的 `LEDGER.village`，末两格空；`ledger-paper.webp` 左半是天上那本，右半是庄上那本。
+
+## 2026-12-22 代替文字的图（地图、面板、战斗）
+
+由 Codex 内置 ImageGen 以本作已有画面为参考生成，共 15 次；送出去的只有画面描述与参考图。一组多格的一次出图再切开。图里都没有字。
+
+| 资产 | 做法 | 用处 |
+|---|---|---|
+| `ui/{eye,crack,stun,spirit,hand,bug}.webp`（各 192×192） | 一次六格，品红底抠图；虫翅的底色另行退掉 | 命中、破防、动弹不得、灵力的小图；引路手；变虫的提示 |
+| `ui/skill-{wukong,bajie,sha,pets,forms}.webp`（每格 192，一行排开） | 五次出图，不透明满幅，按裁成圆来构图，WebP 质量 70；齐天棍影与破血狂攻两格第一稿认不清或像个叉，另出一次替换；钢鬃铁背只取上半背 | 29 招的招式画 |
+| `fx/wear.webp`（1024×512，4×2 格） | 一次八格，品红底抠图，光罩与裂纹按底色分量解出半透明 | 穿在身上的状态 |
+| `units/{wukong,bajie,sha}_cheer.webp` | 各以本人待机图、脸部特写与另一张姿势为参考 | 得胜时举兵器欢呼 |
+| `units/luosha_weary.webp` | 同上，另附两张持扇的图 | 罗刹女疲态：弯腰喘气，扇子拄地 |
+| `ui/fan-{1,2,3}.webp`（各 720×469） | 以火焰山三种底景为参考，一次三格 | 三扇之后的景象 |
+| `bg/hunt-ways.webp`（1280×800） | 以两张洞府底景与炉砖为参考 | 寻宝翻完后两条能走的路 |
+| `items/cake.webp`（128×128） | 以两张道具卡与卖糕少年为参考 | 热糕 |
+
+`bajie_cheer` 原稿耙头十一齿，本地去掉靠柄的两齿，成九齿。`sha_cheer` 发梢映上的品红已退掉。
+
+已知瑕疵：`fan-1` 火刚伏下，路边两棵树还带着叶，`fan-2` 才是枯枝；`wear` 的丝网细看像布条；棒打一格裁成圆后，棒的两头被切去一点。
+
+另有四枚地方圆画不是生图，由本作已有的底图裁出：`ui/place-{cuiyun,huokou,jilei}.webp` 取自 `bg/{cuiyun,huoyan,leiji}.jpg`，`ui/place-village.webp` 取自 `terrain/village.webp`，各 176×176、8–12 KB，用在传送阵上与标题「继续」旁。
+
 ## 2026-12-22 战斗舞台、姿势与前景层
 
 生图一律由 Codex 内置 ImageGen 完成，送出去的只有画面描述与参考图；抠底、校色、缩放与局部修补在本地做。没有第三方素材。
@@ -34,7 +89,7 @@
 |---|---|---|
 | `treasure/{dingfengdan,bihuojin}-v2.jpg` | 2026-12 用 Codex 内置 ImageGen 重画，换掉与彩绘不合的平涂线稿；768×512 | 灵吉授宝二选一、背囊法宝卡 |
 | `fx/{fire,wind,water,gold,ink-hit}.webp` | 每张 12 格、每格 512 像素；6 张关键画由生图得到，中间 6 张由关键画放大、漂移、收细笔触得到 | 法术的飞行与落点、受击；`fire` 另作连扇时砖缝里冒出来的火 |
-| `fx/troops.webp`（1200×782） | 九名天兵持戟举旗立在云上，品红底生成后抠图 | 哪吒助阵时从两侧压上来，封在场子最远处，直到这一战打完 |
+| `fx/troops.webp`（1200×782） | 九名天兵持戟举旗立在云上，品红底生成后抠图 | 哪吒助阵时列在我方身后的最远处，白牛伏地时另一队从对面合围；手机竖屏两队都在最远处 |
 | `fx/fan_leaf.webp`、`fx/fan_leaf_bent.webp` | 手绘贴图加丝线在 Blender 里渲染：带裂口的宽芭蕉叶，三十六缕丝线，第七缕金色；后一张是被风压弯的样子 | 握在手里的芭蕉扇 |
 | `stage/blaze.webp` | 从烈火底图抠出的火舌，拼成左右可接的一条横幅 | 战场边沿的火线、开局封路的火、试假扇的火 |
 | `stage/{huoyan,cuiyun,moyundong}_mask.webp` | 由战斗底图算出的蒙版：火面与火光、瀑布、水池 | 只让画里的火与水动 |
@@ -52,7 +107,7 @@
 
 ### 火脉残图的砖面
 
-`ui/tile-{relic,vein,pouch,casket}.webp`（各 192×192，一次生成四格再切开）画的是竹简、盘根、药囊、石匣，与砖上的二字短签一一对应；火那块仍用五行的火。`ui/attack-{rake,spade,claw,spear}.webp` 同一做法，是八戒、沙僧、金睛兽与赤焰火妖的普攻图标，悟空仍用原来那根棒。钉耙图标画得短粗，三十来像素下看不清齿数，没有数到九齿。
+`ui/tile-{relic,vein,pouch,casket}.webp`（各 192×192，一次生成四格再切开）画的是竹简、盘根、药囊、石匣，刻在砖面上，不写字；火那块仍用五行的火。`ui/attack-{rake,spade,claw,spear}.webp` 同一做法，是八戒、沙僧、金睛兽与赤焰火妖的普攻图标，悟空仍用原来那根棒。钉耙图标画得短粗，三十来像素下看不清齿数，没有数到九齿。
 
 `ui/hunt-bricks.webp`（768×768，九块拼一张）由生图得到：烧过的炉砖，刻云雷残纹，没有字。格子按下标取其中一块。
 
@@ -73,7 +128,7 @@
 | `title/{far,fire,cloud,road,party,fore,wukong}.webp` | 由标题主图 `bg/title.jpg` 拆成七层，被人物挡住的山路与岩石由生图补画 | 标题的分层景深 |
 | `title/lettering-{main,sub}.webp` | 以霞鹜文楷排出的字形为底稿，由生图加笔触，逐笔核过 | 书名题字 |
 | `ending/wukong_fan_{raise,sweep}.webp` | 以悟空立绘与芭蕉扇为参考生成的背身举扇、扇落两姿 | 结局三扇与连扇四十九扇 |
-| `fonts/wenkai-medium.woff2` | 霞鹜文楷 Medium（SIL OFL 1.1，许可全文在 `fonts/OFL.txt`）按本作用字切出的子集 1192 字，约 245 KB；工具 `build/art/subset_font.py` | 标题、人名、横幅、旁白与选项 |
+| `fonts/wenkai-medium-v2.woff2` | 霞鹜文楷 Medium（SIL OFL 1.1，许可全文在 `fonts/OFL.txt`）按本作用字切出的子集 884 字，约 177 KB；工具 `build/art/subset_font.py` | 标题、名字、短题、数目与末页 |
 
 `bg/title.jpg` 是分层的底稿，也是进标题前先显示的静图，拿不到 WebGL2 时标题就用它，不能删。
 
@@ -120,8 +175,7 @@
 | `ui/bag.webp` | 朱红丝锦囊、厚金扣、青玉绳与金珠 | 导航道具、战斗道具 |
 | `ui/hero.webp` | 金毛猴相悟空半身头像、金箍、朱红巾与象牙金肩甲 | 角色 |
 | `ui/pet.webp` | 青碧水兽头、角、金眼、象牙吻、红缰 | 召唤兽 |
-| `ui/quest.webp` | 展开的空白象牙卷轴、金轴头、朱封与青玉系带 | 任务 |
-| `ui/journal.webp` | 靛蓝布面线装册、空白题签、朱杆毛笔与朱穗。2026-12 补，纯绿底生成后抠底 | 纪闻，原先与任务共用卷轴 |
+| `ui/quest.webp` | 展开的空白象牙卷轴、金轴头、朱封与青玉系带 | 封妖令 |
 | `ui/formation.webp` | 三枚青玉金饰小像组成三角阵，下方青色法环 | 阵型 |
 | `ui/settings.webp` | 八齿青铜齿轮、青玉轴心、朱红点缀 | 设置 |
 | `ui/attack.webp` | 斜向金箍棒、粗金箍头与短朱红丝带 | 攻击 |

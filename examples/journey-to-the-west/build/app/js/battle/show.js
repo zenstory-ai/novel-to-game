@@ -225,7 +225,7 @@ export function createShow({ stage, fx, quake }) {
   async function fall(id, kind, { push = true } = {}) { // ally 倒地留在原处；yield 首领跪伏；mob 化墨散去
     const u = U(id);
     if (!u) return;
-    u.dying = false;
+    u.dying = false; u.fallen = true;
     const down = stage.hasPose(id, 'down');
     if (kind === 'mob') {
       stage.pose(id, down ? 'down' : 'hit');
@@ -254,18 +254,19 @@ export function createShow({ stage, fx, quake }) {
     if (!calm) stage.focus([id], 1.26, 220, { ease: 'out', lift: 0.35 });
     if (down) await stage.tween(u, { sy: 1, sx: 1, rot: 0, ox: stage.inset(id), z: 0 }, 260, 'out');
     else {
-      await stage.tween(u, { rot: -0.25, ox: -u.face * 0.2, z: 0.18 }, 140, 'out');
-      await stage.tween(u, { rot: -1.38, ox: -u.face * 0.1, z: 0.2, sy: 0.96 }, 260, 'in2');
+      // 没有倒地那一姿的（赤焰火妖与几身变化）：腿一软，原地趴下去。横过来放的站姿看着像张掉落的纸
+      await stage.tween(u, { rot: -0.12, ox: -u.face * 0.2, z: 0.12 }, 140, 'out');
+      await stage.tween(u, { rot: 0.1, ox: -u.face * 0.1, z: 0, sy: 0.56, sx: 1.12 }, 260, 'in2');
     }
     const p = stage.pt(id, 'feet'); fx.dust(p.x, p.y, { count: 12, spread: camera.view.tall ? 0.6 : 1 });
     audio.sfx('thud', { volume: 0.5 });
-    await stage.tween(u, { gray: 0.78, bright: 0.72 }, 260);
+    await stage.tween(u, down ? { gray: 0.5, bright: 0.9 } : { gray: 0.78, bright: 0.72 }, 260);
     if (!calm) stage.wide(340);
   }
   async function rise(id) {
     const u = U(id);
     if (!u) return;
-    Object.assign(u, { alpha: 1, dissolve: 0 });
+    Object.assign(u, { alpha: 1, dissolve: 0, fallen: false });
     stage.pose(id, 'idle');
     u.flash = [0.8, 1, 0.8]; u.flashA = 0.7; stage.tween(u, { flashA: 0 }, 420);
     await stage.tween(u, { rot: 0, ox: 0, z: 0, sy: 1, sx: 1, gray: 0, bright: 1 }, 380, 'back');
@@ -274,7 +275,7 @@ export function createShow({ stage, fx, quake }) {
   // ---------- 现形 ----------
   async function phase(id, swap, onRoar) {
     const u = U(id);
-    if (u) u.dying = false;
+    if (u) u.dying = u.fallen = false;
     const p = stage.pt(id);
     u.alpha = 1; u.dissolve = 0;
     if (calm) { swap(); onRoar?.(); stage.pose(id, 'idle'); Object.assign(u, { gray: 0, bright: 1, rot: 0, sy: 1, sx: 1, ox: 0 }); u.flashA = 0.9; await stage.tween(u, { flashA: 0 }, 400); return; }
@@ -336,7 +337,7 @@ export function createShow({ stage, fx, quake }) {
   function sway(side, power = -0.6, dur = 520, stagger = 60) {
     if (calm) return;
     let i = 0;
-    for (const u of [...stage.units.values()].filter((x) => x.side === side && x.alpha > 0.5 && x.gray < 0.5).sort((a, b) => (side === 'enemy' ? b.hx - a.hx : a.hx - b.hx))) {
+    for (const u of [...stage.units.values()].filter((x) => x.side === side && x.alpha > 0.5 && !x.fallen).sort((a, b) => (side === 'enemy' ? b.hx - a.hx : a.hx - b.hx))) {
       stage.tween(u, { gust: power, rot: power * 0.13, ox: Math.sign(power) * u.face * 0.2 }, dur * 0.35, 'out', { delay: i * stagger })
         .then(() => stage.tween(u, { gust: 0, rot: 0, ox: 0 }, dur, 'io'));
       i += 1;
@@ -450,7 +451,7 @@ export function createShow({ stage, fx, quake }) {
     const h = await raiseFan(id, { fake: n === 0 });
     audio.sfx(['firefx', 'fan1', 'fan2', 'fan3'][n]);
     let shown;
-    const foes = [...stage.units.values()].filter((x) => x.side === 'enemy' && x.alpha > 0.5).sort((a, b) => b.hx - a.hx);
+    const foes = [...stage.units.values()].filter((x) => x.side === 'enemy' && x.alpha > 0.5 && !x.fallen).sort((a, b) => b.hx - a.hx); // 已经伏下的不迎风，不然演完又站起来
     const passFoes = (cb) => { const done = new Set(); return (k) => { for (const f of foes) { const q = project(camera.view.rig, f.hx, f.hd, 0); const at = 1 - (q.x - camera.view.left) / camera.view.LW; if (k > at * 0.8 && !done.has(f.id)) { done.add(f.id); cb(f); } } }; };
     const lean = (f, pow) => { if (calm) return; stage.pose(f.id, 'hit'); stage.tween(f, { gust: -pow, rot: -0.2 * pow, ox: -f.face * 0.34 * pow }, 150, 'out').then(() => stage.tween(f, { gust: -pow * 0.5, rot: -0.12 * pow }, 380, 'sine')).then(() => { if (f.pose === 'hit') stage.pose(f.id, 'idle'); return stage.tween(f, { gust: 0, rot: 0, ox: 0 }, 420, 'io'); }); };
 
@@ -543,18 +544,19 @@ export function createShow({ stage, fx, quake }) {
   }
 
   // ---------- 化虫入腹 ----------
-  async function finisher(bugId, bossId, note, unmask) {
+  // kick：里头怎么翻腾由外面定（玩家亲手蹬、顶），给它一套手柄：push(k) 摆到几分、thud(pow) 重重一下
+  async function finisher(bugId, bossId, kick, unmask) {
     const bug = U(bugId), boss = U(bossId), tall = camera.view.tall;
     const gold = ['#ffd75e', '#f2b22c', '#ffe9a6'];
     const settle = () => { unmask?.(); stage.pose(bugId, 'idle'); Object.assign(bug, { size: 1, glow: 0, X: bug.hx, d: bug.hd, z: 0, rot: 0, ox: 0, sx: 1, sy: 1 }); };
-    if (calm) { bug.alpha = 0; boss.glowCol = [1, 0.75, 0.2]; await stage.tween(boss, { glow: 1.2 }, 400); await note(); boss.glow = 0; settle(); bug.alpha = 1; return; }
+    if (calm) { bug.alpha = 0; boss.glowCol = [1, 0.75, 0.2]; await stage.tween(boss, { glow: 1.2 }, 400); await kick({ push: () => {}, thud: () => {} }); stage.pose(bossId, 'down'); boss.glow = 0; settle(); bug.alpha = 1; return; }
     spotlight([bugId, bossId], 0.72, 320);
     await stage.focus([bugId], tall ? 1.7 : 1.75, 420, { lift: 0.4 });
     bug.glowCol = [1, 0.82, 0.3]; bug.glow = 0.9;
     await stage.tween(bug, { size: 0.42, z: 1.15 }, 300, 'io');
     // 一点金光绕着弯扑向罗刹女的口。镜头一路跟着它，不推空地
     const x0 = bug.X, d0 = bug.d, x1 = boss.X + boss.face * 0.12, d1 = boss.d - 0.2, z0 = bug.z, z1 = boss.stand * 0.83;
-    const c0 = { ...camera.cam }, rig = camera.view.rig, end = project(rig, boss.X, boss.d, boss.stand * 0.72), Z = tall ? 1.6 : 1.7;
+    const c0 = { ...camera.cam }, rig = camera.view.rig, end = project(rig, boss.X, boss.d, boss.stand * 0.72), Z = tall ? 2.5 : 1.7; // 竖屏上人小，凑近些才看得清肚子里的动静
     let mark = 0;
     await stage.tween({ k: 0 }, { k: 1 }, 1000, 'io', { step: (e, k) => {
       const s = Math.sin(e * Math.PI);
@@ -567,30 +569,30 @@ export function createShow({ stage, fx, quake }) {
     bug.alpha = 0; stage.hitStop(140);
     audio.sfx('ke');
     const p = stage.pt(bossId, 'head'); fx.sparks(p.x, p.y, gold, 14);
-    // 腹中翻腾：金光从里头透出来，一下重过一下；题榜挂着的时候也不停
+    // 腹中翻腾：金光从里头透出来，往下蹬身子就往下沉，往上顶就整个人掂起来
     boss.glowCol = [1, 0.72, 0.2];
     stage.pose(bossId, 'hit');
-    const churn = async (i, pow) => {
+    const thud = (pow) => {
       quake(3 + pow * 2.4); audio.sfx('thud', { volume: Math.min(0.9, 0.5 + pow * 0.2) });
-      boss.glow = 0.7 + pow * 0.5; stage.tween(boss, { glow: 0.2 }, 240);
+      boss.glow = 0.7 + pow * 0.5; stage.tween(boss, { glow: 0.3 }, 260);
       const c = stage.pt(bossId); fx.ring(c.x, c.y + 10, { el: '金', r: 60 + pow * 30, squash: 0.8 });
-      await stage.tween(boss, { ox: (i % 2 ? 1 : -1) * 0.14, rot: (i % 2 ? 1 : -1) * 0.11, sy: 0.94 }, 100, 'out');
-      await stage.tween(boss, { ox: 0, rot: 0.06, sy: 0.98 }, 130, 'io');
     };
-    for (let i = 0; i < 3; i += 1) await churn(i, i);
-    let reading = true;
-    const read = note().then(() => { reading = false; });
+    for (let i = 0; i < 2; i += 1) { thud(i); await stage.tween(boss, { ox: (i % 2 ? 1 : -1) * 0.14, rot: (i % 2 ? 1 : -1) * 0.11 }, 100, 'out'); await stage.tween(boss, { ox: 0, rot: 0.06 }, 130, 'io'); }
+    // k 从 0 到 1：前半往下沉，后半往上顶
+    const push = (k) => { const dn = Math.min(1, k / 0.42), up = Math.max(0, (k - 0.42) / 0.58), low = dn * (1 - up); Object.assign(boss, { sy: 1 - low * 0.17 + up * 0.06, sx: 1 + low * 0.1 - up * 0.04, z: up * 0.34, ox: Math.sin(k * 26) * 0.05, rot: 0.06 + low * 0.1 - up * 0.2 }); };
+    await kick({ push, thud });
+    thud(2); stage.hitStop(110);
     stage.wide(460); lightsUp(420);
-    // 从口里跳出来，落回阵前已是悟空本相
-    (async () => { let i = 3; while (reading && boss.pose === 'hit') { await wait(300); if (reading) await churn(i += 1, 0.8); } })();
-    await wait(1250);
+    // 倒在地上打滚
+    stage.tween(boss, { z: 0, sy: 1, sx: 1, rot: 0 }, 200, 'in2').then(() => { stage.pose(bossId, 'down'); quake(4); });
+    (async () => { await wait(260); for (let i = 0; i < 4; i += 1) { audio.sfx('thud', { volume: 0.3 }); await stage.tween(boss, { ox: (i % 2 ? -0.3 : 0.3), rot: (i % 2 ? -0.1 : 0.1) }, 230, 'io'); } stage.tween(boss, { ox: 0, rot: 0 }, 200); })();
+    await wait(620);
     Object.assign(bug, { size: 0.12, X: boss.X + boss.face * 0.2, d: boss.d - 0.2, z: z1, alpha: 1, glow: 1, rot: 0 });
     await stage.tween(bug, { X: bug.hx, d: bug.hd, size: 0.5 }, 520, 'sine', { step: (e, k) => { bug.z = z1 * (1 - e) + Math.sin(e * Math.PI) * 1.1 + 0.4 * e; const q = stage.pt(bugId); if (k - (mark % 1) > 0.02 || k < 0.02) fx.trail(q.x, q.y, gold, 1, 0.8); } });
     const q = stage.pt(bugId); fx.smoke(q.x, q.y, { count: 18 }); audio.sfx('transform', { volume: 0.6 });
     settle(); Object.assign(bug, { flash: [1, 0.96, 0.8], flashA: 0.9, sy: 0.8, sx: 1.1 });
     stage.tween(bug, { flashA: 0 }, 320); stage.tween(bug, { sy: 1, sx: 1 }, 300, 'back');
-    await read;
-    stage.tween(boss, { glow: 0 }, 300);
+    await stage.tween(boss, { glow: 0 }, 300);
   }
 
   return { menace, rest, enter, land, lunge, cast, missile, surge, hit, dodge, fall, rise, phase, gust, sway, fan, quickFan, blow, finisher, spotlight, lightsUp, punch };

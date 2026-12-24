@@ -52,8 +52,8 @@ export async function inkClose() {
   overlay().querySelector('.wipe')?.remove();
   el = h('canvas.ink', { width: N, height: N });
   overlay().append(el);
-  const world = document.querySelector('#stage .world, #stage .screen');
-  if (world && !calm()) world.animate([{ transform: 'scale(1)', filter: 'blur(0)' }, { transform: 'scale(1.35)', filter: 'blur(3px)' }], { duration: ms(520), easing: 'cubic-bezier(.6,0,.9,.4)' });
+  const seen = [...document.querySelectorAll('#stage > .screen:not(.hidden)')].pop(); // 眼前这一层
+  if (seen && !calm()) seen.animate([{ transform: 'scale(1)', filter: 'blur(0)' }, { transform: 'scale(1.35)', filter: 'blur(3px)' }], { duration: ms(520), easing: 'cubic-bezier(.6,0,.9,.4)' });
   await run(el, 0, 1, 520, false);
 }
 export async function inkOpen() {

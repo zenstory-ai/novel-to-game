@@ -40,17 +40,17 @@ NovelToGame 包含 5 个开源技能，装进 Claude Code、Codex 或 Kimi Code 
 ### 西游记 · 三借芭蕉扇
 
 <p>
-  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/01-title.jpg" alt="标题画面：悟空执棒望向烧着的火焰山，师徒三人与白马走在山路上，左上是书名与「踏上火焰山」" width="49%"></a>
-  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/battle.jpg" alt="积雷山之战：牛魔王一方在左、悟空一行在右，上缘行动顺序条，下方指令面板" width="49%"></a>
-  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/02-village.jpg" alt="师徒一行走在彩绘的火焰山庄里，四角是小地图、任务追踪与功能按钮" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/01-title.jpg" alt="标题画面：悟空执棒望向烧着的火焰山，师徒三人与白马走在山路上，左上是书名与「开始」" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/screenshots/battle.jpg" alt="积雷山之战：牛魔王一方在左、悟空一行在右，上缘行动顺序条，我方脚下一排圆形指令" width="49%"></a>
+  <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/02-village.jpg" alt="师徒一行走在彩绘的火焰山庄里，四角是头像与目标圆牌、小地图、功能图标，画面上没有说明文字" width="49%"></a>
   <a href="https://xiyouji.vibecoco.ai"><img src="examples/journey-to-the-west/qa/evidence/08-fans.jpg" alt="结尾由玩家按住连扇：悟空举起芭蕉扇扑火，画面上写着还剩三十四扇，罗刹女站在一旁" width="49%"></a>
 </p>
 
 **一扇吹出五万里。走回去，接任务，一回合一回合把火焰山打回来。**
 
-改编自原著第五十九至六十一回的《梦幻西游》式回合制 RPG。四张彩绘地图可点击行走，找头顶「!」的 NPC 接任务、点追踪自动寻路，主线间隙还能刷封妖令日常。攒历练与银两买装备、学法术、带召唤兽，靠五行相克、愤怒特技和七十二变打赢回合战，最后把正面硬拼不过的牛魔王变成火焰山上的一场雨。
+改编自原著第五十九至六十一回的《梦幻西游》式回合制 RPG。四张彩绘地图可点击行走，找头顶「!」的 NPC 接任务、点左上的目标圆牌自动寻路，主线间隙还能刷封妖令日常。攒历练与银两买装备、学法术、带召唤兽，靠五行相克、愤怒特技和七十二变打赢回合战，最后把正面硬拼不过的牛魔王变成火焰山上的一场雨。
 
-原著第六十回写明，这山火是悟空当年蹬倒丹炉落下的。游戏把这笔旧账交到玩家手里：拔根毫毛变铜钱买糕、直接去扇火口、顶着牛魔王的脸许诺，当场都没事，后面的路上会遇见替你垫账的人；断火根的四十九扇，由你亲手扇完。
+原著第六十回写明，这山火是悟空当年蹬倒丹炉落下的。游戏把这笔旧账交到玩家手里：拔根毫毛变铜钱买糕、直接去扇火口、顶着牛魔王的脸许诺，当场都没事，后面的路上会遇见替你垫账的人；断火根的四十九扇，由你亲手扇完。剧情没有对话框，也没有旁白：人物在画里演，话是头顶的一句气泡，合脚印、拖扇柄、割缰绳都由你动手。
 
 **[浏览器试玩](https://xiyouji.vibecoco.ai)** · [改编工作区](examples/journey-to-the-west/) · 流程约 45–90 分钟 · 全年龄 · 可玩原型
 
@@ -178,7 +178,7 @@ codex plugin add novel-to-game@novel-to-game-skills
 ```markdown
 | 改动 | 玩家做什么 | 之后在哪里看见 | 原著依据 | 原创 |
 |---|---|---|---|---|
-| 一枚铜钱 | 头一回找卖糕少年：付十两，或拔毫毛变个铜钱 | 毛钱当场没事。假扇败露后上积雷山必经庄子，少年摊开手，掌心是根猴毛：补二十两（不够则有多少补多少，不到糕价的记「没补足」）或收回毫毛；收回后他当场挑担往阴处走。从哪条路进庄子，他都迎在跟前 | 第 59 回拔毫毛变铜钱买糕、「若知糕粉米，敬求鐵扇仙」 | 毫毛现形、找上门、补钱 |
+| 一枚铜钱 | 头一回找卖糕少年：付十两，或拔毫毛变个铜钱（钱上还拖着一截猴尾巴） | 毛钱当场没事。假扇败露后上积雷山必经庄子，少年叫住他，摊开手，掌心是根猴毛：补二十两（不够则有多少补多少，不到糕价的记「没补足」）或拈回毫毛；收回后他当场挑担往阴处走。从哪条路进庄子，他都迎在跟前 | 第 59 回拔毫毛变铜钱买糕、「若知糕粉米，敬求鐵扇仙」 | 毫毛现形、找上门、补钱 |
 ```
 
 [`qa/verification.json`](examples/journey-to-the-west/qa/verification.json) 记录了浏览器从头打通结局并重开游戏的实测结果：
