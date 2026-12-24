@@ -12,10 +12,10 @@
 .hero-badge .face { position: absolute; inset: 5px; }
 .hero-badge .lv { position: absolute; right: -5px; bottom: -4px; min-width: 25px; height: 25px; padding: 0 5px; display: grid; place-items: center; border-radius: 13px; font-size: 15px; font-weight: 800; line-height: 1; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a, 0 2px 5px rgba(10, 4, 2, 0.5); font-variant-numeric: tabular-nums; }
 .purse { display: flex; align-items: center; gap: 5px; }
-.hud .gain { display: block; position: absolute; left: 50%; top: -34px; translate: -50% 0; font-family: var(--serif); font-size: 26px; font-weight: 900; color: #ffe27a; text-shadow: 0 0 4px #3b1c06, 0 2px 0 #3b1c06; animation: gain-up 1.2s both; pointer-events: none; }
-.hud .purse .gain { left: 74%; top: 30px; }
 .hud .purse { position: relative; }
-@keyframes gain-up { 0% { opacity: 0; transform: translateY(18px) scale(0.5); } 18%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-16px); } }
+/* 得了什么：背囊上方一样一行，银两写在钱袋旁边 */
+.hud-icons > .gains { right: 0; bottom: calc(100% + 10px); }
+.hud .purse > .gains { left: calc(100% + 12px); top: 50%; translate: 0 -50%; }
 .purse img { width: 27px; height: 27px; filter: drop-shadow(0 2px 3px rgba(10, 4, 2, 0.6)); }
 .money { font-size: 20px; font-weight: 800; color: #ffe9b0; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; font-variant-numeric: tabular-nums; }
 
@@ -23,6 +23,11 @@
 .goals { left: calc(var(--edge) + 5px); top: calc(var(--edge) + 86px); display: grid; gap: 24px; }
 .goals .goal-disc { animation: goal-in 0.42s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .goal-disc.side { --g: 48px; margin-left: 6px; }
+/* 头像旁一行：去哪、为什么。深底向右淡出，不框起来 */
+.goal-line { position: absolute; left: calc(100% + 1px); top: 50%; translate: 0 -50%; padding: 4px 34px 5px 11px; white-space: nowrap; text-align: left; font-size: 18px; font-weight: 700; line-height: 1.35; color: #fff0cc; text-shadow: 0 0 3px #1a0d06, 0 1px 2px #1a0d06; background: linear-gradient(90deg, rgba(24, 13, 9, 0.8), rgba(24, 13, 9, 0.62) 62%, rgba(24, 13, 9, 0)); border-radius: 6px 0 0 6px; }
+.goal-disc.side .goal-line { left: calc(100% + 9px); font-size: 14px; font-weight: 600; color: #e9d7ae; }
+.goal-disc.flash .goal-line { animation: goal-flash 1.5s; }
+@keyframes goal-flash { 0%, 100% { filter: none; } 18%, 62% { filter: brightness(1.5) drop-shadow(0 0 7px rgba(255, 214, 120, 0.9)); } 40% { filter: brightness(1.1); } }
 .goal-disc.side .face { border-color: #86d3c6; box-shadow: 0 0 0 1px #0b3f3a, 0 2px 6px rgba(0, 0, 0, 0.5); }
 .beads { position: absolute; inset: -8px; pointer-events: none; }
 .beads i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #1f1109; box-shadow: 0 0 0 1px rgba(159, 224, 210, 0.75); transform: rotate(calc(var(--i) * 36deg)) translateY(calc(var(--g) / -2 - 5px)); }
@@ -32,8 +37,9 @@
 .minimap canvas { display: block; width: 100%; height: 100%; border-radius: 8px; cursor: pointer; box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 3.5px #c99d54, 0 0 0 4.5px #4a2a10, 0 6px 16px rgba(10, 4, 2, 0.5); }
 
 /* 右下几枚圆牌，与战斗里同一副样子 */
-.hud-icons { right: var(--edge); bottom: calc(var(--edge) + var(--safe-b)); display: flex; gap: 15px; }
-#app:has(#overlay > .mask:not(.clear)) .hud-icons { opacity: 0; visibility: hidden; }
+.hud-icons { right: var(--edge); bottom: calc(var(--edge) + 18px + var(--safe-b)); display: flex; gap: 15px; }
+.hud-name { position: absolute; left: 50%; top: calc(100% + 5px); translate: -50% 0; white-space: nowrap; font-size: 14px; font-weight: 600; line-height: 1.2; color: #fff0cc; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+#app:has(#overlay > .mask:not(.clear)) :is(.hud-icons, .goals) { opacity: 0; visibility: hidden; }
 .hud-icon { position: relative; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 50% 34%, #7a4433, #35190f 62%, #1c0d08); box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 3.5px #d9ac5e, 0 0 0 4.5px #4a2a10, 0 6px 14px rgba(10, 4, 2, 0.55), inset 0 2px 3px rgba(255, 226, 170, 0.4); transition: transform 0.14s, filter 0.14s; }
 .hud-icon img { width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(10, 4, 2, 0.7)); }
 .hud-icon:hover { transform: translateY(-3px); filter: brightness(1.18); }
@@ -46,12 +52,12 @@
 
 /* 去处上摆着的两样：拿一样 */
 .mask.spot-pick { background: radial-gradient(circle at 50% 50%, rgba(15, 9, 5, 0.1), rgba(15, 9, 5, 0.42)); cursor: pointer; }
-.spot-items { position: absolute; display: flex; gap: 22px; translate: -50% -50%; }
+.spot-items { position: absolute; display: flex; gap: 58px; translate: -50% -50%; }
+#app:has(#overlay > .spot-pick) .goals .side { visibility: hidden; }
 .opt.spot-item { position: relative; display: block; width: 78px; height: 78px; padding: 0; border-radius: 50%; border: 0; background: #2a1712; box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 4px #e0b566, 0 0 0 5px #4a2a10, 0 10px 20px rgba(10, 4, 2, 0.6); animation: goal-in 0.26s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 .spot-item img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.spot-item em { position: absolute; right: -6px; bottom: -4px; min-width: 28px; height: 26px; padding: 0 6px; display: grid; place-items: center; border-radius: 13px; font-style: normal; font-size: 16px; font-weight: 800; color: #fff3d8; background: #7d2116; box-shadow: 0 0 0 1.5px #e9c27a; }
 .opt.spot-item.sel { transform: scale(1.18); box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 5px #ffe29a, 0 0 26px rgba(255, 206, 110, 0.75); }
-.spot-items:has(.sel) .spot-item:not(.sel) { filter: brightness(0.55); }
+.spot-items:has(.sel) .spot-item:not(.sel) > img { filter: brightness(0.6); }
 
 @media (max-width: 700px), (max-height: 440px) {
   .hud { --edge: 8px; --g: 54px; }
@@ -64,9 +70,13 @@
   .hud-hero { gap: 10px; }
   .goals { left: var(--edge); top: calc(var(--edge) + 66px); gap: 20px; }
   .goal-disc.side { --g: 44px; }
-  .hud-icons { gap: 13px; right: 12px; bottom: calc(12px + var(--safe-b)); }
+  .hud-icons { gap: 13px; right: 12px; bottom: calc(30px + var(--safe-b)); }
   .hud-icon { width: 48px; height: 48px; }
+  .hud-name { font-size: 13px; }
+  .goal-line { font-size: 15px; padding: 3px 22px 4px 8px; }
+  .goal-disc.side .goal-line { font-size: 13px; }
 }
+@media (max-height: 440px) { .hud-icons { bottom: calc(24px + var(--safe-b)); } .hud-name { top: calc(100% + 3px); } }
 
 /* ---------- 标题 ---------- */
 .title { background: #e9c79c; }

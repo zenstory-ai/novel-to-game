@@ -216,6 +216,14 @@ img { -webkit-user-drag: none; }
 body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 右上角让给跳过 */
 .gesture-skip { position: absolute; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); }
 
+/* 场上圆画底下的名字与一行注；得了什么的那几行 */
+.opt-name, .opt-note { position: absolute; left: 50%; translate: -50% 0; width: max-content; text-align: center; pointer-events: none; }
+.opt-name { top: calc(100% + 7px); font-family: var(--kai); font-size: 17px; font-weight: 800; line-height: 1.3; letter-spacing: 0.03em; white-space: nowrap; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 4px #1a0d06, 0 0 7px #1a0d06, 0 2px 3px #1a0d06; }
+.opt-note { top: calc(100% + 32px); max-width: 8em; padding: 2px 8px 3px; border-radius: 7px; font-family: var(--serif); font-size: 14px; font-weight: 600; line-height: 1.35; white-space: normal; text-wrap: balance; color: #e9d7ae; background: rgba(28, 15, 10, 0.72); }
+.gains { position: absolute; z-index: 6; display: grid; justify-items: end; gap: 3px; width: max-content; pointer-events: none; }
+.gains b { padding: 2px 10px 3px; border-radius: 7px; font-family: var(--serif); font-size: 17px; font-weight: 700; line-height: 1.35; color: #ffe9a8; background: linear-gradient(90deg, rgba(28, 15, 10, 0.5), rgba(28, 15, 10, 0.82)); text-shadow: 0 1px 2px #1a0d06; animation: gain-in 0.3s cubic-bezier(0.2, 1.3, 0.4, 1); }
+@keyframes gain-in { from { opacity: 0; transform: translateY(12px); } }
+
 /* 目标牌：漆边圆像，右下叠着为了什么 */
 .goal-disc { position: relative; width: var(--g, 56px); height: var(--g, 56px); border-radius: 50%; transition: transform 0.14s, filter 0.14s; }
 .goal-disc:hover { transform: scale(1.06); filter: brightness(1.12); }
@@ -302,10 +310,12 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
   .closeup, .closeup.furnace { width: min(94vw, calc(52vh * var(--ar))); }
   .toasts { top: 64px; }
   .teach { font-size: 16px; }
+  .opt-name, .gains b { font-size: 15px; } .opt-note { font-size: 13px; }
 }
 /* 横握的手机：高度不到四百，头像高出画面也不要紧，话框压矮 */
 @media (max-height: 440px) {
   .teach { font-size: 15px; }
+  .opt-name { font-size: 14px; } .gains b { font-size: 15px; } .opt-note { font-size: 13px; top: calc(100% + 27px); }
   .mask { padding: 8px 14px; }
   .chapter-in { gap: 8px; }
   .chapter .emblem { width: 76px; height: 76px; }

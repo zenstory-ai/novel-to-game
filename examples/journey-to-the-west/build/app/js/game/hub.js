@@ -9,30 +9,34 @@ import { createWorld } from '../world/scene.js';
 import { createHud } from '../world/hud.js';
 import {
   mainQuest, bountyQuest, bullUnmasked, portalLocked, npcPresent, followers, portalToward, bountyOpen, acceptBounty, reportBounty,
-  explore, pendingTeam, pendingPets, barksFor, npcLook, landmarkLook, cakeOpen, hairOwed, shedsBurnt, demonName,
+  explore, pendingTeam, pendingPets, barksFor, npcLook, landmarkLook, itemLabel, cakeOpen, hairOwed, shedsBurnt, demonName,
 } from '../rules/campaign.js';
-import { wipe, modalOpen, room } from '../ui/dialogue.js';
+import { say, wipe, modalOpen, room } from '../ui/dialogue.js';
 import { openMembers, openBag, openShop, openSettings, expLine } from '../ui/panels.js';
-import { bubble, fly, pickCards, peekable } from '../ui/kit.js';
+import { bubble, fly, pickCards } from '../ui/kit.js';
+import { teach } from '../ui/teach.js';
+import { ITEMS, EQUIPS } from '../data/combat.js';
+import { BRIEF } from '../data/brief.js';
+import { STORY } from '../data/story.js';
 import { buyCake, hairInPalm, offeringBook } from './field.js';
 import { stepPrint } from './closeups.js';
 import { audio } from '../core/audio.js';
 
-const FAN = itemArt('truefan');
 const WARES = { gaoshao: itemArt('jinchuang'), laozhe: itemArt('jingtie') }; // 走近了才亮出来
 // 地名就用通往那里的那座阵上写的
 const SIGN = Object.fromEntries(Object.values(SCENES).flatMap((s) => Object.values(s.portals).map((p) => [p.to, p.label])));
 const face = (key) => h('span.face', { style: faceStyle(key) });
-const place = (scene) => h('img.round', { src: placeArt(scene), alt: '' });
 const rewardArt = (o) => (o.reward.items ? itemArt(Object.keys(o.reward.items)[0]) : uiArt('coin'));
 const eitherOr = (def) => def.options.length === 2 && !def.decide;
+
+const stockOf = (c) => ({ ...c.items, ...c.equipBag });
 
 const factsOf = (c) => (shedsBurnt(c) ? ['burnt'] : []); // 地图上看得见的后果
 
 export function createHub(game) {
   const root = h('div.screen.world.hidden', { data: { ui: 'world' } });
   game.stage.append(root);
-  let world = null, hud = null, busy = false, travel = null, mounted = false, frameN = 0, saying = null, sayer = null;
+  let world = null, hud = null, busy = false, travel = null, mounted = false, frameN = 0, saying = null, sayer = null, tip = null;
   const C = () => game.c;
 
   function mount() {
@@ -71,6 +75,13 @@ export function createHub(game) {
   }
   // 没事可办，把他最近说过的那一泡再说一遍
   const again = (id) => (settings.seen[`last-${id}`] ? mutter(id, settings.seen[`last-${id}`]) : null);
+  // 收了什么按行囊里实际多出来的数写；翻不出差数的（早落了账），就是一件
+  let stock = {};
+  function gained(keys) {
+    const c = C(), now = stockOf(c);
+    hud.gain('bag', keys.map((k) => ({ name: EQUIPS[k]?.name ?? itemLabel(c, k).name, n: ITEMS[k]?.target === 'none' ? 1 : Math.max(1, (now[k] ?? 0) - (stock[k] ?? 0)) })));
+    stock = now;
+  }
   const gift = (from, items, to = 'bag') => { audio.sfx('coin'); return fly(items, typeof from === 'string' ? () => world.headOf(from) : from, hud.at(to)); };
 
   // ---------- 场景里有谁 ----------
@@ -85,7 +96,7 @@ export function createHub(game) {
       if (quest.scene === sceneId && quest.npc === id) mark = '!';
       else if (id === 'tudi' && bountyOpen(c)) mark = b.state === 'report' ? 'check' : b.state === 'idle' ? 'scroll' : null;
       const look = npcLook(c, sceneId, id);
-      list.push({ id, art: look.art ?? n.art, name: id === 'tudi' && look.title !== n.title ? look.title : look.name ?? n.name, x: look.at[0], y: look.at[1], h: look.h ?? n.h, kind: n.foe ? 'foe' : 'npc', still: !!n.foe, meet: n.meet, mark, ware: WARES[id] ?? null });
+      list.push({ id, art: look.art ?? n.art, name: id === 'tudi' && look.title !== n.title ? look.title : look.name ?? n.name, x: look.at[0], y: look.at[1], h: look.h ?? n.h, kind: n.foe ? 'foe' : 'npc', still: !!n.foe, named: !n.foe && (id !== 'fakeBajie' || !!look.name), meet: n.meet, mark, ware: WARES[id] ?? null });
     }
     if (b.state === 'hunt' && b.demon?.scene === sceneId) list.push({ id: b.demon.id, art: b.demon.art, name: demonName(b.demon), x: b.demon.x, y: b.demon.y, h: 112, kind: 'foe', wander: true, bounty: true });
     return list;
@@ -95,13 +106,14 @@ export function createHub(game) {
     if (!world?.sceneId) return;
     const c = C();
     const scene = SCENES[world.sceneId];
+    const via = portalToward(scene.id, mainQuest(c).scene);
     world.setActors(actorsFor(scene.id));
-    world.setPortals(Object.entries(scene.portals).map(([id, p]) => ({ id, to: p.to, x: p.at[0], y: p.at[1], name: p.label, locked: !!portalLocked(c, p.to) })));
+    world.setPortals(Object.entries(scene.portals).map(([id, p]) => ({ id, to: p.to, x: p.at[0], y: p.at[1], name: p.label, locked: portalLocked(c, p.to), aim: id === via })));
     world.setSpots(Object.entries(scene.landmarks ?? {}).map(([id, s]) => {
       const look = landmarkLook(c, scene.id, id), def = LANDMARKS[id];
       return { id, name: look.name, x: s.at[0], y: s.at[1], done: look.done, again: !eitherOr(def), items: eitherOr(def) ? def.options.map(rewardArt) : null };
     }));
-    const side = bountyQuest(c), main = mainQuest(c, scene.id);
+    const side = bountyQuest(c, scene.id), main = mainQuest(c, scene.id);
     hud.goals(bullUnmasked(c) ? 'rematch' : c.stage, main, side && { ...side, bounty: c.bounty });
     hud.hero(expLine(c));
     hud.beads({ hero: pendingTeam(c), pet: pendingPets(c) });
@@ -136,6 +148,7 @@ export function createHub(game) {
     c.world = { scene: sceneId, x: world.position()[0], y: world.position()[1] };
     game.save(); // 到了哪儿就记在哪儿：这时退出，回来不必从上一处走起
     refresh();
+    stock = stockOf(c);
     // 毫毛变的铜钱现了形：进庄子就被叫住。画面展开这一刻就锁住，免得刚起步又被拦下
     const called = sceneId === 'village' && hairOwed(c);
     world.lock(called || hold);
@@ -151,7 +164,11 @@ export function createHub(game) {
     if (travel && !hold) continueTravel();
   }
   // 头一回到这张图，地名亮两秒；正说着话就等说完
-  function greet() { if (visible() && !busy && !modalOpen() && firstTime(`place-${world.sceneId}`)) hud.place(SIGN[world.sceneId]); }
+  function greet() {
+    if (!visible() || busy || modalOpen()) return;
+    if (firstTime(`place-${world.sceneId}`)) hud.place(SIGN[world.sceneId]);
+    if (pendingTeam(C()) > 0) tip = teach('points', () => (visible() && !busy && !modalOpen() ? hud.at('hero') : null), '升级得了点数，点这里加', { until: () => pendingTeam(C()) === 0 });
+  }
   async function hairReturned() {
     const c = C();
     const { at, shade } = SCENES.village.npcs.gaoshao;
@@ -171,9 +188,10 @@ export function createHub(game) {
   }
 
   // 在地图上演一段：左右的图标收起，镜头听戏里的，演完放开。hold 是演完紧接着换场，先不放，免得镜头又退回去
-  const unstage = () => { root.classList.remove('staged'); world.free(); };
+  const unstage = () => { root.classList.remove('staged'); world.free(); world.hush(false); };
   async function film(fn, { hold = false } = {}) {
     root.classList.add('staged');
+    world.hush(true);
     saying?.close();
     try { return await fn(world); } finally { if (!hold && visible()) unstage(); }
   }
@@ -182,6 +200,7 @@ export function createHub(game) {
   async function run(fn) {
     if (busy) return;
     busy = true; travel = null;
+    stock = stockOf(C());
     world.lock(true); world.stop();
     saying?.close();
     try { await fn(); } finally {
@@ -211,8 +230,8 @@ export function createHub(game) {
 
   function tudi(a) {
     const c = C(), b = c.bounty;
-    if (!bountyOpen(c)) return show('tudi', place('cuiyun'), 'arrow', FAN);
-    if (b.state === 'hunt') return show('tudi', place(b.demon.scene), 'arrow', face(b.demon.art));
+    if (!bountyOpen(c)) return hud.flash('main');
+    if (b.state === 'hunt') return hud.flash('bounty');
     return run(async () => {
       if (b.state === 'report') {
         reportBounty(c);
@@ -222,23 +241,23 @@ export function createHub(game) {
         game.save();
         await show('tudi', uiArt('quest'), 'check');
         // 十环满了：谢礼这时才抛过来，下一轮等再来点他
-        if (!b.ring) { await wait(500); await gift('tudi', (roundGift ?? []).map(itemArt)); roundGift = null; return; }
+        if (!b.ring) { await wait(500); const keys = roundGift ?? []; roundGift = null; await Promise.all([say(STORY.bounty.roundDone), gift('tudi', keys.map(itemArt)).then(() => gained(keys))]); return; }
       }
-      await speak('tudi');
+      if (!b.total) await say(STORY.bounty.offer); else await speak('tudi'); // 头一回先问他接不接，往后点他就是接
       if (!acceptBounty(c)) return;
       audio.sfx('quest');
       const disc = hud.at('bounty');
       if (disc) await fly(uiArt('quest'), () => world.headOf('tudi'), disc);
       game.save();
       refresh();
-      await show('tudi', place(c.bounty.demon.scene), 'arrow', face(c.bounty.demon.art)); // 往哪去，除哪一个
+      hud.flash('bounty'); // 往哪去，除哪一个，写在那一行
     });
   }
   let roundGift = null; // 满十环的那件谢礼，已经落账，只等他亲手抛过来
 
   // ---------- 过阵与支路 ----------
-  // 过不去：头顶冒出还差的那一样
-  function barred(to) { travel = null; if (to === 'huokou') show('hero', face('luosha'), 'arrow', FAN); else show('hero', place('huokou')); }
+  // 过不去：那枚圆画晃一晃，还差哪一件写在它底下
+  function barred(to) { travel = null; audio.sfx('thud', { volume: 0.4 }); world.balk(to); }
   async function onPortal(p) {
     if (busy || modalOpen()) return;
     const locked = portalLocked(C(), p.to);
@@ -257,9 +276,10 @@ export function createHub(game) {
   function pickOne(s, def) {
     return new Promise((resolve) => {
       const [x, y] = world.screenOf(s.x, s.y);
-      const cards = def.options.map((o) => peekable(h('button.opt.spot-item', { type: 'button', data: { key: o.key }, 'aria-label': o.label }, h('img', { src: rewardArt(o), alt: '' }), o.reward.money && h('em', {}, o.reward.money)), `spot-${o.key}`, () => ({ pic: rewardArt(o), name: o.label })));
-      const done = (key) => { window.removeEventListener('keydown', onKey, true); mask.remove(); resolve({ key, from: at }); };
-      const row = h('div.spot-items', { style: { left: `${Math.max(96, Math.min(innerWidth - 96, x))}px`, top: `${Math.max(90, Math.min(innerHeight - 70, y - 150))}px` } }, cards);
+      const note = (o) => BRIEF[Object.keys(o.reward.items ?? {})[0]];
+      const cards = def.options.map((o) => h('button.opt.spot-item', { type: 'button', data: { key: o.key }, 'aria-label': [o.label, note(o)].filter(Boolean).join('：') }, h('img', { src: rewardArt(o), alt: '' }), h('b.opt-name', {}, o.label), note(o) && h('span.opt-note', {}, note(o))));
+      const done = (key) => { window.removeEventListener('keydown', onKey, true); mask.remove(); world.open(null); resolve({ key, from: at }); };
+      const row = h('div.spot-items', { style: { left: `${Math.max(150, Math.min(innerWidth - 150, x))}px`, top: `${Math.max(90, Math.min(innerHeight - 130, y - 150))}px` } }, cards);
       const mask = h('div.mask.clear.spot-pick', { data: { ui: 'landmark' }, onclick: (e) => { if (e.target === mask) done(null); } }, row);
       let at = null;
       const picks = pickCards(cards, { onPick: (key) => { const r = cards.find((c) => c.dataset.key === key).getBoundingClientRect(); at = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; done(key); } });
@@ -270,6 +290,7 @@ export function createHub(game) {
       };
       window.addEventListener('keydown', onKey, true);
       armGuard(mask, 260);
+      world.open(s.id);
       document.getElementById('overlay').append(mask);
     });
   }
@@ -286,7 +307,7 @@ export function createHub(game) {
         refresh();
         game.save();
         await gift(from, rewardArt(done), done.reward.money ? 'purse' : 'bag');
-        hud.gain(done.reward.money ? 'purse' : 'bag', done.reward.money ?? Object.values(done.reward.items)[0]);
+        if (done.reward.money) hud.gain('purse', [{ name: '银两', n: done.reward.money }]); else gained(Object.keys(done.reward.items));
         return;
       }
       if (def.show === 'step') {
@@ -333,6 +354,7 @@ export function createHub(game) {
     const c = C();
     const onChange = () => { game.save(); refresh(); }, cut = saying && sayer; // 他正说着话就开了面板：话先收起来，关了面板接着说
     saying?.close();
+    if (key === 'hero') tip?.stop(true);
     world.lock(true);
     const p = key === 'hero' ? openMembers(c, { onChange }) : key === 'pet' ? openMembers(c, { pets: true, onChange }) : key === 'bag' ? openBag(c, { onChange })
       : openSettings({ inGame: true, onSave: () => { remember(); game.save(); }, onTitle: () => { remember(); game.save(); game.toTitle(); }, onApply: () => game.applySettings() });
@@ -344,7 +366,7 @@ export function createHub(game) {
     get sceneId() { return world?.sceneId ?? null; },
     get busy() { return busy; },
     // 场上谁把东西抛给悟空：飞进背囊
-    gift: (from, keys) => gift(from, keys.map(itemArt)),
+    gift: (from, keys) => gift(from, keys.map(itemArt)).then(() => gained(keys)),
     // 新收的伙伴：头像飞进角色那枚图标
     async recruit(key) { refresh(); await fly(face(key), () => world.headOf('hero'), hud.at('hero')); },
     owe(keys) { roundGift = keys; },
