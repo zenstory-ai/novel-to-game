@@ -13,7 +13,7 @@ import { createStage } from './stage.js';
 import { createShow, fanHolder } from './show.js';
 import { createConsole } from './console.js';
 import { celebrate } from './finale.js';
-import { buffFx, buffRow, crossed, opPic, wearOf, shortName } from './signs.js';
+import { buffFx, crossed, opPic, wearOf, shortName } from './signs.js';
 import { audio } from '../core/audio.js';
 import { settings, firstTime } from '../core/store.js';
 import { fx as sign, input, peekable } from '../ui/kit.js';

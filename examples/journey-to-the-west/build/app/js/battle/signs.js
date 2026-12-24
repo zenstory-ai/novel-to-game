@@ -2,7 +2,7 @@
 
 import { h, glyph } from '../core/dom.js';
 import { attackArt, uiArt, itemArt, skillStyle, faceStyle } from '../data/art.js';
-import { FORMS, FORMATIONS, ITEMS, EQUIPS, TREASURES } from '../data/combat.js';
+import { FORMS, FORMATIONS } from '../data/combat.js';
 import { fx } from '../ui/kit.js';
 
 const BUFF_FX = {
@@ -35,24 +35,8 @@ export function cmdPic(cmd, unitKey) {
 export const aimMark = (to) => { const many = to === 'enemies' || to === 'party'; return h('span.aim-mark', { data: { side: /enem|catch/.test(to) ? 'foe' : 'ally' } }, Array.from({ length: many ? 3 : 1 }, () => h('i'))); };
 export const heft = (mul) => h('span.heft', {}, Array.from({ length: mul >= 1.7 ? 3 : mul >= 1.25 ? 2 : 1 }, () => h('i')));
 
-// ---------- 东西、兵甲、阵型管什么 ----------
+// ---------- 阵型管什么 ----------
 const pct = (v) => `${Math.round(Math.abs(v) * 100)}%`;
-const STAT_FX = { hp: 'life', mp: 'spirit', atk: 'weapon', def: 'shield', spd: 'boot', mag: 'spell', crit: 'crit' };
-export function gearFx(key) {
-  const g = EQUIPS[key] ?? TREASURES[key];
-  return [...Object.entries(g.mods ?? {}).map(([k, v]) => fx(STAT_FX[k], { n: `+${v}` })), ...(g.crit ? [fx('crit', { n: `+${pct(g.crit)}` })] : []), ...(g.resist ? [fx('fire', { over: 'shield', n: pct(g.resist.火) })] : [])];
-}
-export function itemFx(key) {
-  const it = ITEMS[key], n = it.val >= 999 ? '100%' : it.val > 1 ? `+${it.val}` : pct(it.val ?? 0);
-  switch (it.type) {
-    case 'heal': return [fx('life', { n })];
-    case 'mp': return [fx('spirit', { n })];
-    case 'revive': return [fx('life', { loop: true, n })];
-    case 'buff': return [buffFx(it.buff.id)];
-    case 'catch': return [fx('pet')];
-    default: return [fx('fire', { dir: 'down' })];
-  }
-}
 export const formPic = (key) => h('span.op-pic.icon.formation', { data: { pic: key } }, h('img', { src: uiArt('formation'), alt: '' }), h('img.corner', { src: uiArt(key === 'tiangang' ? 'attack' : 'defend'), alt: '' }));
 // 阵型改了哪几样：numbers 时带上百分数。挨打重了是气血朝下，挨得轻才是朝上：箭头朝下的都是坏处
 export function formFx(key, { numbers = false } = {}) {

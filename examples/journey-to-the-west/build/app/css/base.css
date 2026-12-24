@@ -237,6 +237,7 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
 /* 教：头一回才出的一句，尖角指着它说的东西 */
 .teach { position: absolute; left: 0; top: 0; z-index: 61; padding: 5px 13px 6px; pointer-events: none; white-space: nowrap; font-size: 18px; line-height: 1.4; font-weight: 600; color: #3b2518; background: #f6e9c8; border: 1px solid #8a6a3c; border-radius: 9px; box-shadow: 0 4px 12px rgba(18, 10, 4, 0.4); animation: fade-in 0.2s; }
 .teach::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: inherit; border: solid #8a6a3c; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.teach[data-teach^="gesture-"] { z-index: 711; } /* 引路手的虚线从它底下过 */
 .teach.under::after { bottom: auto; top: -6px; border-width: 1px 0 0 1px; }
 
 /* 演出中：接住点按，不漏到场上 */

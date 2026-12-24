@@ -68,8 +68,8 @@ export function runHunt(stage, { seed, clue }) {
     // ---------- 翻砖 ----------
     let el = null; // 这一层的各样东西
     // 从那块砖上冒一句：挖到什么、压没压住。手机横屏棋盘上没地方，改在行囊上头排队冒
-    function pop(at, text, cls = '') {
-      const row = h(`b.hunt-pop${cls}`, { role: 'status' }, text), r = at.getBoundingClientRect(), low = innerHeight <= 440 && !cls;
+    function pop(at, text) {
+      const row = h('b.hunt-pop', { role: 'status' }, text), r = at.getBoundingClientRect(), low = innerHeight <= 440;
       if (low) (root.querySelector('.hunt-pops') ?? root.appendChild(h('div.hunt-pops'))).append(row); else { root.append(row); const half = row.offsetWidth / 2 + 8; Object.assign(row.style, { left: `${Math.max(half, Math.min(innerWidth - half, r.left + r.width / 2))}px`, top: `${r.top + r.height / 2}px` }); }
       const stay = holdFor(1200, text);
       row.style.animationDuration = `${stay}ms`;
@@ -96,6 +96,8 @@ export function runHunt(stage, { seed, clue }) {
       if (!deep) guideHand = hand('hunt', () => (busy ? null : [tiles[4]])); else if (input.keys) (tiles.find((b) => !b.disabled))?.focus();
     }
 
+    // 惊了妖穴：火底下那行数让一让，先说这一句
+    function cry(text) { const row = h('b.hunt-count.cry', { role: 'status' }, text); el.heat.before(row); setTimeout(() => row.remove(), holdFor(1600, text)); }
     // 再惊一处就满：火上提一句。沙僧那一手还在，不必提
     function warn() { const v = view(state); if (v.layer === 'deep' && v.threat + 2 >= v.maxThreat && !v.shaReady && v.digs < v.digLimit) teach('risk', () => (root.dataset.step === 'deep' ? el.flames[Math.min(v.threat, v.maxThreat - 1)] : null), '再惊一处，深处的全丢', { each: state }); }
 
@@ -105,7 +107,7 @@ export function runHunt(stage, { seed, clue }) {
       el.flames.forEach((f, i) => f.classList.toggle('on', i < v.threat));
       el.flames[0].parentElement.setAttribute('aria-label', `妖气 ${v.threat}/${v.maxThreat}`);
       wake(v.threat);
-      el.digs.textContent = `还能挖 ${left} 块`; el.heat.textContent = `妖气 ${v.threat}/${v.maxThreat}`;
+      count(left, v.threat);
       news.textContent = `还能翻 ${left} 块，妖气 ${v.threat}/${v.maxThreat}`;
       el.sticks.forEach((s, i) => s.classList.toggle('used', i >= left));
       el.sticks[0].parentElement.setAttribute('aria-label', `还能翻 ${left} 块`);
@@ -122,6 +124,8 @@ export function runHunt(stage, { seed, clue }) {
       lay(el.risk, deep && state.status === 'playing' ? v.carried : {}, deep && state.status === 'playing' ? v.carriedRelics : 0);
     }
 
+    // 两样还剩多少写成数，跟着撬棍与火走
+    function count(left, lit) { el.digs.textContent = `还能挖 ${left} 块`; el.heat.textContent = `妖气 ${lit}/${HUNT.maxThreat}`; }
     // 火亮到第几朵，尽头那妖就醒几分；只差一口气时红着眼，深处摊着的东西跟着发抖
     function wake(lit) {
       el.waker.style.setProperty('--k', lit / HUNT.maxThreat);
@@ -166,6 +170,8 @@ export function runHunt(stage, { seed, clue }) {
       el.tiles.forEach((b) => { b.disabled = true; });
       await pry(el.sticks[view(state).digLimit - view(state).digs], el.tiles[index]);
       let lit = was;
+      const left = () => view(state).digLimit - view(state).digs;
+      count(left(), lit);
       const to = view(state).layer === 'deep' ? el.risk : el.sack;
       for (const e of events) {
         if (e.t === 'reveal') { open(e.index, e.kind); await wait(240); if (e.kind === 'empty') pop(el.tiles[e.index], '空的'); }
@@ -176,8 +182,8 @@ export function runHunt(stage, { seed, clue }) {
         if (e.t === 'guard') { pop(el.tiles[e.index], '沙僧压住了'); await press(e.index, img(uiArt('defend'))); }
         if (e.t === 'trap') {
           audio.sfx('telegraph');
-          pop(el.heat, `惊了妖穴，妖气 +${e.amount}`, '.fire');
-          for (let n = 0; n < e.amount && lit < HUNT.maxThreat; n += 1) { const f = el.flames[lit]; lit += 1; await fly(FIRE, el.tiles[e.index], f, { size: 52 }); f.classList.add('on'); wake(lit); }
+          cry(`惊了妖穴，妖气 +${e.amount}`);
+          for (let n = 0; n < e.amount && lit < HUNT.maxThreat; n += 1) { const f = el.flames[lit]; lit += 1; await fly(FIRE, el.tiles[e.index], f, { size: 52 }); f.classList.add('on'); wake(lit); count(left(), lit); }
         }
         if (e.t === 'forced') { el.waker.classList.add('pounce'); await wait(300); await fly(h('span.face', { style: faceStyle('mob_fire2') }), el.waker, el.risk, { size: 74 }); root.classList.add('ablaze'); el.risk.classList.add('burnt'); audio.sfx('firefx'); const lost = '妖气满了，深处的没带出来'; root.append(h('b.hunt-lost', { role: 'status' }, lost)); await Promise.all([wait(1100), waitReal((readMs(lost) + 500) * pace.base)]); }
       }

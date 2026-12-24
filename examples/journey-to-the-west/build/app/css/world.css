@@ -205,6 +205,7 @@
 .imp { width: 44px; height: 44px; border-color: #86d3c6; margin-right: 6px; }
 .fx-ready { margin-right: 8px; } .fx-ready .fx, .fx-ready .fx > img { height: 40px; } .fx-ready .fx > img { width: 40px; } .fx-ready .fx > .fx-over { width: 26px; height: 26px; left: 18px; top: 16px; }
 .hunt-stat { display: grid; justify-items: center; gap: 4px; } .hunt-count { font-size: 15px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: #f4e2ba; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; }
+.hunt-count.cry { color: #ffb48c; animation: fade-in 0.2s; } .cry + .hunt-count { display: none; }
 .sticks { display: flex; gap: 9px; }
 .stick { z-index: 4; width: 12px; height: 54px; border-radius: 3px 3px 5px 5px; background: linear-gradient(90deg, #8a5a2a, #e3b16a 38%, #a56d33 80%); box-shadow: 0 0 0 1.5px #2a1408, 0 4px 8px rgba(0, 0, 0, 0.5); position: relative; transition: opacity 0.3s, translate 0.3s; }
 .stick::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 13px; border-radius: 3px 3px 0 0; background: #b8382c; }
@@ -221,9 +222,10 @@
 .tile.open > img, .tile .shade { translate: none; }
 .hunt-grid:has(.tile:not(.open):enabled) .tile:disabled .brick-name { opacity: 0.6; }
 /* 从砖上冒的一句 */
-.hunt-pop { position: absolute; z-index: 6; translate: -50% -50%; font-size: 18px; font-weight: 800; line-height: 1.3; white-space: nowrap; color: #ffefc6; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 9px #1a0d06; pointer-events: none; animation: hunt-pop 1.4s both; } .hunt-pop.fire { color: #ffb48c; }
+.hunt-pop { position: absolute; z-index: 6; translate: -50% -50%; font-size: 18px; font-weight: 800; line-height: 1.3; white-space: nowrap; color: #ffefc6; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 9px #1a0d06; pointer-events: none; animation: hunt-pop 1.4s both; }
 @keyframes hunt-pop { 0% { opacity: 0; transform: translateY(14px); } 12%, 82% { opacity: 1; transform: translateY(-14px); } 100% { opacity: 0; transform: translateY(-30px); } }
-.hunt-lost { position: absolute; left: 50%; top: 44%; translate: -50% 0; z-index: 7; font-size: 24px; font-weight: 800; white-space: nowrap; color: #ffe0c4; text-shadow: 0 0 4px #3a0a02, 0 0 9px #3a0a02, 0 0 16px #3a0a02; animation: fade-in 0.3s; }
+.ablaze .brick-name { opacity: 0 !important; }
+.hunt-lost { padding: 5px 20px 7px; border-radius: 10px; background: rgba(40, 10, 4, 0.72); position: absolute; left: 50%; top: 44%; translate: -50% 0; z-index: 7; font-size: 24px; font-weight: 800; white-space: nowrap; color: #ffe0c4; text-shadow: 0 0 4px #3a0a02, 0 0 9px #3a0a02, 0 0 16px #3a0a02; animation: fade-in 0.3s; }
 .tile .shade { inset: 6%; animation: fade-in 0.8s; }
 .tile.marked > img { opacity: 0; }
 .tile.marked { box-shadow: 0 4px 0 #170b07, inset 0 0 22px 4px rgba(255, 70, 24, 0.75); }

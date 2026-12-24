@@ -4,7 +4,7 @@
 import { h, wait, armGuard } from '../core/dom.js';
 import { firstTime, settings } from '../core/store.js';
 import { SCENES, LANDMARKS } from '../data/maps.js';
-import { uiArt, itemArt, placeArt, faceStyle } from '../data/art.js';
+import { uiArt, itemArt, faceStyle } from '../data/art.js';
 import { createWorld } from '../world/scene.js';
 import { createHud } from '../world/hud.js';
 import {
