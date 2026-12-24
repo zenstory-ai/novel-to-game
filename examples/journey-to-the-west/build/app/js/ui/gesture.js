@@ -2,22 +2,30 @@
 // 鼠标与手指同一条轨迹；键盘空格推一步，方向键顺着轨迹推或退，连点四下做完任何一段。读屏的单次点击算做完。
 // 不替玩家做，也不限时。照 js/game/fanning.js 处理长按菜单、指针取消与失焦。
 
-import { h, glyph } from '../core/dom.js';
+import { h, glyph, pace } from '../core/dom.js';
 import { hand } from './kit.js';
+import { teach } from './teach.js';
 
-const STEPS = 4;
+const STEPS = 4, IDLE = 4000; // 停手这么久还没动，就把要做的事写出来
 const clamp = (v) => Math.max(0, Math.min(1, v));
 
 // path()：东西走的折线，页面像素 [[x,y],…]；press 为真时按住就走、松手就停，press 是走完要按几毫秒。
 // weight(k)：手感，越大越沉；onMove(k)：把东西摆到那里；near：按在离它多近才算抓住（像素），0 是按哪都行。
 // taps：敲几下做完，onTap(n) 是第几下；touch：碰着就算（不必拖）；letGo：拖到头还要松开手才算（把东西放进别人手里）。
 // enough：松手时走到几分就算数，剩下的自己走完；knock：只点不拖的也往前推一步（虫在肚里，乱踢也是踢）。
+// label：这一下要做什么，读屏念它；停手满四秒也写在引路手旁，一动手就收。touch 的那种不写：碰上去会怎样，留给他自己碰。
 // 返回 { done, k, stop }，done 给 'done' 或 'skip'。
 export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onMove = () => {}, onTap = () => {}, near = 84, touch = false, letGo = false, enough = 0.8, knock = false, skip = true, label = '' }) {
   let k = 0, over = false, resolveDone, raf = 0, goal = null, held = null, last = 0;
   const done = new Promise((r) => { resolveDone = r; });
   const root = h('div.gesture', { tabindex: '-1', role: 'button', 'aria-label': label, data: { ui: 'gesture', gesture: name } });
   const guide = hand(`gesture-${name}`, () => { if (held) return null; const p = path(); return press || taps || touch ? [{ x: p[0][0], y: p[0][1] }] : [at(k), ...rest(k)]; }, { again: true, hold: press > 0 });
+  let idle = 0, told = null;
+  function lull() {
+    clearTimeout(idle); told?.stop(true); told = null;
+    if (over || held || touch || !label) return;
+    idle = setTimeout(() => { told = teach(`gesture-${name}`, () => at(k), label, { until: () => false, each: true }); if (!told) lull(); }, IDLE * pace.base);
+  }
   if (skip) root.append(h('button.ghost-btn.gesture-skip', { type: 'button', 'aria-label': '跳过', data: { act: 'skip' }, onclick: (e) => { e.stopPropagation(); finish('skip'); } }, glyph('skip')));
 
   // 折线上走到 k 处的位置与方向；from、to 是这一折的两头在全程的几分之几
@@ -45,7 +53,7 @@ export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onM
   function finish(how) {
     if (over) return;
     over = true;
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf); lull();
     guide.stop(how === 'done');
     if (how === 'done') onMove(1);
     for (const n of ['pointermove', 'pointerup', 'pointercancel', 'blur']) window.removeEventListener(n, n === 'pointermove' ? move : up);
@@ -57,9 +65,9 @@ export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onM
     if (held || e.button > 0 || e.target.closest('button')) return;
     const p = at(k);
     if (near && Math.hypot(e.clientX - p.x, e.clientY - p.y) > near) return;
-    if (taps) { tap(); return; }
+    if (taps) { tap(); lull(); return; }
     goal = null; held = { id: e.pointerId, x: e.clientX, y: e.clientY, press: press > 0, from: k };
-    root.classList.add('held');
+    root.classList.add('held'); lull();
     if (press) wake();
     if (touch) { goal = 1; wake(); }
   };
@@ -73,7 +81,7 @@ export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onM
   const up = (e) => {
     if (!held || (e.type !== 'blur' && e.pointerId !== held.id)) return;
     const still = Math.abs(k - held.from) < 0.02;
-    held = null; root.classList.remove('held');
+    held = null; root.classList.remove('held'); lull();
     if (press || e.type !== 'pointerup') return;
     if (k >= enough) goal = 1; else if (knock && still) goal = clamp(k + 1 / STEPS); else return;
     wake();
@@ -84,7 +92,7 @@ export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onM
     const s = seg(k), v = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     const way = e.key === ' ' || e.key === 'Enter' ? 1 : v ? Math.sign(Math.round((v[0] * s.dx + v[1] * s.dy) * 1.4)) || (press ? 1 : 0) : 0;
     if (!way && !v) return;
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault(); e.stopPropagation(); lull();
     if (taps) { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) tap(); return; }
     if (way && !e.repeat) { goal = touch ? 1 : clamp((goal ?? k) + way / STEPS); wake(); }
   };
@@ -95,7 +103,7 @@ export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onM
   for (const n of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(n, up);
   window.addEventListener('keydown', key, true);
   document.getElementById('overlay').append(root);
-  onMove(0);
+  onMove(0); lull();
   return { done, get k() { return k; }, stop: () => finish('skip') };
 }
 

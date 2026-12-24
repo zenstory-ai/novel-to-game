@@ -13,6 +13,7 @@ export const BRIEF = {
   shenjiang: '攻击大涨', lieyuan: '火身，法术更强', xuangui: '水身，不怕火', chongzi: '身法快；能钻肚子',
   jinchuang: '一人回血一半', dahuandan: '一人回满气血', falidan: '一人回法力', wubaodan: '一人回满法力', xingshi: '一人减伤两回合', bihuofu: '一人挡一次火', huihun: '救起倒下的一人', buyaosheng: '火妖血少时能捆走',
   hp: '到零就倒下', mp: '放法术要用', atk: '兵器打得更重', def: '挨打更轻', spd: '高的先出手', mag: '法术更重，回血更多', crit: '偶尔打出重击',
+  dingfengdan: '速度 +6，不怕迟滞', bihuojin: '全队少受四分之一火伤',
   fakefan: '一扇熄火？', truefan1: '灭火，压住对面', truefan2: '起风，全队加快', truefan3: '落雨，敌人破绽',
 };
 

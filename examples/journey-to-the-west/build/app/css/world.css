@@ -102,6 +102,7 @@
 .title-new b { font-family: var(--kai); font-size: 23px; letter-spacing: 0.18em; text-indent: 0.18em; display: block; white-space: nowrap; }
 .title-menu .knob { width: 54px; height: 54px; }
 .title-menu .knob img { width: 74%; height: 74%; }
+.title-menu .knob { position: relative; } .title-menu .knob > b { position: absolute; left: 50%; top: calc(100% + 5px); translate: -50% 0; font-family: var(--kai); font-size: 15px; font-weight: 800; line-height: 1.2; white-space: nowrap; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06; }
 .title-menu button:focus-visible { outline: 3px solid #fff3b8; outline-offset: 6px; }
 .title.leaving .title-main { opacity: 0; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 16px; background: #17110c; color: #f3d994; font-family: var(--kai); font-size: 22px; letter-spacing: 0.4em; z-index: 95; }
