@@ -47,6 +47,8 @@
 .hud-icon:not(.due) > .bead { display: none; }
 
 .place-name { position: absolute; left: 50%; top: 27%; translate: -50% 0; z-index: 6; padding-left: 0.36em; font-family: var(--kai); font-size: clamp(38px, 5vw, 60px); letter-spacing: 0.36em; white-space: nowrap; color: #fff3d0; text-shadow: 0 0 4px #1c0d06, 0 2px 14px rgba(28, 13, 6, 0.95), 0 0 34px rgba(28, 13, 6, 0.8); pointer-events: none; animation: place-in 2.2s both; }
+/* 地图上人多站在画面中段：地名抬到他们头上去，竖屏上头是目标两行，就落到脚下空地 */
+.world > .place-name { top: 8%; } @media (max-width: 700px) { .world > .place-name { top: 67%; } .world > .place-name.low { top: 27%; } }
 @keyframes place-in { 0% { opacity: 0; letter-spacing: 0.7em; } 20%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes goal-in { from { opacity: 0; transform: scale(0.4); } }
 

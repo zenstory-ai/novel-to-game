@@ -166,7 +166,7 @@ export function createHub(game) {
   // 头一回到这张图，地名亮两秒；正说着话就等说完
   function greet() {
     if (!visible() || busy || modalOpen()) return;
-    if (firstTime(`place-${world.sceneId}`)) hud.place(SIGN[world.sceneId]);
+    if (firstTime(`place-${world.sceneId}`)) hud.place(SIGN[world.sceneId], world.headOf('hero').bottom > innerHeight * 0.6);
     if (pendingTeam(C()) > 0) tip = teach('points', () => (visible() && !busy && !modalOpen() ? hud.at('hero') : null), '升级得了点数，点这里加', { until: () => pendingTeam(C()) === 0 });
   }
   async function hairReturned() {
@@ -202,7 +202,7 @@ export function createHub(game) {
     busy = true; travel = null;
     stock = stockOf(C());
     world.lock(true); world.stop();
-    saying?.close();
+    saying?.close(); hud.unplace();
     try { await fn(); } finally {
       busy = false;
       if (visible()) { world.lock(false); refresh(); greet(); }
@@ -272,6 +272,8 @@ export function createHub(game) {
     game.save();
   }
 
+  // 这一处跟前站着的几位，头顶最高的在哪：摆出来的东西连名带注不压着他们的脸
+  const crown = (x) => Math.min(...['hero', 'f-tang', 'f-bajie', 'f-sha'].map(world.headOf).filter((p) => Math.abs(p.x - x) < 170).map((p) => p.y));
   // 两样东西摆在地上，拿一样；点别处就先不动
   function pickOne(s, def) {
     return new Promise((resolve) => {
@@ -279,7 +281,8 @@ export function createHub(game) {
       const note = (o) => BRIEF[Object.keys(o.reward.items ?? {})[0]];
       const cards = def.options.map((o) => h('button.opt.spot-item', { type: 'button', data: { key: o.key }, 'aria-label': [o.label, note(o)].filter(Boolean).join('：') }, h('img', { src: rewardArt(o), alt: '' }), h('b.opt-name', {}, o.label), note(o) && h('span.opt-note', {}, note(o))));
       const done = (key) => { window.removeEventListener('keydown', onKey, true); mask.remove(); world.open(null); resolve({ key, from: at }); };
-      const row = h('div.spot-items', { style: { left: `${Math.max(150, Math.min(innerWidth - 150, x))}px`, top: `${Math.max(90, Math.min(innerHeight - 130, y - 150))}px` } }, cards);
+      const tall = innerWidth < 701, short = innerHeight < 441; // 竖屏让到目标那一行底下，矮屏让到它右边
+      const row = h('div.spot-items', { style: { left: `${Math.max(short ? 300 : 150, Math.min(innerWidth - 150, x))}px`, top: `${Math.max(tall ? 176 : short ? 58 : 90, Math.min(innerHeight - 130, y - 150, crown(x) - 104))}px` } }, cards);
       const mask = h('div.mask.clear.spot-pick', { data: { ui: 'landmark' }, onclick: (e) => { if (e.target === mask) done(null); } }, row);
       let at = null;
       const picks = pickCards(cards, { onPick: (key) => { const r = cards.find((c) => c.dataset.key === key).getBoundingClientRect(); at = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; done(key); } });

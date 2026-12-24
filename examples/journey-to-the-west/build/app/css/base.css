@@ -180,7 +180,6 @@ img { -webkit-user-drag: none; }
 .closeup.book { width: min(86vw, 860px, calc(74vh * var(--ar))); }
 .closeup .sheep { transition: opacity 0.2s; }
 .closeup .sheep.none { opacity: 0; } .closeup .sheep.ghost { opacity: 0.42; }
-.closeup .price.short { filter: grayscale(1) brightness(0.7); }
 /* 画卷：纸从左边那根轴底下拉出来 */
 .scroll-open { position: absolute; left: 50%; top: 4vh; z-index: 57; margin: 0; translate: -50% 0; pointer-events: none; filter: drop-shadow(0 14px 20px rgba(20, 8, 2, 0.55)); transition: opacity 0.25s; animation: closeup-in 0.3s; }
 .scroll-open.off { opacity: 0; }
@@ -229,9 +228,7 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
 .goal-disc:hover { transform: scale(1.06); filter: brightness(1.12); }
 .goal-disc .face { display: block; width: 100%; height: 100%; border-width: 2.5px; }
 .goal-disc .matter { position: absolute; right: -14px; bottom: -9px; display: flex; }
-.goal-disc .matter > .round { border-radius: 50%; box-shadow: 0 0 0 1.5px #1b0d07, 0 0 0 2.5px #e0b566; }
 .goal-disc .matter > * { width: 31px; height: 31px; object-fit: contain; filter: drop-shadow(0 0 1.5px #1a0d06) drop-shadow(0 1px 2px #1a0d06); }
-.goal-disc .matter > * + * { width: 22px; height: 22px; margin: 11px 0 0 -13px; }
 .goal-disc .matter > .ico { padding: 5px; border-radius: 50%; color: #fff6d8; background: #2f7d77; stroke-width: 4; box-shadow: 0 0 0 1.5px #d9f3e6; }
 
 /* 教：头一回才出的一句，尖角指着它说的东西 */
@@ -269,9 +266,7 @@ body:has(.gesture-skip) :is(.battle-tools, .minimap) { visibility: hidden; } /* 
 .mask.here .pull > img[src*="/items/"] { border-radius: 50%; }
 .mask.here .pull.over { width: 118px; height: 118px; } .mask.here .pull.over:not(.dragging) > * { opacity: 0; }
 .opt-text { position: absolute; left: 50%; top: 50%; z-index: 1; display: grid; justify-items: center; gap: 2px; width: max-content; }
-.opt-text > * { position: static; translate: none; } .opt-text > .opt-note { max-width: 9.4em; word-break: keep-all; overflow-wrap: anywhere; }
-.closeup .price { position: absolute; left: 50%; bottom: -15px; display: flex; align-items: center; gap: 4px; padding: 1px 10px 1px 5px; transform: translateX(-50%); font-size: 18px; font-weight: 800; color: #ffe6b0; border-radius: 16px; background: rgba(28, 15, 10, 0.9); border: 1px solid rgba(222, 178, 104, 0.7); }
-.price img { width: 22px; height: 22px; }
+.opt-text > * { position: static; translate: none; } .opt-text > .opt-note { max-width: calc(9.4em + 16px); word-break: keep-all; overflow-wrap: anywhere; }
 .opt { transition: transform 0.1s, box-shadow 0.15s, border-color 0.15s; }
 
 /* 再问一声：叉与勾两枚圆牌 */

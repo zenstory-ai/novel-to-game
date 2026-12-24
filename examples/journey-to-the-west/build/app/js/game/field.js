@@ -65,10 +65,14 @@ export async function askWithScroll(world) {
   await scroll.off();
 }
 
+// 余下三人让到下首，不站在要点的东西底下
+const aside = (world, x, y) => [['bajie', -70, 100], ['tang', 10, 118], ['sha', 92, 104]].forEach(([id, dx, dy]) => world.go(`f-${id}`, x + dx, y + dy, { speed: 300 }).then(() => world.turn(`f-${id}`, dx < 0 ? 1 : -1)));
+
 // 糕摊：付铜钱，或拔根毫毛变一枚。挑中毫毛，它当场变成一枚带着尾巴尖的铜钱
 export async function buyCake(game, world) {
   const [x, y] = mid(world, 'hero', 'gaoshao');
   world.look(x, y - 40, { zoom: 1.6, oy: 0.6 });
+  aside(world, x, y);
   await wait(500);
   let coin = null;
   await decide(game, 'cake', async (pick) => {
@@ -101,6 +105,7 @@ export async function buyCake(game, world) {
 export async function hairInPalm(game, world, moved) {
   const c = game.c, [x, y] = mid(world, 'hero', 'gaoshao');
   world.look(x, y - 40, { zoom: 1.45, oy: 0.62 });
+  aside(world, x, y);
   let palm = null;
   if (!c.flags.hair) {
     await say(STORY.hairCall);

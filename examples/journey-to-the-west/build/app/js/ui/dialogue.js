@@ -58,6 +58,7 @@ export function chooseHere({ id, options, onSelect, pull = null }) {
   const words = opts.map((el) => el.querySelector('.opt-text')); // 每一枚的名与注
   const handle = pull && h(`span.pull${pull.over ? '.over' : ''}`, { 'aria-hidden': 'true' }, pull.pic);
   const seat = (o) => inside(opts[options.indexOf(o)], o.at());
+  const rim = (o) => { const el = opts[options.indexOf(o)], p = seat(o); return { x: p.x + el.offsetWidth * 0.4, y: p.y - el.offsetHeight * 0.4 }; }; // 键帽挂在右上沿，不盖住画与字
   const mask = h('div.mask.here', { data: { ui: id }, tabindex: '-1' }, opts, handle);
   const picked = new Promise((resolve) => {
     const shownAt = performance.now(), ready = () => performance.now() - shownAt >= CHOICE_ARM_MS;
@@ -74,7 +75,7 @@ export function chooseHere({ id, options, onSelect, pull = null }) {
     const from = pull ? () => inside(handle, pull.at()) : options.some((o) => o.onto) ? () => seat(options.find((o) => o.onto)) : null, chosen = () => options[opts.indexOf(document.activeElement)];
     const guides = [
       from && hand('pull', () => { if (input.keys) return null; const a = from(), rest = pull ? options.flatMap((o) => [seat(o), a]).slice(0, -1) : [options.find((o) => o.onto).onto()]; return [a, ...rest]; }),
-      hand('choice-keys', () => (!input.keys ? null : chosen() ? [seat(chosen())] : options.filter((o) => !o.backdrop).map(seat)), { glyph: () => (chosen() ? 'enter' : 'arrows'), again: true }),
+      hand('choice-keys', () => (!input.keys ? null : chosen() ? [rim(chosen())] : options.filter((o) => !o.backdrop).map(rim)), { glyph: () => (chosen() ? 'enter' : 'arrows'), again: true }),
     ].filter(Boolean);
     function onKey(e) {
       if (!mask.isConnected) { window.removeEventListener('keydown', onKey, true); return; }

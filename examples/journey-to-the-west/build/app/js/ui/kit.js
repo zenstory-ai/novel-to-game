@@ -25,9 +25,9 @@ export function fx(kind, { dir = '', n = null, loop = false, over = null } = {})
     dir && h(`i.fx-${dir}`, {}, glyph(dir)), loop && h('i.fx-up', {}, glyph('loop')), n != null && h('b', {}, String(n)));
 }
 
-// 目标牌：找谁（人的键，或一处地方的图样），为了什么（一两张小图）；tick 是事办成了
-export const goalDisc = (face, matter, { label = '', onclick = null, tick = false } = {}) => h('button.goal-disc', { type: 'button', 'aria-label': label, onclick, data: { ui: 'goal-disc' } },
-  h('span.face', { style: typeof face === 'string' ? faceStyle(face) : face }), h('span.matter', {}, matter.map((src) => h(`img${src.includes('/items/') ? '.round' : ''}`, { src, alt: '' })), tick && glyph('check')));
+// 目标牌：找谁（人的键，或一处地方的图样）；tick 是事办成了
+export const goalDisc = (face, { tick = false } = {}) => h('button.goal-disc', { type: 'button', data: { ui: 'goal-disc' } },
+  h('span.face', { style: typeof face === 'string' ? faceStyle(face) : face }), tick && h('span.matter', {}, glyph('check')));
 
 // 几样摆在眼前的东西挑一样。鼠标指到就选中、点了就定；手指先选中再点一次才定；左右键选，回车定。
 // 鼠标没挪过地方、东西自己出现在它底下的，头一下也只算选中；接着不停手地连点都不算，停一停再点才定：连点上一段话，不替玩家拿主意
@@ -123,7 +123,6 @@ let peekEl = null, peekOn = null, peekTimer = 0, peekPoll = 0;
 export function peekable(el, key, info) { el.dataset.peek = key; peeks.set(el, info); return el; }
 // 点了就看牌：没有别的事可做的（背囊里的东西），或眼下还办不成的（怒气不够的特技）
 export function glance(el) { showPeek(el); if (input.kind === 'touch') peekTimer = setTimeout(hidePeek, 2200); }
-export const tapPeek = (el) => { el.addEventListener('click', () => glance(el)); return el; };
 export function hidePeek() { clearTimeout(peekTimer); clearInterval(peekPoll); peekEl?.remove(); peekEl = null; peekOn = null; }
 function showPeek(el) {
   hidePeek();

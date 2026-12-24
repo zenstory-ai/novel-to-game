@@ -29,8 +29,27 @@ QA = EXAMPLE / "qa"
 EVIDENCE = QA / "evidence"
 COMMAND = "cd examples/journey-to-the-west/build/app && python3 test/verify.py"
 RUN_ID = "three-fans-main-path"
+# 每屏至多多少个汉字（气泡与两秒地名不算），四种视口同一上限
+HAN_MAX = {"map": 60, "choice": 45, "stats": 45, "skills": 75, "gear": 60, "formation": 45, "bag": 100, "settings": 35, "shop": 55, "guide": 60, "board": 55, "ways": 70,
+           "main": 60, "target": 60, "skill": 85, "won": 50, "lost": 35, "ledger": 110}
+VIEWPORTS = ((1280, 800), (1280, 720), (390, 844), (844, 390))
+# 量字的几样共用的办法：看得见没有、多少个汉字、一批名字出没出画与叠没叠。keep 是两个名字之间不算叠的余量
+WORDS_JS = """
+  const BOX = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  const SEEN = (n) => n.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && n.getBoundingClientRect().width > 0;
+  const HAN_ON = (root) => { let n = 0; const w = document.createTreeWalker(root, 4);
+    while (w.nextNode()) { const el = w.currentNode.parentElement, b = BOX(el); if (!el.closest('.sr-only, .bubble, .place-name') && SEEN(el) && b.r > 0 && b.l < innerWidth && b.b > 0 && b.t < innerHeight) n += (w.currentNode.data.match(/\\p{Script=Han}/gu) ?? []).length; }
+    return n; };
+  const NAMES = (list, bad, least = 13) => { const all = list.filter((n) => n.textContent.trim() && SEEN(n)).map((n) => ({ s: n.textContent.trim(), px: parseFloat(getComputedStyle(n).fontSize), ...BOX(n) }));
+    all.forEach((a, i) => {
+      if (a.px < least) bad.push(`「${a.s}」只有 ${a.px}px`);
+      if (a.l < 0 || a.t < 0 || a.r > innerWidth + 1 || a.b > innerHeight + 1) bad.push(`「${a.s}」伸出画面`);
+      for (const c of all.slice(i + 1)) if (a.l < c.r - 1 && a.r > c.l + 1 && a.t < c.b - 2 && a.b > c.t + 2) bad.push(`「${a.s}」压着「${c.s}」`);
+    });
+    return all.map((a) => a.s); };
+"""
 # 战斗舞台的几条硬线：脚不高过底景地面线；头顶的小画不压别人的血条；圆牌与画不挤不出画、不盖自己人的血条；上边那条不挡首领的头；题字留在画面内、不落到圆牌上
-STAGE_LAYOUT_JS = """() => {
+STAGE_LAYOUT_JS = "() => {" + WORDS_JS + """
   const root = document.querySelector('[data-ui="battle"]'); if (!root) return null;
   const box = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
   const line = box(root.querySelector('[data-ui="floor-line"]')).t, bad = [];
@@ -55,7 +74,11 @@ STAGE_LAYOUT_JS = """() => {
     for (const m of discs.slice(i + 1)) { const c = box(m); if (Math.hypot((b.l + b.r - c.l - c.r) / 2, (b.t + b.b - c.t - c.b) / 2) < (b.w + c.w) / 2 - 3) bad.push(`圆牌「${key}」与「${m.dataset.cmd ?? m.getAttribute('aria-label')}」叠在一起`); }
     for (const u of units) { const p = u.dataset.side === 'party' && u.querySelector('.unit-plate .bar.hp'), c = p && box(p); if (c && c.w && b.l < c.r && b.r > c.l && b.t < c.b - 1 && b.b > c.t) bad.push(`${u.dataset.id} 的血条被圆牌「${key}」盖住 ${Math.round(c.b - b.t)}px`); }
   });
-  for (const n of root.querySelectorAll('.disc > b, .pic-name')) if (shown(n) && n.textContent) { const b = box(n); if (b.l < 0 || b.r > innerWidth || b.b > innerHeight) bad.push(`名字「${n.textContent}」伸出画面`); }
+  // 每枚圆牌、招式画、阵型与齿轮不用指着就写着名字（挑人时只留按下的那枚）；名字、那一行效果、首领名与战场上的人名都在画面内，互不相叠
+  for (const n of root.querySelectorAll('[data-ui="commands"] :is(.disc, .op:not(.back)), .battle-tools > .tool')) if (shown(n) && !n.matches('.deck:is([data-mode="target"], [data-mode="ally"]) .disc:not(.sel)') && !(n.querySelector('b') && SEEN(n.querySelector('b')) && n.querySelector('b').textContent)) bad.push(`「${n.dataset.cmd ?? n.getAttribute('aria-label')}」没写名字`);
+  const names = NAMES([...root.querySelectorAll('.disc > b, .op-name, .pic-line, .tool-name, .boss-name, .unit-name')], bad, 12);
+  if (root.dataset.pick === 'target') for (const u of units) if (u.matches('.targetable[data-side="enemy"]:not(.boss)') && !SEEN(u.querySelector('.unit-name'))) bad.push(`挑目标时没亮出 ${u.dataset.id} 的名字`);
+  if (units.some((n) => n.classList.contains('boss')) && !SEEN(root.querySelector('.boss-name'))) bad.push('首领血条旁没写他是谁');
   // 首领的头（身子点击区的上三成，角尖在内）不许被上边那条的任何一件挡着
   const boss = units.find((n) => n.classList.contains('boss')), hit = boss && box(boss.querySelector('.unit-hit')); let bossHead = null;
   if (hit) {
@@ -67,7 +90,7 @@ STAGE_LAYOUT_JS = """() => {
     }
   }
   const anchor = units.map((n) => [n.dataset.id, Math.round(box(n).l), Math.round(box(n).t)]);
-  return { viewport: `${innerWidth}x${innerHeight}`, anchor, units: units.length, pins, bossHead, floorLine: Math.round(line), highestFeet: Math.round(Math.min(...units.map((n) => box(n).t))), bad };
+  return { viewport: `${innerWidth}x${innerHeight}`, anchor, han: HAN_ON(root), names, units: units.length, pins, bossHead, floorLine: Math.round(line), highestFeet: Math.round(Math.min(...units.map((n) => box(n).t))), bad };
 }"""
 # 试扇那一幕只有几秒：记下它演没演、演的哪一种、有没有画布
 TRIAL_WATCH_JS = """(() => { new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) {
@@ -108,10 +131,9 @@ GESTURES = ["scroll", "wind", "belly", "grip", "step", "drum", "pond", "rein", "
 # 结局一拍接一拍：哪一拍、画面上是哪处地景
 ENDING_STEPS = [("return", "battle"), ("refuse", "fire"), ("fan1", "fire"), ("fan2", "ash"), ("fan3", "wind"), ("roots", "ask"), ("fans", "ask"),
                 ("giveback", "bow"), ("bow", "bow"), ("ask", "bow"), ("west", "west")]
-LEDGER_VIEWPORTS = ((1440, 900), (390, 844))
-PANEL_VIEWPORTS = ((1280, 800), (1280, 720), (390, 844), (844, 390))
-# 面板的几条硬线：不出滚动条、不出画、按钮手指点得准（矮屏 40）；han 是屏上看得见的汉字数
-PANEL_JS = """() => {
+LEDGER_VIEWPORTS = ((1440, 900), *VIEWPORTS)
+# 面板的几条硬线：不出滚动条、不出画、按钮手指点得准（矮屏 40）；页签、属性、招、货、物、旋钮都写着名字，不用指着，互不相叠；han 是屏上看得见的汉字数
+PANEL_JS = "() => {" + WORDS_JS + """
   const root = document.querySelector('[data-ui="panel"]'), bad = [], least = innerHeight <= 440 ? 40 : 44;
   const seen = (n) => { const b = n.getBoundingClientRect(); return b.width > 0 && getComputedStyle(n).visibility !== 'hidden' ? b : null; };
   for (const n of [root, ...root.querySelectorAll('*')]) {
@@ -123,10 +145,48 @@ PANEL_JS = """() => {
     if (b.left < 0 || b.top < 0 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1) bad.push(`「${key}」伸出画面`);
     if (n.tagName === 'BUTTON' && Math.min(b.width, b.height) < least - 1) bad.push(`「${key}」只有 ${Math.round(Math.min(b.width, b.height))}px`);
   }
-  let han = 0; const w = document.createTreeWalker(root, 4);
-  while (w.nextNode()) if (seen(w.currentNode.parentElement) && !w.currentNode.parentElement.closest('.sr-only')) han += (w.currentNode.data.match(/\\p{Script=Han}/gu) ?? []).length;
-  return { han, bad };
+  const names = NAMES([...root.querySelectorAll('.tab-pic > b, .stat-name, .tag, .ware-line > b:not(.price), .ware-note, .cell > b, .set-name > b, .who-name, .worn-seat b, .spare-gear b, .form-text > b')], bad, 12);
+  for (const n of root.querySelectorAll('.tab-pic, .cell[data-item], .ware, .skill-tile, .spare-gear, .form-card')) if (SEEN(n) && ![...n.querySelectorAll('b')].some((b) => SEEN(b) && /\\p{Script=Han}/u.test(b.textContent))) bad.push(`「${n.getAttribute('aria-label')}」没写名字`);
+  return { han: HAN_ON(root), names, bad };
 }"""
+# 场上的抉择：每一样不用指着就写着名字（贴在嘴边的话算它自己），名与注在画面内，不压别的选项、别的字和留在头顶的话
+CHOICE_JS = "() => {" + WORDS_JS + """
+  const root = [...document.querySelectorAll('.mask.here')].pop(), bad = []; if (!root) return null;
+  const opts = [...root.querySelectorAll('.opt:not(.backdrop)')], words = opts.map((n) => (n.matches('.words') ? n : n.querySelector('.opt-text')));
+  opts.forEach((n, i) => { const w = words[i]; if (!w || !SEEN(w) || !(n.matches('.words') ? n : n.querySelector('.opt-name')).textContent) { bad.push(`选项 ${n.dataset.key} 没写名字`); return; }
+    const a = BOX(w); for (const o of opts) { const c = BOX(o); if (o !== n && a.l < c.r - 4 && a.r > c.l + 4 && a.t < c.b - 4 && a.b > c.t + 4) bad.push(`${n.dataset.key} 的字压着 ${o.dataset.key}`); } });
+  const names = NAMES([...words.filter((w) => w?.matches('.words')), ...root.querySelectorAll('.opt-name, .opt-note')], bad);
+  for (const w of words.filter(Boolean)) for (const b of document.querySelectorAll('.bubble')) { const a = BOX(w), c = BOX(b); if (a.l < c.r - 2 && a.r > c.l + 2 && a.t < c.b - 2 && a.b > c.t + 2) bad.push(`「${w.textContent}」压着留在头顶的话`); }
+  return { viewport: `${innerWidth}x${innerHeight}`, han: HAN_ON(root), names, bad };
+}"""
+# 残图：砖面上写着底下可能是什么，字不出砖；还能挖几块、妖气几分写成数，与撬棍、火一致；三个人与两条去路都有名有注
+HUNT_JS = "() => {" + WORDS_JS + """
+  const root = document.querySelector('[data-ui="hunt"]'), step = root.dataset.step, bad = [];
+  const names = NAMES([...root.querySelectorAll('.brick-name, .hunt-count, .guides-ask, .guide-text > *, .way > b, .way-note > span')], bad, 12);
+  for (const t of root.querySelectorAll('.tile:not(.open)')) { const n = t.querySelector('.brick-name'), a = n && BOX(n), b = BOX(t); if (!n?.textContent || !SEEN(n)) bad.push(`第 ${t.dataset.tile} 块砖没写底下是什么`); else if (a.l < b.l - 1 || a.r > b.r + 1 || a.b > b.b + 1) bad.push(`「${n.textContent}」伸出砖面`); }
+  if (step === 'outer' || step === 'deep') { const left = root.querySelectorAll('.stick:not(.used)').length, lit = root.querySelectorAll('.flame.on').length, all = root.querySelectorAll('.flame').length, said = [...root.querySelectorAll('.hunt-count')].map((n) => n.textContent).join('|');
+    if (said !== `还能挖 ${left} 块|妖气 ${lit}/${all}`) bad.push(`数对不上：${said}，撬棍 ${left}，火 ${lit}/${all}`); }
+  for (const [sel, n] of step === 'guide' ? [['.guide', 3]] : step === 'ways' ? [['.way', 2]] : []) { const all = [...root.querySelectorAll(sel)]; if (all.length !== n || !all.every((e) => e.querySelector('b')?.textContent && e.querySelector('.guide-text > span, .way-note > span')?.textContent)) bad.push(`${step} 有一样没写名或注`); }
+  return { viewport: `${innerWidth}x${innerHeight}`, step, han: HAN_ON(root), names, bad };
+}"""
+# 地图上该写的名字：眼下在画面里的路口与有名姓的人
+SIGNS = {"village": "火焰山庄", "cuiyun": "翠云山", "huokou": "火口", "jilei": "积雷山"}
+FOLKS = {"tudi": ("土地", "旧日守炉道人"), "gaoshao": ("卖糕少年",), "laozhe": ("庄上老者",), "luosha": ("罗刹女",), "niumowang": ("牛魔王",), "yumian": ("玉面公主",)}
+UNSAID = ("孙悟空", "唐僧", "猪八戒", "沙悟净")  # 师徒与那个假八戒，指着才报名
+# 台词一泡接一泡：中间有动手、演出、换画、收画、挑选、打斗或自己走路才算断开。刷新不丢，记在 sessionStorage
+SAY_WATCH_JS = """(() => { const KEY = 'verify.says', load = () => JSON.parse(sessionStorage.getItem(KEY) ?? '[[]]'); let teach = 0;
+  const cut = '[data-ui="gesture"], [data-ui="acted"], [data-ui="chapter"], [data-ui="battle"], .mask, .closeup, .scroll-open, .ink';
+  const split = window.__split = () => { const all = load(); if (all.at(-1).length) { all.push([]); sessionStorage.setItem(KEY, JSON.stringify(all)); } };
+  new MutationObserver((ms) => { for (const m of ms) { for (const n of m.removedNodes) if (n.nodeType === 1 && n.matches(cut)) split(); for (const n of m.addedNodes) { if (n.nodeType !== 1) continue;
+    const b = n.matches('[data-ui="bubble"]') ? n : n.querySelector?.('[data-ui="bubble"]');
+    if (b?.querySelector('p')) { const all = load(); all.at(-1).push(b.querySelector('p').textContent); sessionStorage.setItem(KEY, JSON.stringify(all)); }
+    else if (n.matches(cut)) split();
+    if (n.matches('[data-ui="teach"]')) { teach = document.querySelectorAll('[data-ui="teach"]').length; if (teach > 1) sessionStorage.setItem('verify.teach', teach); } } }
+  }).observe(document, { childList: true, subtree: true }); })()"""
+# 得胜那一刻记下是哪一场、第几回合、写了哪几行
+WIN_WATCH_JS = """new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { const v = n.nodeType === 1 && (n.matches('[data-ui="victory"]') ? n : n.querySelector('[data-ui="victory"]')), b = v && window.xiyou?.snapshot().battle; if (!b) continue;
+  const lines = [...v.querySelectorAll('.spoils-lines b')].map((x) => x.textContent), all = JSON.parse(sessionStorage.getItem('verify.wins') ?? '[]');
+  all.push({ id: b.id, winner: b.winner, round: b.round, says: v.getAttribute('aria-label') ?? '', lines, han: (v.textContent.match(/\\p{Script=Han}/gu) ?? []).length }); sessionStorage.setItem('verify.wins', JSON.stringify(all)); } }).observe(document, { childList: true, subtree: true })"""
 BEATS = {"金": "木", "木": "土", "土": "水", "水": "火", "火": "金"}
 SKILLS = {  # 技能键 -> (耗法, 目标)
     "ruyibang": (16, "enemy"), "qitian": (24, "enemy"), "hengsao": (20, "enemies"), "zhenhai": (26, "enemies"),
@@ -181,9 +241,11 @@ class Run:
         self.choice_reloads: list[dict] = []    # 抉择中途刷新的结果
         self.fans: list[dict] = []              # 连扇四十九扇：输入方式与火根逐处熄灭的读数
         self.ledgers: list[dict] = []           # 两本簿子在两种视口下的排布
-        self.hunt_ways: dict | None = None      # 残图去留头一回摆出来的两处去路
+        self.hunts: dict[str, list] = {}        # 残图挑人、两层砖、去留各在四种视口下的字
         self.panels: list[dict] = []            # 各面板在四种视口下的排布与字数
-        self.map_words: list[str] = []          # 走路时画布上写着的字：没指着谁就该一个没有
+        self.maps: dict[str, list] = {}         # 每张图头一回站定时，四种视口下画布上写着的名字
+        self.choices: dict[str, list] = {}      # 每道抉择在四种视口下的名与注
+        self.clues: list[str] = []              # 败北卡上那一句
         self.finisher_goal: dict | None = None  # 二借罗刹女露疲态时：站姿、刻痕上的小虫、发光的「特技」与虫变
         page.on("console", lambda m: self.console.append(f"{m.type}: {m.text}") if m.type == "error" else None)
         page.on("pageerror", lambda e: self.console.append(f"pageerror: {e}"))
@@ -455,6 +517,57 @@ class Run:
                     pass
         self.wait(40)
 
+    # ---------- 四种视口各看一眼 ----------
+    def look(self, what: str, js: str, limit: int, settle: int = 420) -> list[dict]:
+        """同一刻在四种视口下各量一回：名字不用指着就看得见、不出画、不相叠，汉字不过上限。"""
+        home, rows = self.page.viewport_size, []
+        for w, h in VIEWPORTS:
+            self.page.set_viewport_size({"width": w, "height": h})
+            self.wait(settle)
+            got = self.page.evaluate(js)
+            rows.append(got)
+            if got["bad"] or got["han"] > limit:
+                self.shot("words-failure")
+                raise Failure(f"{what} {w}x{h}：{got['bad'][:4]}，汉字 {got['han']}（至多 {limit}）")
+        self.page.set_viewport_size(home)
+        self.wait(settle)
+        return rows
+
+    def map_check(self, scene: str) -> None:
+        """画面里的路口与有名姓的人都写着名字；师徒与假八戒不写；名字互不相叠、不出画，目标那一行写着去哪。"""
+        home, rows = self.page.viewport_size, []
+        for w, h in VIEWPORTS:
+            self.page.set_viewport_size({"width": w, "height": h})
+            self.wait(900)  # 名字浓起来要半秒
+            world = self.snap()["world"]
+            labels, words = world["labels"], [n["s"] for n in world["labels"]]
+            hud = self.page.evaluate("() => {" + WORDS_JS + """ const bad = [], root = document.querySelector('.hud'); const names = NAMES([...root.querySelectorAll('.goal-line, .hud-name')], bad);
+                for (const n of root.querySelectorAll('.goal-line')) if ([...n.textContent].length > 13) bad.push(`目标行太长：${n.textContent}`);
+                for (const n of root.querySelectorAll('.hud-icon')) if (SEEN(n) && !SEEN(n.querySelector('.hud-name'))) bad.push(`${n.dataset.icon} 没写名字`);
+                return { han: HAN_ON(root), names, bad, panels: [...root.querySelectorAll('.hud-hero, .goal-disc, .goal-line, .minimap, .hud-icons, .place-name')].filter(SEEN).map(BOX) }; }""")
+            bad = hud["bad"]
+            han = hud["han"] + sum("\u4e00" <= c <= "\u9fff" for s in words for c in s)
+            clear = lambda x, y: 50 < x < w - 50 and 90 < y < h - 60 and not any(p["l"] - 60 < x < p["r"] + 60 and p["t"] - 70 < y < p["b"] + 90 for p in hud["panels"])
+            crowd = lambda x, y, own: any(abs(n["x"] + n["w"] / 2 - x) < 110 and abs(n["y"] - y) < 90 for n in labels if n["s"] not in own)  # 两个名字相撞，远的那个让开
+            expect = [((SIGNS[p["to"]],), p["sx"], p["sy"] - 40) for p in world["portals"]] + [(FOLKS[a["id"]], a["sx"], a["sy"]) for a in world["actors"] if a["id"] in FOLKS]
+            for own, x, y in expect:
+                if clear(x, y) and not crowd(x, y, own) and not any(n in words for n in own):
+                    bad.append(f"画面里的「{own[0]}」没写名字")
+            bad += [f"不该写的名字：{n}" for n in words if n in UNSAID]
+            for i, a in enumerate(labels):
+                if a["x"] < 0 or a["x"] + a["w"] > w or a["y"] < 0 or a["y"] > h:
+                    bad.append(f"「{a['s']}」伸出画面")
+                for b in labels[i + 1:]:
+                    if a["x"] < b["x"] + b["w"] - 2 and a["x"] + a["w"] > b["x"] + 2 and abs(a["y"] - b["y"]) < 14:
+                        bad.append(f"「{a['s']}」压着「{b['s']}」")
+            rows.append({"viewport": f"{w}x{h}", "han": han, "labels": words, "goals": hud["names"]})
+            if bad or han > HAN_MAX["map"]:
+                self.shot("words-failure")
+                raise Failure(f"地图 {scene} {w}x{h}：{bad[:4]}，汉字 {han}（至多 {HAN_MAX['map']}）")
+        self.maps[scene] = rows
+        self.page.set_viewport_size(home)
+        self.wait(500)
+
     # ---------- 舞台布局 ----------
     def stage_check(self, b: dict) -> None:
         """每场第一次下令，以及白牛现形后，竖屏、手机横屏、桌面矮屏与本来的画面各量一回；下令与选目标两种状态都量。"""
@@ -482,8 +595,9 @@ class Run:
                     self.wait(420)
                 got = self.page.evaluate(STAGE_LAYOUT_JS)
                 self.stage_checks.append({"battle": b["id"], "form": form, "mode": mode, **got})
-                if got["bad"]:
-                    raise Failure(f"{b['id']} {got['viewport']} {mode} 站位或标记出错：{got['bad'][:4]}")
+                if got["bad"] or got["han"] > HAN_MAX[mode]:
+                    self.shot("stage-failure")
+                    raise Failure(f"{b['id']} {got['viewport']} {mode} 站位、标记或名字出错：{got['bad'][:4]}，汉字 {got['han']}")
                 anchor = anchor or got["anchor"]
                 moved = [(a, z) for a, z in zip(anchor, got["anchor"]) if abs(a[1] - z[1]) > 2 or abs(a[2] - z[2]) > 2]
                 if moved:
@@ -508,18 +622,22 @@ class Run:
     # ---------- 寻宝 ----------
     def hunt_tick(self) -> None:
         if self.vis('[data-guide="wukong"]'):
+            self.wait(400)
+            self.hunts["guide"] = self.look("残图挑人", HUNT_JS, HAN_MAX["guide"])
             return self.click('[data-guide="wukong"]', "火脉残图：悟空探路")
         if self.vis(".way.taken"):
             return self.wait(100)  # 选定的那一处正推近
         if self.vis('[data-act="deep"]'):
-            self.hunt_ways = {"settle": self.vis('[data-act="settle"]'), "named": self.page.locator(".way > b").count()}
-            if self.hunt_ways != {"settle": True, "named": 2}:
-                raise Failure(f"残图去留头一回要摆出两处去路，各带四个字：{self.hunt_ways}")
             self.wait(600)  # 两处去路淡入完再留证
+            self.hunts["ways"] = self.look("残图去留", HUNT_JS, HAN_MAX["ways"])
             self.shot("hunt-ways")
             return self.click('[data-act="deep"]', "火脉残图：走进通火光的那一处")
         tiles = self.page.locator(".tile:not(:disabled):not(.marked)")
         if tiles.count() > 0:
+            layer = self.page.locator(".hunt").get_attribute("data-step")
+            if layer not in self.hunts:
+                self.wait(400)
+                self.hunts[layer] = self.look(f"残图 {layer}", HUNT_JS, HAN_MAX["board"])
             idx = tiles.first.get_attribute("data-tile")
             return self.click(f'.tile[data-tile="{idx}"]', f"火脉残图：掘第 {idx} 块")
 
@@ -527,15 +645,22 @@ class Run:
     def world_tick(self, s: dict) -> None:
         w = s["world"]
         c = s["campaign"]
+        if w and not (w["hidden"] or w["busy"]) and w["moving"] and w["mapReady"] and w["scene"] not in self.maps:
+            self.page.keyboard.press("ArrowLeft", delay=60)  # 一路寻路过来的：头一回到这张图，先站住看一眼名字
+            return
         if not w or w["hidden"] or w["busy"] or w["moving"] or not w["mapReady"]:
             return
+        self.page.evaluate("window.__split()")  # 轮到他自己走了：前后两段台词不算连着
         # 转场时整层在放大：画布按放大后的样子量了尺寸，点地面就会偏出去
         size = self.page.evaluate("() => { const c = document.querySelector('.world-canvas'); return [c.width, c.height, Math.round(innerWidth * Math.min(devicePixelRatio, 2)), Math.round(innerHeight * Math.min(devicePixelRatio, 2))]; }")
         if abs(size[0] - size[2]) > 2 or abs(size[1] - size[3]) > 2:
             raise Failure(f"场景画布与窗口不一样大，点哪走哪会错位：{size}")
-        self.page.mouse.move(30, 30)  # 指针挪到头像上：没指着人，画布上就不该有字
+        self.page.mouse.move(30, 30)  # 指针挪到头像上：没指着人，写出来的只该是常写着的那几样
         self.wait(150)
-        self.map_words += [n["s"] for n in self.snap()["world"]["labels"]]
+        if any(n["s"] in UNSAID for n in self.snap()["world"]["labels"]):
+            raise Failure("没指着谁，地图上却写出了师徒的名字")
+        if w["scene"] not in self.maps:
+            return self.map_check(w["scene"])
         # 借过一回扇之后：买一贴药、分配一次成长、做一环封妖，再接主线
         if c["stage"] == "borrow2" and not self.bounty_done:
             if sum(c["points"].values()) > 0 and not getattr(self, "_grown", False):
@@ -626,11 +751,14 @@ class Run:
         self.step("点场上的卖糕少年")
         # 头一回搭话先问糕钱：拔毛变钱，当场没有代价
         self.page.wait_for_selector('[data-ui="choice-cake"]', timeout=15000)
+        self.wait(700)
+        self.choices["choice-cake"] = self.look("抉择 choice-cake", CHOICE_JS, HAN_MAX["choice"])
         self.pick_choice("choice-cake")
         self.read_until('[data-ui="shop"]')
         if self.snap()["campaign"]["money"] != money:
             raise Failure("拔毛变钱却扣了银两")
         before = self.snap()["campaign"]["items"].get("jinchuang", 0)
+        self.panels += [{"panel": f"shop {r['viewport']}", **r} for r in self.look("商店", PANEL_JS.replace("return { han", "return { viewport: `${innerWidth}x${innerHeight}`, han"), HAN_MAX["shop"])]
         self.click('[data-buy="jinchuang"]', "买金疮药一贴")
         after = self.snap()["campaign"]["items"].get("jinchuang", 0)
         if after != before + 1:
@@ -640,9 +768,9 @@ class Run:
         self.offering_book()
 
     def check_panels(self) -> None:
-        """各面板在四种视口下：没有滚动条、不出画、按钮够手指点，屏上最多一个四字招名。"""
+        """各面板在四种视口下：没有滚动条、不出画、按钮够手指点，每样都写着名字，字不过上限。"""
         home = self.page.viewport_size
-        for w, h in PANEL_VIEWPORTS:
+        for w, h in VIEWPORTS:
             self.page.set_viewport_size({"width": w, "height": h})
             for icon, tabs in (("hero", ("stats", "skills", "gear", "formation")), ("bag", (None,)), ("settings", (None,))):
                 self.wait(250)
@@ -653,7 +781,7 @@ class Run:
                     self.wait(260)
                     facts = self.page.evaluate(PANEL_JS)
                     name = f"{icon}{'-' + tab if tab else ''} {w}x{h}"
-                    if facts["bad"] or facts["han"] > 4:
+                    if facts["bad"] or facts["han"] > HAN_MAX[tab or icon]:
                         self.shot("panel-failure")
                         raise Failure(f"面板 {name} 有问题：{facts}")
                     self.panels.append({"panel": name, **facts})
@@ -690,6 +818,9 @@ class Run:
         # 小地图点在去处附近，走到就翻开，不用再点一次场上的光圈
         self.page.wait_for_selector('[data-ui="landmark"]', timeout=15000)
         money = self.snap()["campaign"]["money"]
+        page = self.page.locator(".closeup.book").inner_text()
+        if not all(t in page for t in ("十年拜求一度", "添一只羊", "60 两", "合上簿子")):
+            raise Failure(f"供簿上没写清能做什么、要多少：{page!r}")
         self.shot("07-offering-book")
         self.click('[data-ui="landmark"] [data-key="sheep"]', "供簿：添一只羊")
         try:  # 铜钱落到纸上，空着的那一格当场画出第四只
@@ -791,6 +922,9 @@ class Run:
         self.wait(400)
 
     def choice(self, k: str) -> None:
+        if k not in self.choices:
+            self.wait(700)  # 等选项摆定
+            self.choices[k] = self.look(f"抉择 {k}", CHOICE_JS, HAN_MAX["choice"])
         flag = RELOAD_OPEN.get(k)
         if flag and not any(r["choice"] == k and r["when"] == "open" for r in self.choice_reloads):
             self.shot(k)
@@ -874,20 +1008,25 @@ class Run:
         for w, h in LEDGER_VIEWPORTS:
             self.page.set_viewport_size({"width": w, "height": h})
             self.wait(400)
-            facts = self.page.evaluate("""() => {
+            facts = self.page.evaluate("() => {" + WORDS_JS + """
                 const out = [...document.querySelectorAll('.ledger p, .sketch, .sketch figcaption, .ending-end button')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map((el) => el.dataset.ink ?? el.textContent);
                 const cut = [...document.querySelectorAll('.ledger p, .sketch, .sketch figcaption')].filter((el) => { const r = el.getBoundingClientRect(), b = el.closest('.ledger').getBoundingClientRect(); return r.left < b.left || r.right > b.right || r.top < b.top || r.bottom > b.bottom || (el.tagName === 'P' && el.scrollHeight > el.clientHeight + 1); }).map((el) => el.dataset.ink ?? el.textContent);
                 const scrolls = [...document.querySelectorAll('.ending-end, .ledger')].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.className);
                 const piled = [...document.querySelectorAll('.sketch')].filter((a, i, all) => all.slice(i + 1).some((b) => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return p.left < q.right - 2 && p.right > q.left + 2 && p.top < q.bottom - 2 && p.bottom > q.top + 2; })).map((el) => el.dataset.ink);
-                return { out, cut, scrolls, piled, heaven: [...document.querySelectorAll('[data-ui=ledger-heaven] p')].map((el) => el.textContent), village: [...document.querySelectorAll('[data-ui=ledger-village] .sketch')].map((el) => ({ ink: el.dataset.ink, says: el.getAttribute('aria-label'), written: el.textContent })) }; }""")
+                return { out, cut, scrolls, piled, heaven: [...document.querySelectorAll('[data-ui=ledger-heaven] p')].map((el) => el.textContent), titles: [...document.querySelectorAll('.ledger h2')].map((el) => el.textContent), han: HAN_ON(document.querySelector('.ending-end')), small: [...document.querySelectorAll('.ledger :is(p, h2, span, b)')].filter((el) => parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => el.textContent),
+                    village: [...document.querySelectorAll('[data-ui=ledger-village] .sketch')].map((el) => ({ ink: el.dataset.ink, says: el.getAttribute('aria-label'), who: el.querySelector('figcaption span')?.textContent ?? '', did: el.querySelector('figcaption b')?.textContent ?? '' })) }; }""")
             self.ledgers.append({"viewport": f"{w}x{h}", **facts})
             self.shot(f"09-ledgers-{w}x{h}")
             if facts["out"] or facts["cut"] or facts["scrolls"] or facts["piled"]:
                 raise Failure(f"{w}x{h} 下两本簿子没有一屏放下：{facts}")
             if len(facts["heaven"]) != 3 or not 1 <= len(facts["village"]) <= 5 or not all(v["says"] for v in facts["village"]):
                 raise Failure(f"簿子上的行数或墨画幅数不对，或有一幅读屏听不到：{facts}")
-            if [v["written"] for v in facts["village"] if v["written"]] != ["善财，未见。"]:
-                raise Failure(f"庄上的簿子只该写四个字，其余都是画：{facts['village']}")
+            if facts["titles"] != ["天上那本", "庄上这本"] or facts["small"] or facts["han"] > HAN_MAX["ledger"]:
+                raise Failure(f"{w}x{h} 两本簿子没写书名，或字太小、太多：{facts['titles']} {facts['small']} {facts['han']}")
+            if not all(v["who"] and len(v["who"]) <= 5 and v["did"] and len(v["did"]) <= 6 and v["says"].startswith(v["who"]) for v in facts["village"]):
+                raise Failure(f"庄上的簿子每幅画底下该写是谁、怎样了：{facts['village']}")
+            if not any(v["did"] == "善财，未见。" for v in facts["village"]):
+                raise Failure(f"庄上的簿子少了善财那一笔：{facts['village']}")
         self.page.set_viewport_size(home)
 
     # ---------- 结局 ----------
@@ -909,7 +1048,7 @@ class Run:
                 self.hold_ending(label, name)
                 self.do_gesture(name)
             elif self.vis('[data-ui="bubble"][data-wait]'):
-                said = self.page.locator('[data-ui="bubble"]').inner_text().strip()
+                said = self.page.locator('[data-ui="bubble"] p').inner_text().strip()
                 self.hold_ending(label, said)
                 self.key("Space")
                 self.step(f"{label}：听完「{said}」，按空格")
@@ -933,6 +1072,15 @@ class Run:
             raise Failure(f"结局没等玩家就自己走了：{before} → {after}")
 
     # ---------- 主循环 ----------
+    def collect_wins(self) -> None:
+        """得胜那几行两秒就散，机器一忙轮询会错过，所以由页面自己记下；这里收进来并核对写了得什么、字有多少。"""
+        for w in self.page.evaluate("(() => { const all = JSON.parse(sessionStorage.getItem('verify.wins') ?? '[]'); sessionStorage.removeItem('verify.wins'); return all; })()"):
+            self.battles.append({"id": w["id"], "winner": w["winner"], "rounds": w["round"] - 1})
+            if w["id"].startswith("bounty"):
+                self.bounty_done = True
+            if w["han"] > HAN_MAX["won"] or any(line not in w["says"] or not line.strip("+0123456789 ") for line in w["lines"]):
+                raise Failure(f"得胜那几行没写清得了什么，或字太多：{w}")
+
     def drive(self, until, limit_s: int = 900, label: str = "") -> dict:
         deadline = time.time() + limit_s
         last_battle = None
@@ -944,16 +1092,14 @@ class Run:
                     self.step(f'进入战斗：{last_battle}')
             elif last_battle:
                 last_battle = None
+                self.collect_wins()
             if until(s):
                 return s
             if self.vis('[data-ui="victory"]:not(.off)'):
+                self.collect_wins()
                 b = s["battle"]
-                if b:
-                    self.battles.append({"id": b["id"], "winner": b["winner"], "rounds": b["round"] - 1})
-                    if b["id"] == "niumowang" and "final" not in self.observations:
-                        self.observations["final"] = {"shot": self.shot("final-victory")}
-                    if b["id"].startswith("bounty"):
-                        self.bounty_done = True
+                if b and b["id"] == "niumowang" and "final" not in self.observations:
+                    self.observations["final"] = {"shot": self.shot("final-victory")}
                 self.page.wait_for_selector('[data-ui="victory"]', state="detached", timeout=12000)  # 不点它，自己散
                 self.step("得胜：众人欢呼，自己散场")
             elif self.vis('[data-ui="result"]'):
@@ -963,8 +1109,10 @@ class Run:
                 b = s["battle"]
                 if b:
                     self.battles.append({"id": b["id"], "winner": b["winner"], "rounds": b["round"] - 1})
-                if self.page.locator('[data-ui="clue"] > *').count() < 2:
-                    raise Failure("败北没有画出下回怎么打")
+                line = self.page.locator('[data-ui="clue"] .clue-line')
+                if self.page.locator('[data-ui="clue"] > :not(.clue-line)').count() < 2 or line.count() != 1 or not 4 <= len(line.inner_text()) <= 22:
+                    raise Failure("败北没有画出下回怎么打，或底下没有那一句")
+                self.clues.append(line.inner_text())
                 self.click('[data-ui="result"] [data-act="retry"]', "败北：再战")
             elif self.vis('[data-ui="confirm"]'):
                 self.click('[data-ui="confirm"] [data-act="yes"]')
@@ -1102,7 +1250,7 @@ def write_result(run: Run | None, status: dict[str, str], exit_code: int, enviro
     limitations = [
         {"scope": "路径覆盖", "reason": "浏览器只走一条路线：稳阵、定风丹、拔毛变钱后补钱、供簿添羊、先试边火、赦土地、留用火妖、悟空探路并深入、点钢棒箍、许诺接红孩儿、识破假八戒、放摩云洞一众回洞；其余抉择分支与寻宝随机局面由 npm test 的规则回归覆盖，未逐一在浏览器渲染。"},
         {"scope": "演出速度", "reason": "为缩短时长使用公开的 ?fast=1&seed=42 参数：演出与行走被压缩，规则与随机序列不变；常速下的节奏与手感未在本次运行中计时。动手的几处轮流用鼠标、空格与单击完成，触屏拖动只走了连扇。"},
-        {"scope": "视口与浏览器", "reason": "全程只在 1280×800 的 Chromium（无头）中运行；每场战斗第一次下令另在 1280×720、390×844 与 844×390 量过站位与遮挡，末页两本簿子另在 1440×900 与 390×844 量过排布，390×844 触屏另走了一遍结局与连扇，其余画面的窄屏与其他浏览器未纳入这条命令。"},
+        {"scope": "视口与浏览器", "reason": "全程只在 1280×800 的 Chromium（无头）中运行；每场战斗第一次下令、每张图头一回站定、每道抉择、残图各屏、商店与各面板另在 1280×720、390×844 与 844×390 量过站位、名字与遮挡，末页两本簿子再加 1440×900 量过排布，390×844 触屏另走了一遍结局与连扇，其余画面的窄屏与其他浏览器未纳入这条命令。收妖那一问（要先捆住火妖）不在这条路线上，没有量。"},
         {"scope": "声音", "reason": "无头浏览器不出声：只确认音频文件请求没有失败，不判断听感。"},
         {"scope": "体验判断", "reason": "这条命令只证明能启动、渲染、输入、打通主线并重开，不判断是否好玩、数值是否平衡。"},
         {"scope": "真机与其他浏览器", "reason": "未在任何手机真机、Safari 或 Firefox 上运行。390×844 窄屏由本命令走结局与触屏连扇；整局的窄屏通关不在这条命令里。"},
@@ -1145,6 +1293,8 @@ def main() -> int:
         context.add_init_script(BANNER_WATCH_JS)
         context.add_init_script(TRIAL_WATCH_JS)
         context.add_init_script(ENDING_WATCH_JS)
+        context.add_init_script(SAY_WATCH_JS)
+        context.add_init_script(WIN_WATCH_JS)
         page = context.new_page()
         run = Run(page, fast=not args.slow)
         try:
@@ -1220,6 +1370,7 @@ def main() -> int:
             trials = page.evaluate("JSON.parse(sessionStorage.getItem('verify.trials') ?? '[]')")
             if [t["kind"] for t in trials] != [CHOICES["choice-fantrial"]] or not trials[0]["canvas"]:
                 raise Failure(f"试假扇没有演出来：{trials}")
+            run.collect_wins()
             won = [b for b in run.battles if b["winner"] == "party"]
             if len(won) < 4:
                 raise Failure(f"核心循环没打够：只赢了 {len(won)} 场")
@@ -1227,14 +1378,12 @@ def main() -> int:
                 raise Failure(f"没有验到圆牌防误触：{run.cmd_guard}")
             if not run.repeat_labels or not run.finisher_goal:
                 raise Failure(f"没看到「沿用」画着上一招，或二借疲态时的那一串画面：{run.repeat_labels} {run.finisher_goal!r}")
-            if len(run.panels) != 6 * len(PANEL_VIEWPORTS) or not run.hunt_ways:
-                raise Failure(f"面板或残图去留没有逐个看到：{len(run.panels)} {run.hunt_ways}")
-            if run.map_words:
-                raise Failure(f"没指着谁，地图上却写着字：{set(run.map_words)}")
+            if len(run.panels) != 7 * len(VIEWPORTS) or set(run.hunts) != {"guide", "outer", "ways", "deep"}:
+                raise Failure(f"面板、商店或残图没有逐个看到：{len(run.panels)} {list(run.hunts)}")
             if not run.demon_click or not run.demon_click.get("battle"):
                 raise Failure(f"封妖令没有通过直接点火妖开战：{run.demon_click}")
-            run.observe("coreLoop", "walk-talk-battle-grow", ["点目标圆牌寻路", "首战圆牌刚亮起就点一下（不该下令）", "逐个伙伴下令", "「沿用」圆牌画着将沿用哪一招", "二借罗刹女露疲态：弯腰喘气、小虫飞进「特技」、虫变发光", "【角色】推荐加点", "封妖一环（直接点游走的火妖开打）", "买药", "刷新后读档", "火脉残图：翻砖、两处去路", "角色四页、背囊、设置在四种视口各量一回：无滚动、不出画、按钮够大、字不过四个"],
-                        {"demonClick": run.demon_click, "cmdGuard": run.cmd_guard, "repeatLabels": run.repeat_labels, "finisherGoal": run.finisher_goal, "stage": core["campaign"]["stage"], "level": core["campaign"]["levels"]["wukong"], "battles": run.battles, "panels": run.panels, "huntWays": run.hunt_ways, "bountyRings": core["campaign"]["bounty"]["total"], "reloadRestored": run.reloaded, "hunt": core["campaign"]["hunt"], "pets": core["campaign"]["pets"]},
+            run.observe("coreLoop", "walk-talk-battle-grow", ["点目标圆牌寻路", "首战圆牌刚亮起就点一下（不该下令）", "逐个伙伴下令", "「沿用」圆牌画着将沿用哪一招", "二借罗刹女露疲态：弯腰喘气、小虫飞进「特技」、虫变发光", "【角色】推荐加点", "封妖一环（直接点游走的火妖开打）", "买药", "刷新后读档", "火脉残图：挑人、两层砖、两处去路都写着名与注，四种视口各量一回", "角色四页、背囊、设置、商店在四种视口各量一回：无滚动、不出画、按钮够大、每样有名、字不过上限", "四张图头一回站定：路口与有名姓的人写着名字，师徒不写，互不相叠"],
+                        {"demonClick": run.demon_click, "cmdGuard": run.cmd_guard, "repeatLabels": run.repeat_labels, "finisherGoal": run.finisher_goal, "stage": core["campaign"]["stage"], "level": core["campaign"]["levels"]["wukong"], "battles": run.battles, "panels": run.panels, "huntWords": run.hunts, "maps": run.maps, "clues": run.clues, "bountyRings": core["campaign"]["bounty"]["total"], "reloadRestored": run.reloaded, "hunt": core["campaign"]["hunt"], "pets": core["campaign"]["pets"]},
                         run.shot("04-jilei"))
             status["coreLoop"] = "PASS"
 
@@ -1270,12 +1419,24 @@ def main() -> int:
             end = run.snap()
             if end["campaign"]["stage"] != "done":
                 raise Failure("结局画面出现时战役阶段不是 done")
+            run.collect_wins()
             final = next((b for b in run.battles if b["id"] == "niumowang" and b["winner"] == "party"), None)
             if not final:
                 raise Failure("没有决战得胜的记录")
             first = next((f for f in run.fans if f["run"] == "首通"), None)
-            if not first or len(first.get("readings", [])) != 3 or sum(e["run"] == "首通" for e in run.ending_holds) != 6:
+            if not first or len(first.get("readings", [])) != 3 or sum(e["run"] == "首通" for e in run.ending_holds) != 7:
                 raise Failure(f"首通的结局没有处处停住等他，或四十九扇没有三种输入接力扇完：{run.fans}")
+            says = [p for p in page.evaluate("JSON.parse(sessionStorage.getItem('verify.says'))") if p]
+            long = [p for p in says if len(p) > 4 or sum(map(len, p)) > 100 or any(len(t) > 38 for t in p)]
+            if long or not says:
+                raise Failure(f"台词连着说得太多（至多四泡、一百字，一泡三十八字）：{long[:3]}")
+            if page.evaluate("sessionStorage.getItem('verify.teach')"):
+                raise Failure("同一时刻亮了不止一条提示")
+            if set(run.maps) != set(SIGNS):
+                raise Failure(f"四张图没有逐张看过名字：{list(run.maps)}")
+            asked = set(CHOICES) - {"choice-deal"}  # 收妖那一问要先用捕妖绳捆住火妖，这条路线不捆
+            if not asked <= set(run.choices):
+                raise Failure(f"有抉择没在四种视口下量过名字：{asked - set(run.choices)}")
             run.wait(5000)  # 墨画一幅幅画完
             run.check_ledgers()
             hands = [g["gesture"] for g in run.gestures]
@@ -1287,7 +1448,7 @@ def main() -> int:
                 raise Failure(f"抉择没有如实落账：{missing} {flags}")
             if len(run.choice_reloads) != len(RELOAD_OPEN) + len(RELOAD_PICKED):
                 raise Failure(f"抉择中途刷新没有验全：{run.choice_reloads}")
-            run.observe("outcome", "ending-reached", ["首个抉择弹出后连按空格、空格、回车，抉择仍在", "灵吉授宝的底景为小须弥山", "每一处动手先停着不动，再换着用鼠标、空格与读屏的单次点击做完", "决战中真扇未出时「道具」一直发光，三扇依次扇出", "白牛在场时血条插着白旗、五行图翻成土，白牛伏地战斗即结束", "准星落在重击锁定的人脚下", "白牛现形时土地上场，在场伙伴逐个回血", "战斗里只题这几回字：三位首领与赶来的哪吒各报一次名、三扇各一次", "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、头顶的小画不压别人血条、圆牌不挤不出画不盖血条、上边那条不挡首领的头、换层时画面不挪、题字在画面内", "结局里她说话、要他动手的地方不操作就停住，每一拍的地景对得上演到哪里", "抉择弹出时与选定后各刷新一次，不跳过也不重问", "鼠标按住、空格连按、空格按住接力扇完四十九扇", "末页两本簿子在 1440×900 与 390×844 一屏放下"], {"choiceReloads": run.choice_reloads, "fans": run.fans, "ledgers": run.ledgers, "stage": end["campaign"]["stage"], "terminal": "done", "endingSteps": run.ending_steps, "gestures": run.gestures, "finalBattle": final, "wins": end["campaign"]["wins"], "flags": end["campaign"]["flags"], "fanPrompts": run.fan_checks, "endingHolds": run.ending_holds, "choiceGuard": run.choice_guard, "lingjiBackdrop": run.lingji_bg, "bullGoals": run.bull_goals, "chargeChecks": run.charge_checks, "relief": run.relief, "stageLayout": [{k: v for k, v in c.items() if k != "anchor"} for c in run.stage_checks], "canvasColors": run.inks, "trial": trials, "bannersMeasured": run.banner_seen, "pinsMeasured": run.pins_seen}, run.shot("05-ending"))
+            run.observe("outcome", "ending-reached", ["首个抉择弹出后连按空格、空格、回车，抉择仍在", "灵吉授宝的底景为小须弥山", "每一处动手先停着不动，再换着用鼠标、空格与读屏的单次点击做完", "决战中真扇未出时「道具」一直发光，三扇依次扇出", "白牛在场时血条插着白旗、五行图翻成土，白牛伏地战斗即结束", "准星落在重击锁定的人脚下", "白牛现形时土地上场，在场伙伴逐个回血", "战斗里只题这几回字：三位首领与赶来的哪吒各报一次名、三扇各一次", "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、头顶的小画不压别人血条、圆牌不挤不出画不盖血条、上边那条不挡首领的头、换层时画面不挪、题字在画面内", "结局里她说话、要他动手的地方不操作就停住，每一拍的地景对得上演到哪里", "抉择弹出时与选定后各刷新一次，不跳过也不重问", "鼠标按住、空格连按、空格按住接力扇完四十九扇", "每道抉择在四种视口各量一回：不用指着就写着名字，名与注不出画、不相叠、不压着留在头顶的话", "台词连着不过四泡", "末页两本簿子在五种视口一屏放下，每幅墨画底下写着是谁、怎样了"], {"choiceWords": run.choices, "speech": {"runs": len(says), "longestRun": max(map(len, says)), "longestLine": max(len(t) for p in says for t in p)}, "choiceReloads": run.choice_reloads, "fans": run.fans, "ledgers": run.ledgers, "stage": end["campaign"]["stage"], "terminal": "done", "endingSteps": run.ending_steps, "gestures": run.gestures, "finalBattle": final, "wins": end["campaign"]["wins"], "flags": end["campaign"]["flags"], "fanPrompts": run.fan_checks, "endingHolds": run.ending_holds, "choiceGuard": run.choice_guard, "lingjiBackdrop": run.lingji_bg, "bullGoals": run.bull_goals, "chargeChecks": run.charge_checks, "relief": run.relief, "stageLayout": [{k: v for k, v in c.items() if k != "anchor"} for c in run.stage_checks], "canvasColors": run.inks, "trial": trials, "bannersMeasured": run.banner_seen, "pinsMeasured": run.pins_seen}, run.shot("05-ending"))
             status["outcome"] = "PASS"
 
             # restart：刷新后从标题「重温结局」再走一遍（她说话处同样要等他），再重走这一难 → 回到初态

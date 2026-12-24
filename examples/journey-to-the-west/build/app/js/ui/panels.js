@@ -131,12 +131,12 @@ export function openMembers(c, { pets = false, onChange }) {
   }
 
   function gearPane() {
-    const cells = statCells(Object.keys(STATS));
-    const seat = (slot, el, name) => h('div.worn-seat', {}, el, h('span', {}, h('em', {}, slot === 'weapon' ? '兵器' : '护身'), name && h('b', {}, name)));
+    const cells = statCells(['hp', 'atk', 'def', 'spd', 'crit']); // 兵甲只动这五样
+    const seat = (slot, el, name) => h('div.worn-seat', {}, el, h('span', {}, name ? h('b', {}, name) : h('em', {}, slot === 'weapon' ? '兵器' : '护身')));
     const worn = ['weapon', 'armor'].map((slot) => {
       const k = c.gear[cur]?.[slot], own = slot === 'weapon' && TEAM.includes(cur);
       if (k) return seat(slot, foretell(cells, h('button.gear-slot.full', { type: 'button', data: { unequip: slot }, 'aria-label': `卸下${EQUIPS[k].name}`, onclick: () => { unequip(c, cur, slot); audio.sfx('click'); changed(); } }, h('img', { src: itemArt(k), alt: '' })), (d) => unequip(d, cur, slot)), EQUIPS[k].name);
-      return seat(slot, h(`div.gear-slot${own ? '.own' : ''}`, { 'aria-label': own ? `本命兵器：${BASE_WEAPON[cur]}` : `${EQUIP_SLOTS[slot]}空着` }, h('img', { src: own ? attackArt(cur) : uiArt(slot === 'weapon' ? 'attack' : 'armor'), alt: '' })), own ? BASE_WEAPON[cur] : '空着');
+      return seat(slot, h(`div.gear-slot${own ? '.own' : ''}`, { 'aria-label': own ? `本命兵器：${BASE_WEAPON[cur]}` : `${EQUIP_SLOTS[slot]}空着` }, h('img', { src: own ? attackArt(cur) : uiArt(slot === 'weapon' ? 'attack' : 'armor'), alt: '' })), own && BASE_WEAPON[cur]);
     });
     const bag = Object.entries(c.equipBag).filter(([k, n]) => n > 0 && (!EQUIPS[k].only || EQUIPS[k].only === cur));
     return [h('div.stat-strip', {}, Object.values(cells)), h('div.worn', {}, worn),

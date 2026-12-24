@@ -128,7 +128,7 @@
 | `title/{far,fire,cloud,road,party,fore,wukong}.webp` | 由标题主图 `bg/title.jpg` 拆成七层，被人物挡住的山路与岩石由生图补画 | 标题的分层景深 |
 | `title/lettering-{main,sub}.webp` | 以霞鹜文楷排出的字形为底稿，由生图加笔触，逐笔核过 | 书名题字 |
 | `ending/wukong_fan_{raise,sweep}.webp` | 以悟空立绘与芭蕉扇为参考生成的背身举扇、扇落两姿 | 结局三扇与连扇四十九扇 |
-| `fonts/wenkai-medium-v3.woff2` | 霞鹜文楷 Medium（SIL OFL 1.1，许可全文在 `fonts/OFL.txt`）按本作用字切出的子集 1264 字，约 260 KB；工具 `build/art/subset_font.py` | 标题、名字、短题、数目与末页 |
+| `fonts/wenkai-medium-v3.woff2` | 霞鹜文楷 Medium（SIL OFL 1.1，许可全文在 `fonts/OFL.txt`）按本作用字切出的子集 982 字，约 200 KB；工具 `build/art/subset_font.py` | 标题、名字、短题、数目与末页 |
 
 `bg/title.jpg` 是分层的底稿，也是进标题前先显示的静图，拿不到 WebGL2 时标题就用它，不能删。
 

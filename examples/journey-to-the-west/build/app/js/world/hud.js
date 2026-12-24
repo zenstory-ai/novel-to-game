@@ -74,10 +74,10 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
     },
     goals(stage, main, side) {
       const face = GOALS[stage];
-      disc('main', stage, face ? main : null, () => goalDisc(face, []));
+      disc('main', stage, face ? main : null, () => goalDisc(face));
       const b = side?.bounty;
       disc('bounty', b && `${b.state}|${b.demon?.art}|${b.ring}`, side, () => {
-        const el = goalDisc(b.state === 'hunt' ? b.demon.art : 'tudi', [], { tick: b.state === 'report' });
+        const el = goalDisc(b.state === 'hunt' ? b.demon.art : 'tudi', { tick: b.state === 'report' });
         el.classList.add('side');
         // 外圈十粒珠，降伏一处亮一粒
         el.append(h('span.beads', {}, Array.from({ length: 10 }, (_, i) => h(`i${i < b.ring || (b.state === 'report' && !b.ring) ? '.on' : ''}`, { style: { '--i': i } }))));
@@ -87,8 +87,9 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
     // 有点数可分：图标上一粒金珠
     beads(on) { for (const [key, n] of Object.entries(on)) els[key].classList.toggle('due', n > 0); },
     pets(any) { els.pet.classList.toggle('hidden', !any); },
-    // 头一回到这张图：地名在中间亮两秒
-    place(name) { const el = h('div.place-name', { role: 'status' }, name); root.append(el); setTimeout(() => el.remove(), 2200); },
+    // 头一回到这张图：地名在中间亮两秒；这时有人开口或演起来，就让给他。low 是他们站在画面下半，竖屏上写到他们头上去
+    place(name, low) { const el = h(`div.place-name${low ? '.low' : ''}`, { role: 'status' }, name); root.append(el); setTimeout(() => el.remove(), 2200); },
+    unplace() { root.querySelector(':scope > .place-name')?.remove(); },
     at: (key) => (key === 'bag' || key === 'hero' ? els[key] : key === 'purse' ? purse : discs[key]?.el),
     // 进了包里：背囊上方、银两旁边写明得了什么
     gain(key, lines) { gains(key === 'purse' ? purse : icons, lines); },

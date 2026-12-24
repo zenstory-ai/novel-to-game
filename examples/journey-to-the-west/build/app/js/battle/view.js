@@ -241,7 +241,9 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     const life = Math.max(380, ms(1050), stay);
     el.style.animationDuration = `${life}ms`;
     marks.append(el);
-    setTimeout(() => el.remove(), life + 20);
+    const warn = pic && els.get(id)?.warn; // 状态的名字正往上冒，头顶那句「要重击」先让一让
+    if (warn) warn.hidden = true;
+    setTimeout(() => { el.remove(); if (warn) warn.hidden = false; }, life + 20);
     return el;
   }
   // 冒一句短话：捆住没有、阵破了没有。停到读完
