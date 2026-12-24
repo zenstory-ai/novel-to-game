@@ -121,7 +121,7 @@ export async function askDeal(act) {
     pull: { pic: img(itemArt('buyaosheng')), at: mid },
     options: CHOICES.deal.options.map((o) => ({ ...o, ...(o.key === 'keep'
       ? { pic: disc('huobao', 'idle'), at: () => act.at('wukong', act.tall ? 1.28 : 1.1, act.tall ? 0.1 : 0.34) }
-      : { pic: crossed(img(itemArt('buyaosheng'))), at: () => act.at('huobao', act.tall ? 1.3 : 1.24, 0) }) })),
+      : { pic: crossed(img(itemArt('buyaosheng'))), at: () => (innerHeight <= 420 ? act.at('huobao', 1.1, 1) : act.at('huobao', act.tall ? 1.66 : 1.5, 0)) }) })),
   });
 }
 export async function settleCaught(act, lead, pick) {

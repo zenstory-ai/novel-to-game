@@ -225,7 +225,8 @@ export async function unmask(world, given, change) {
 
 // ---------- 摩云洞打完，还在战场上 ----------
 // 妖将丢下的三件兵甲，拿一件
-export const lootAt = (view, i) => { const top = Math.min(...['wukong', 'bajie', 'sha', 'tang'].map((k) => view.head(k)?.y ?? Infinity)); return { x: innerWidth / 2 + (i - 1) * Math.min(190, innerWidth * 0.31), y: Math.max(80, Math.min(innerHeight * 0.36, top - 74)) }; };
+// 底下还挂着名字与加多少，整枚抬到头顶上头去；矮屏上头没地方，放到脚前
+export const lootAt = (view, i) => { const top = Math.min(...['wukong', 'bajie', 'sha', 'tang'].map((k) => view.head(k)?.y ?? Infinity)); return { x: innerWidth / 2 + (i - 1) * Math.min(190, innerWidth * 0.31), y: innerHeight <= 420 ? innerHeight - 136 : Math.max(48, Math.min(innerHeight * (innerHeight > innerWidth ? 0.29 : 0.36), top - 124)) }; };
 export const askLoot = (view) => chooseHere({
   id: 'choice-loot',
   options: CHOICES.loot.options.map((o, i) => ({ ...o, pic: img(itemArt(o.key)), at: () => lootAt(view, i) })),
