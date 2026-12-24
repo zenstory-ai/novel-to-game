@@ -58,7 +58,7 @@ export function perch(el, { lean = 0.42, low = false, head = 0, side = false } =
     const W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
     const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m + head && !(low === 'any' || (low && innerHeight > innerWidth)), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.feet ?? p.bottom ?? p.y) + 18);
     // side：浮在半空的人，头顶地方不稳，脚下又跪着别人，左手边放得下就一直放在那边
-    const aside = side && p.x - w - 52 >= m;
+    const aside = side && W > innerHeight && p.x - w - 52 >= m; // 竖屏头顶总有地方
     el.classList.toggle('aside', aside);
     if (aside) { const at = `${Math.round(p.x - el.offsetWidth - 52)}px ${Math.round(Math.max(m + head, p.y))}px`; if (at !== sig) { sig = at; el.style.translate = at; el.classList.remove('under', 'tag-right'); } return; }
     const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;

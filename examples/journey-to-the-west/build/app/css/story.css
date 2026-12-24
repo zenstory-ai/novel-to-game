@@ -46,7 +46,7 @@
 .ending-haze { position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 45%, rgba(150, 140, 128, 0.62), rgba(96, 88, 80, 0.5) 70%); transition: opacity 2.4s ease-in-out; pointer-events: none; }
 .ending-end { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 20px; padding: 16px; background: rgba(14, 8, 4, 0.34); animation: fade-in 1.2s; cursor: default; }
 /* 两本册子：一本金栏朱印，一本草纸麻线，都是画的。天上那本三行竖写，庄上那本一笔笔画出来 */
-.ledgers { --bh: min(74vh, 620px); display: flex; justify-content: center; gap: clamp(8px, 2.6vw, 34px); filter: drop-shadow(0 18px 26px rgba(10, 4, 2, 0.5)); }
+.ledgers { --bh: min(74vh, 620px, 56vw); display: flex; justify-content: center; gap: clamp(8px, 2.6vw, 34px); filter: drop-shadow(0 18px 26px rgba(10, 4, 2, 0.5)); }
 .ledger { position: relative; height: var(--bh); aspect-ratio: 512 / 640; background: url(../assets/story/ledger-paper.webp) 0 0 / 200% 100% no-repeat; }
 .ledger.village { background-position: 100% 0; }
 .ledger.heaven { display: flex; flex-direction: row-reverse; justify-content: center; gap: 5%; padding: calc(var(--bh) * 0.225) 0 0; }
