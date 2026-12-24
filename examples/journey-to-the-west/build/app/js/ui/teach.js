@@ -3,7 +3,7 @@
 
 import { h, pace, readMs } from '../core/dom.js';
 import { settings, saveSettings } from '../core/store.js';
-import { boxOf, perch } from './kit.js';
+import { boxOf, perch, input } from './kit.js';
 
 // 撞上时谁先说：被重击锁定 > 她气喘 > 地火 > 其余。让下来的不算说过，等下回合再叫一次
 const RANK = { guard: 3, shield: 3, belly: 2, burn: 1 };
@@ -58,3 +58,6 @@ export function teach(key, at, text, { until = () => true, each = null } = {}) {
   raf = requestAnimationFrame(step);
   return me;
 }
+
+// 手指头一下是选中，第二下才定：头一回选中时告诉他
+export const twice = (at) => (input.kind === 'touch' ? teach('twice', at, '再点一下，就定了', { until: () => false }) : null);
