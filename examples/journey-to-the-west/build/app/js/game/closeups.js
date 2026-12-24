@@ -39,7 +39,7 @@ export async function gripFan({ touch = false, fake = false } = {}) {
   let round = 0;
   const slide = (v) => { pic.pan.style.translate = pct(-PULL * v); };
   const how = await gesture({
-    name: 'grip', label: touch ? '碰一下扇柄' : '往回拖扇柄', touch, near: 0,
+    name: 'grip', label: touch ? '伸手去拿扇子' : '往回拖扇柄', touch, near: 0,
     path: () => { const a = pic.at(470, 232), reach = Math.min(300, a[0] - 20); // 从她两手之间起拖，手机上往左也有地方拉
       return [a, [a[0] - reach * 0.4, a[1] + 6], [a[0] - reach, a[1] + 14]]; },
     weight: (k) => (touch ? 1 : 1.25 - 0.35 * k),
@@ -65,7 +65,7 @@ export async function giveFan({ watch = false } = {}) {
   await wait(320);
   if (watch) await pic.pan.animate([{ translate: pct(-PULL) }, { translate: '0%' }], { duration: Math.max(1, ms(900)), easing: 'ease-in-out' }).finished.catch(() => {});
   else await gesture({
-    name: 'giveback', label: '把扇子放进她手里', letGo: true, near: 0, onMove: slide,
+    name: 'giveback', label: '推到她手里，再松手', letGo: true, near: 0, onMove: slide,
     path: () => { const a = pic.at(110, 250), reach = Math.min(280, innerWidth * 0.5); return [a, [a[0] + reach, a[1] - 10]]; },
   }).done;
   slide(1);
@@ -207,7 +207,7 @@ export async function stepPrint({ told = false } = {}) {
   await beat('fits', async () => { pic.el.classList.add('fits'); await wait(900); });
   if (!told) { await pic.off(); await furnaceFalls(); return how; }
   let flash;
-  await beat('furnace-flash', async () => { await wait(220); flash = await furnacePic('flash'); audio.sfx('firefx', { volume: 0.6 }); await wait(1500); });
-  await Promise.all([flash.off(), pic.off()]);
+  await beat('furnace-flash', async () => { await wait(220); pic.off(); flash = await furnacePic('flash'); audio.sfx('firefx', { volume: 0.6 }); await wait(1500); });
+  await flash.off();
   return how;
 }

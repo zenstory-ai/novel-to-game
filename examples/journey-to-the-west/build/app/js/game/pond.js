@@ -100,7 +100,7 @@ async function cutRein(act, rein) {
 function crawl(act, run) {
   const { stage, fx } = act, U = act.U;
   return new Promise((resolve) => {
-    let k = 0, pressing = null, goal = null, over = false, raf = 0, last = performance.now(), clock = 0, back = 0, tuck = 1, looked = -1, pressedAt = 0;
+    let k = 0, pressing = null, goal = null, over = false, tip = null, raf = 0, last = performance.now(), born = last, clock = 0, back = 0, tuck = 1, looked = -1, pressedAt = 0, told = false;
     const n = STONES.wide.length - 1;
     const root = h('div.gesture.pond', { tabindex: '-1', role: 'button', 'aria-label': '按住往前爬，松手就停', data: { ui: 'gesture', gesture: 'pond' } },
       h('button.ghost-btn.gesture-skip', { type: 'button', 'aria-label': '跳过', data: { act: 'skip' }, onclick: (e) => { e.stopPropagation(); finish(); } }, glyph('skip')));
@@ -116,7 +116,7 @@ function crawl(act, run) {
       if (over) return;
       over = true;
       cancelAnimationFrame(raf);
-      guide.stop(k >= 1);
+      guide.stop(k >= 1); tip?.stop(true);
       for (const t of ['pointerup', 'pointercancel', 'blur']) window.removeEventListener(t, up);
       window.removeEventListener('keydown', down, true); window.removeEventListener('keyup', keyUp, true);
       root.remove();
@@ -129,6 +129,8 @@ function crawl(act, run) {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(48, now - last) / pace.factor; last = now;
       clock += dt;
+      // 光看手势分不清是点还是按：开头写一句，真按住爬起来了才收
+      if (pressing != null && now - pressedAt > 420 * pace.base) { tip?.stop(true); told = true; } else if (!told && !tip && now - born > 1200 * pace.base) tip = teach('crawl', () => (over ? null : stage.crown('crab')), '按住往前爬，松手就停', { until: () => false, each: true });
       // 灯：先停在前头，再从石柱那头扫回来，扫过他身上，又回去
       const turn = clock % LAMP.every, q = Math.max(0, turn - (LAMP.every - LAMP.sweep)) / LAMP.sweep, lamp = 1.9 - Math.sin(q * Math.PI) * 2.15, lit = q > 0 && Math.abs(lamp - k) < LAMP.r;
       const away = back > 0;

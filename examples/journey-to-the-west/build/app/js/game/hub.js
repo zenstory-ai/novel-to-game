@@ -1,7 +1,7 @@
 // 场景枢纽：把战役状态变成场景里的人、阵与任务，处理点人、过阵、支路去处与封妖令。
 // 主线剧情本身写在 story.js，这里只负责「找到谁、走到哪」。
 
-import { h, wait, armGuard } from '../core/dom.js';
+import { h, wait, waitReal, armGuard } from '../core/dom.js';
 import { firstTime, settings } from '../core/store.js';
 import { SCENES, LANDMARKS } from '../data/maps.js';
 import { uiArt, itemArt, faceStyle } from '../data/art.js';
@@ -15,7 +15,7 @@ import { say, wipe, modalOpen, room } from '../ui/dialogue.js';
 import { openMembers, openBag, openShop, openSettings, expLine } from '../ui/panels.js';
 import { bubble, fly, pickCards } from '../ui/kit.js';
 import { teach } from '../ui/teach.js';
-import { ITEMS, EQUIPS } from '../data/combat.js';
+import { ITEMS, EQUIPS, PARTY as PALS } from '../data/combat.js';
 import { BRIEF } from '../data/brief.js';
 import { STORY } from '../data/story.js';
 import { buyCake, hairInPalm, offeringBook } from './field.js';
@@ -111,9 +111,11 @@ export function createHub(game) {
     world.setPortals(Object.entries(scene.portals).map(([id, p]) => ({ id, to: p.to, x: p.at[0], y: p.at[1], name: p.label, locked: portalLocked(c, p.to), aim: id === via })));
     world.setSpots(Object.entries(scene.landmarks ?? {}).map(([id, s]) => {
       const look = landmarkLook(c, scene.id, id), def = LANDMARKS[id];
-      return { id, name: look.name, x: s.at[0], y: s.at[1], done: look.done, again: !eitherOr(def), items: eitherOr(def) ? def.options.map(rewardArt) : null };
+      return { id, name: look.name, x: s.at[0], y: s.at[1], done: look.done, again: !eitherOr(def) && def.show !== 'step', // 脚印合过一回就不再重演
+         items: eitherOr(def) ? def.options.map(rewardArt) : null };
     }));
-    const side = bountyQuest(c, scene.id), main = mainQuest(c, scene.id);
+    // 两枚都叫他去找眼前同一个人时，只留主线那枚
+    const main = mainQuest(c, scene.id), due = bountyQuest(c, scene.id), side = due && due.scene === main.scene && due.npc === main.npc ? null : due;
     hud.goals(bullUnmasked(c) ? 'rematch' : c.stage, main, side && { ...side, bounty: c.bounty });
     hud.hero(expLine(c));
     hud.beads({ hero: pendingTeam(c), pet: pendingPets(c) });
@@ -239,7 +241,7 @@ export function createHub(game) {
         audio.sfx('levelup');
         refresh();
         game.save();
-        await show('tudi', uiArt('quest'), 'check');
+        if (firstTime('bounty-report')) await say(STORY.bounty.report); else await show('tudi', uiArt('quest'), 'check');
         // 十环满了：谢礼这时才抛过来，下一轮等再来点他
         if (!b.ring) { await wait(500); const keys = roundGift ?? []; roundGift = null; await Promise.all([say(STORY.bounty.roundDone), gift('tudi', keys.map(itemArt)).then(() => gained(keys))]); return; }
       }
@@ -370,8 +372,10 @@ export function createHub(game) {
     get busy() { return busy; },
     // 场上谁把东西抛给悟空：飞进背囊
     gift: (from, keys) => gift(from, keys.map(itemArt)).then(() => gained(keys)),
-    // 新收的伙伴：头像飞进角色那枚图标
-    async recruit(key) { refresh(); await fly(face(key), () => world.headOf('hero'), hud.at('hero')); },
+    // 没有得胜那一幕的仗：得的写在右下，读完再走
+    earned: (lines) => { audio.sfx('levelup', { volume: 0.6 }); return waitReal(hud.gain('bag', lines)); },
+    // 新收的伙伴：头像飞进召唤兽那枚图标，写明这就换它上阵
+    async recruit(key) { refresh(); await fly(face(key), () => world.headOf('hero'), hud.at('pet')); await teach('recruit', () => (visible() && !modalOpen() ? hud.at('pet') : null), `${PALS[key].name}入队，${C().pets.length > 1 ? '换它' : '即刻'}上阵`, { each: true })?.done; },
     owe(keys) { roundGift = keys; },
     // 头一分钟：一只手点给他看，目标牌一点就自己走过去
     firstMinute() { hud.teach(() => visible() && !busy && !modalOpen() && !world.moving); },

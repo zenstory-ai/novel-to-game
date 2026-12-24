@@ -6,7 +6,7 @@ import { PARTY, ITEMS } from '../data/combat.js';
 import { BRICKS, KNACK } from '../data/brief.js';
 import { uiArt, unitArt, itemArt, bgArt, faceStyle, attackArt, TILE_ICON } from '../data/art.js';
 import { fly, pickCards, hand, fx, input } from '../ui/kit.js';
-import { teach } from '../ui/teach.js';
+import { teach, twice } from '../ui/teach.js';
 import { beat } from './acts.js';
 import { audio } from '../core/audio.js';
 
@@ -30,7 +30,7 @@ export function runHunt(stage, { seed, clue }) {
   let guideHand = null, onKey = null;
   const done = new Promise((resolve) => {
     let state = null, busy = false, picks = null, at = 4;
-    let seep = false, tugged = false, threatWas = 0; // 这一局说过没有：下去时妖气先占一格、盘根牵开旁边
+    let seep = false, threatWas = 0; // seep：下去时妖气先占一格，这一局说过没有
     // 方向键：挑人时换人，翻砖时跨过已翻开的，去留时左右两处
     onKey = (e) => {
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -59,7 +59,7 @@ export function runHunt(stage, { seed, clue }) {
     function pickGuide() {
       const cards = Object.values(GUIDES).map((g) => h('button.guide', { type: 'button', data: { guide: g.key, key: g.key }, 'aria-label': `${g.name}：${g.desc}` }, img(unitArt(PARTY[g.key].art), '.who'), h('span.demo', {}, DEMO[g.key]()), h('span.guide-text', {}, h('b', {}, CALLED[g.key]), h('span', {}, KNACK[g.key]))));
       const row = h('div.guides', {}, h('b.guides-ask', {}, '派谁去挖？'), cards);
-      picks = pickCards(cards, { onPick: (key) => { audio.sfx('quest'); guideHand?.stop(true); guideHand = null; state = createHunt(seed, key, { clue }); bricks(); } });
+      picks = pickCards(cards, { onSelect: () => twice(() => root.querySelector('.guide.sel .demo')), onPick: (key) => { audio.sfx('quest'); guideHand?.stop(true); guideHand = null; state = createHunt(seed, key, { clue }); bricks(); } });
       root.append(row);
       cards[0].focus({ preventScroll: true });
       guideHand = hand('hunt-guide', () => (state ? null : [cards[1].querySelector('.who')]), { again: true });
@@ -93,6 +93,7 @@ export function runHunt(stage, { seed, clue }) {
         h('div.hunt-haul', { data: { ui: 'haul' } }, el.risk, h('div.sack-seat', {}, el.sack, el.safe)));
       sync();
       if (deep && !seep) { seep = true; if (threatWas === 0) teach('seep', flames[0], '底下妖气重，先占一格', { each: true }); else warn(); }
+      if (!deep) teach('vein', () => (root.dataset.step === 'outer' ? tiles.find((b) => b.querySelector('.tug')) : null), '盘根会牵开箭头指的那块', { each: true }); // 挖之前就说
       if (!deep) guideHand = hand('hunt', () => (busy ? null : [tiles[4]])); else if (input.keys) (tiles.find((b) => !b.disabled))?.focus();
     }
 
@@ -116,6 +117,9 @@ export function runHunt(stage, { seed, clue }) {
         const b = el.tiles[i];
         b.classList.toggle('marked', t.marked);
         if (t.marked && !b.querySelector('.shade')) { b.append(h('i.shade', { style: faceStyle('mob_fire2') })); b.querySelector('.brick-name').textContent = '妖穴'; }
+        // 盘根那块砖边上一枚小箭头：挖它，箭头指着的那块也跟着开
+        b.querySelector('.tug')?.remove();
+        if (t.pulls != null) b.append(h('i.tug', { data: { to: { [i - 1]: 'left', [i + 1]: 'right', [i - 3]: 'up', [i + 3]: 'down' }[t.pulls] } }, glyph('next')));
         b.disabled = busy || t.open || left <= 0 || state.status !== 'playing';
       });
       // 收好的扎在袋里，深处的还摊在外头
@@ -177,7 +181,7 @@ export function runHunt(stage, { seed, clue }) {
         if (e.t === 'reveal') { open(e.index, e.kind); await wait(240); if (e.kind === 'empty') pop(el.tiles[e.index], '空的'); }
         if (e.t === 'supply') { audio.sfx('coin'); await fly(Object.keys(e.reward).map(itemArt), el.tiles[e.index], to, { size: 70 }); for (const [k, n] of Object.entries(e.reward)) pop(el.tiles[e.index], `${ITEMS[k].name} +${n}`); }
         if (e.t === 'relic') { audio.sfx('coin'); await fly(Array.from({ length: e.amount }, () => RELIC), el.tiles[e.index], to, { size: 64 }); pop(el.tiles[e.index], `残简 +${e.amount}`); teach('relic', () => root.querySelector('.hunt-sack'), '每挖到一卷残简，他多 1 点可加', { each: state }); }
-        if ((e.t === 'vein' || e.t === 'rake') && e.next != null) { el.tiles[e.next].classList.add('tugged'); if (e.t === 'vein' && !tugged) { tugged = true; pop(el.tiles[e.next], '盘根牵开旁边一块'); } if (e.t === 'rake') audio.sfx('heavy', { volume: 0.4 }); await wait(340); }
+        if ((e.t === 'vein' || e.t === 'rake') && e.next != null) { el.tiles[e.next].classList.add('tugged'); if (e.t === 'rake') audio.sfx('heavy', { volume: 0.4 }); await wait(340); }
         if (e.t === 'clue') { el.imp?.remove(); pop(el.tiles[e.index], '放走的火妖压住了'); await press(e.index, h('span.face', { style: faceStyle('mob_fire1') })); }
         if (e.t === 'guard') { pop(el.tiles[e.index], '沙僧压住了'); await press(e.index, img(uiArt('defend'))); }
         if (e.t === 'trap') {
@@ -201,10 +205,11 @@ export function runHunt(stage, { seed, clue }) {
     // ---------- 去留：两处能走的地方 ----------
     function ways() {
       root.dataset.step = 'ways';
-      const way = (act, label, notes, ...kids) => h(`button.way.${act}`, { type: 'button', data: { act }, 'aria-label': `${label}：${notes.join('；')}`, onclick: () => go(act) }, h('i.lamp'), h('span.way-mark', {}, kids), h('b', {}, label), h('span.way-note', {}, notes.map((t) => h('span', {}, t))));
+      const way = (act, label, notes, ...kids) => h(`button.way.${act}`, { type: 'button', data: { act, key: act }, 'aria-label': `${label}：${notes.join('；')}` }, h('i.lamp'), h('span.way-mark', {}, kids), h('b', {}, label), h('span.way-note', {}, notes.map((t) => h('span', {}, t))));
       const halls = h('div.ways', {},
         way('settle', '见好就收', ['东西全带走，另得避火符'], img(uiArt('bag'), '.full'), img(itemArt(HUNT.safeItem), '.extra')),
         way('deep', '深入火脉', ['外层的丢不了。再挖两块，得大还丹、修炼 +1', '妖气满四，深处挖到的全丢'], h('span.kept', {}, img(uiArt('bag')), h('i', {}, glyph('check'))), img(itemArt(HUNT.deepItem), '.extra'), h('i.gem.rank')));
+      pickCards([...halls.children], { onSelect: () => twice(() => root.querySelector('.way.sel .way-mark')), onPick: go });
       armGuard(halls, 350);
       clear(root).append(news, halls);
       if (input.keys) halls.firstChild.focus();

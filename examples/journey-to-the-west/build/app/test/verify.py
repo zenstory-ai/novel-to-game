@@ -29,10 +29,10 @@ QA = EXAMPLE / "qa"
 EVIDENCE = QA / "evidence"
 COMMAND = "cd examples/journey-to-the-west/build/app && python3 test/verify.py"
 RUN_ID = "three-fans-main-path"
-# 每屏至多多少个汉字（气泡与两秒地名不算），四种视口同一上限
-HAN_MAX = {"map": 60, "choice": 45, "stats": 45, "skills": 75, "gear": 60, "formation": 45, "bag": 100, "settings": 35, "shop": 55, "guide": 60, "board": 55, "ways": 70,
+# 每屏至多多少个汉字（气泡与两秒地名不算），五种视口同一上限
+HAN_MAX = {"map": 60, "choice": 45, "stats": 45, "skills": 75, "gear": 60, "formation": 45, "bag": 100, "settings": 35, "shop": 55, "guide": 60, "board": 55, "ways": 70, "tally": 30,
            "main": 60, "target": 60, "skill": 85, "won": 50, "lost": 35, "ledger": 110}
-VIEWPORTS = ((1280, 800), (1280, 720), (390, 844), (844, 390))
+VIEWPORTS = ((1280, 800), (1280, 720), (390, 844), (844, 390), (360, 640))
 # 量字的几样共用的办法：看得见没有、多少个汉字、一批名字出没出画与叠没叠。keep 是两个名字之间不算叠的余量
 WORDS_JS = """
   const BOX = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
@@ -131,6 +131,7 @@ GESTURES = ["scroll", "wind", "belly", "grip", "step", "drum", "pond", "rein", "
 # 结局一拍接一拍：哪一拍、画面上是哪处地景
 ENDING_STEPS = [("return", "battle"), ("refuse", "fire"), ("fan1", "fire"), ("fan2", "ash"), ("fan3", "wind"), ("roots", "ask"), ("fans", "ask"),
                 ("giveback", "bow"), ("bow", "bow"), ("ask", "bow"), ("west", "west")]
+FAST_PACE = 0.12  # 与 main.js 里 fast=1 的那一档相同
 LEDGER_VIEWPORTS = ((1440, 900), *VIEWPORTS)
 # 面板的几条硬线：不出滚动条、不出画、按钮手指点得准（矮屏 40）；页签、属性、招、货、物、旋钮都写着名字，不用指着，互不相叠；han 是屏上看得见的汉字数
 PANEL_JS = "() => {" + WORDS_JS + """
@@ -159,10 +160,11 @@ CHOICE_JS = "() => {" + WORDS_JS + """
   for (const w of words.filter(Boolean)) for (const b of document.querySelectorAll('.bubble')) { const a = BOX(w), c = BOX(b); if (a.l < c.r - 2 && a.r > c.l + 2 && a.t < c.b - 2 && a.b > c.t + 2) bad.push(`「${w.textContent}」压着留在头顶的话`); }
   return { viewport: `${innerWidth}x${innerHeight}`, han: HAN_ON(root), names, bad };
 }"""
-# 残图：砖面上写着底下可能是什么，字不出砖；还能挖几块、妖气几分写成数，与撬棍、火一致；三个人与两条去路都有名有注
+# 残图：砖面上写着底下可能是什么，字不出砖；还能挖几块、妖气几分写成数，与撬棍、火一致；三个人与两条去路都有名有注；清点那一屏，得了什么都在画面里
 HUNT_JS = "() => {" + WORDS_JS + """
   const root = document.querySelector('[data-ui="hunt"]'), step = root.dataset.step, bad = [];
-  const names = NAMES([...root.querySelectorAll('.brick-name, .hunt-count, .guides-ask, .guide-text > *, .way > b, .way-note > span')], bad, 12);
+  const names = NAMES([...root.querySelectorAll('.brick-name, .hunt-count, .guides-ask, .guide-text > *, .way > b, .way-note > span, .tally em')], bad, 12);
+  for (const n of root.querySelectorAll('.tally-loot > *, .tally-grow > *, .tally .hunt-sack')) { const b = BOX(n); if (b.l < 0 || b.t < 0 || b.r > innerWidth + 1 || b.b > innerHeight + 1) bad.push(`清点那一屏「${n.textContent || n.className}」伸出画面`); }
   for (const t of root.querySelectorAll('.tile:not(.open)')) { const n = t.querySelector('.brick-name'), a = n && BOX(n), b = BOX(t); if (!n?.textContent || !SEEN(n)) bad.push(`第 ${t.dataset.tile} 块砖没写底下是什么`); else if (a.l < b.l - 1 || a.r > b.r + 1 || a.b > b.b + 1) bad.push(`「${n.textContent}」伸出砖面`); }
   if (step === 'outer' || step === 'deep') { const left = root.querySelectorAll('.stick:not(.used)').length, lit = root.querySelectorAll('.flame.on').length, all = root.querySelectorAll('.flame').length, said = [...root.querySelectorAll('.hunt-count')].map((n) => n.textContent).join('|');
     if (said !== `还能挖 ${left} 块|妖气 ${lit}/${all}`) bad.push(`数对不上：${said}，撬棍 ${left}，火 ${lit}/${all}`); }
@@ -241,10 +243,10 @@ class Run:
         self.choice_reloads: list[dict] = []    # 抉择中途刷新的结果
         self.fans: list[dict] = []              # 连扇四十九扇：输入方式与火根逐处熄灭的读数
         self.ledgers: list[dict] = []           # 两本簿子在两种视口下的排布
-        self.hunts: dict[str, list] = {}        # 残图挑人、两层砖、去留各在四种视口下的字
-        self.panels: list[dict] = []            # 各面板在四种视口下的排布与字数
-        self.maps: dict[str, list] = {}         # 每张图头一回站定时，四种视口下画布上写着的名字
-        self.choices: dict[str, list] = {}      # 每道抉择在四种视口下的名与注
+        self.hunts: dict[str, list] = {}        # 残图挑人、两层砖、去留各在五种视口下的字
+        self.panels: list[dict] = []            # 各面板在五种视口下的排布与字数
+        self.maps: dict[str, list] = {}         # 每张图头一回站定时，五种视口下画布上写着的名字
+        self.choices: dict[str, list] = {}      # 每道抉择在五种视口下的名与注
         self.clues: list[str] = []              # 败北卡上那一句
         self.finisher_goal: dict | None = None  # 二借罗刹女露疲态时：站姿、刻痕上的小虫、发光的「特技」与虫变
         page.on("console", lambda m: self.console.append(f"{m.type}: {m.text}") if m.type == "error" else None)
@@ -517,9 +519,9 @@ class Run:
                     pass
         self.wait(40)
 
-    # ---------- 四种视口各看一眼 ----------
+    # ---------- 五种视口各看一眼 ----------
     def look(self, what: str, js: str, limit: int, settle: int = 420) -> list[dict]:
-        """同一刻在四种视口下各量一回：名字不用指着就看得见、不出画、不相叠，汉字不过上限。"""
+        """同一刻在五种视口下各量一回：名字不用指着就看得见、不出画、不相叠，汉字不过上限。"""
         home, rows = self.page.viewport_size, []
         for w, h in VIEWPORTS:
             self.page.set_viewport_size({"width": w, "height": h})
@@ -620,11 +622,22 @@ class Run:
         self.page.evaluate("window.__banners = []")
 
     # ---------- 寻宝 ----------
+    def pace(self, base: float) -> None:
+        self.page.evaluate("async (base) => { (await import('./js/core/dom.js')).pace.base = base; }", base)
+
     def hunt_tick(self) -> None:
         if self.vis('[data-guide="wukong"]'):
             self.wait(400)
             self.hunts["guide"] = self.look("残图挑人", HUNT_JS, HAN_MAX["guide"])
             return self.click('[data-guide="wukong"]', "火脉残图：悟空探路")
+        if self.vis('[data-ui="hunt"] .tally'):
+            self.wait(300)  # 袋子落定，加点与修炼一起写着
+            self.hunts["tally"] = self.look("残图清点", HUNT_JS, HAN_MAX["tally"])
+            self.shot("hunt-tally")
+            if self.fast:
+                self.pace(FAST_PACE)
+            self.click('[data-ui="hunt"] .tally', "火脉残图：看过清点，点一下收起")
+            return self.page.wait_for_selector('[data-ui="hunt"] .tally', state="detached", timeout=8000)
         if self.vis(".way.taken"):
             return self.wait(100)  # 选定的那一处正推近
         if self.vis('[data-act="deep"]'):
@@ -638,6 +651,8 @@ class Run:
             if layer not in self.hunts:
                 self.wait(400)
                 self.hunts[layer] = self.look(f"残图 {layer}", HUNT_JS, HAN_MAX["board"])
+            if layer == "deep" and self.fast:
+                self.pace(3)  # 清点那一屏快放时只停半秒，放慢了才量得完五种视口
             idx = tiles.first.get_attribute("data-tile")
             return self.click(f'.tile[data-tile="{idx}"]', f"火脉残图：掘第 {idx} 块")
 
@@ -768,7 +783,7 @@ class Run:
         self.offering_book()
 
     def check_panels(self) -> None:
-        """各面板在四种视口下：没有滚动条、不出画、按钮够手指点，每样都写着名字，字不过上限。"""
+        """各面板在五种视口下：没有滚动条、不出画、按钮够手指点，每样都写着名字，字不过上限。"""
         home = self.page.viewport_size
         for w, h in VIEWPORTS:
             self.page.set_viewport_size({"width": w, "height": h})
@@ -1250,12 +1265,12 @@ def write_result(run: Run | None, status: dict[str, str], exit_code: int, enviro
     limitations = [
         {"scope": "路径覆盖", "reason": "浏览器只走一条路线：稳阵、定风丹、拔毛变钱后补钱、供簿添羊、先试边火、赦土地、留用火妖、悟空探路并深入、点钢棒箍、许诺接红孩儿、识破假八戒、放摩云洞一众回洞；其余抉择分支与寻宝随机局面由 npm test 的规则回归覆盖，未逐一在浏览器渲染。"},
         {"scope": "演出速度", "reason": "为缩短时长使用公开的 ?fast=1&seed=42 参数：演出与行走被压缩，规则与随机序列不变；常速下的节奏与手感未在本次运行中计时。动手的几处轮流用鼠标、空格与单击完成，触屏拖动只走了连扇。"},
-        {"scope": "视口与浏览器", "reason": "全程只在 1280×800 的 Chromium（无头）中运行；每场战斗第一次下令、每张图头一回站定、每道抉择、残图各屏、商店与各面板另在 1280×720、390×844 与 844×390 量过站位、名字与遮挡，末页两本簿子再加 1440×900 量过排布，390×844 触屏另走了一遍结局与连扇，其余画面的窄屏与其他浏览器未纳入这条命令。收妖那一问（要先捆住火妖）不在这条路线上，没有量。"},
+        {"scope": "视口与浏览器", "reason": "全程只在 1280×800 的 Chromium（无头）中运行；每场战斗第一次下令、每张图头一回站定、每道抉择、残图各屏、商店与各面板另在 1280×720、390×844 与 844×390 量过站位、名字与遮挡，除了战斗又都在 360×640 量过，末页两本簿子再加 1440×900 量过排布，390×844 触屏另走了一遍结局与连扇，其余画面的窄屏与其他浏览器未纳入这条命令。收妖那一问（要先捆住火妖）不在这条路线上，没有量。"},
         {"scope": "声音", "reason": "无头浏览器不出声：只确认音频文件请求没有失败，不判断听感。"},
         {"scope": "体验判断", "reason": "这条命令只证明能启动、渲染、输入、打通主线并重开，不判断是否好玩、数值是否平衡。"},
         {"scope": "真机与其他浏览器", "reason": "未在任何手机真机、Safari 或 Firefox 上运行。390×844 窄屏由本命令走结局与触屏连扇；整局的窄屏通关不在这条命令里。"},
         {"scope": "帧率", "reason": "这条命令不量帧率。开发机上的读数见 qa/playtest-report.md，都在无头 Chromium 里量得，上限就是 60 帧；手机真机与高刷新率屏没有量过。"},
-        {"scope": "盲玩", "reason": "见 qa/playtest-report.md（2026-12-23，第 8 轮，五位各玩一遍）。每一遍之后都还改过东西，最后一位玩过之后改的那一小批没有再请人盲玩。"},
+        {"scope": "盲玩", "reason": "见 qa/playtest-report.md（2026-12-24，第 9 轮，两位各玩一遍）。两位玩过之后又照他们的意见改了一批，改过的这一版没有再请人盲玩。"},
     ]
     if error:
         limitations.insert(0, {"scope": "本次运行失败", "reason": error[:400]})
@@ -1378,11 +1393,11 @@ def main() -> int:
                 raise Failure(f"没有验到圆牌防误触：{run.cmd_guard}")
             if not run.repeat_labels or not run.finisher_goal:
                 raise Failure(f"没看到「沿用」画着上一招，或二借疲态时的那一串画面：{run.repeat_labels} {run.finisher_goal!r}")
-            if len(run.panels) != 7 * len(VIEWPORTS) or set(run.hunts) != {"guide", "outer", "ways", "deep"}:
+            if len(run.panels) != 7 * len(VIEWPORTS) or set(run.hunts) != {"guide", "outer", "ways", "deep", "tally"}:
                 raise Failure(f"面板、商店或残图没有逐个看到：{len(run.panels)} {list(run.hunts)}")
             if not run.demon_click or not run.demon_click.get("battle"):
                 raise Failure(f"封妖令没有通过直接点火妖开战：{run.demon_click}")
-            run.observe("coreLoop", "walk-talk-battle-grow", ["点目标圆牌寻路", "首战圆牌刚亮起就点一下（不该下令）", "逐个伙伴下令", "「沿用」圆牌画着将沿用哪一招", "二借罗刹女露疲态：弯腰喘气、小虫飞进「特技」、虫变发光", "【角色】推荐加点", "封妖一环（直接点游走的火妖开打）", "买药", "刷新后读档", "火脉残图：挑人、两层砖、两处去路都写着名与注，四种视口各量一回", "角色四页、背囊、设置、商店在四种视口各量一回：无滚动、不出画、按钮够大、每样有名、字不过上限", "四张图头一回站定：路口与有名姓的人写着名字，师徒不写，互不相叠"],
+            run.observe("coreLoop", "walk-talk-battle-grow", ["点目标圆牌寻路", "首战圆牌刚亮起就点一下（不该下令）", "逐个伙伴下令", "「沿用」圆牌画着将沿用哪一招", "二借罗刹女露疲态：弯腰喘气、小虫飞进「特技」、虫变发光", "【角色】推荐加点", "封妖一环（直接点游走的火妖开打）", "买药", "刷新后读档", "火脉残图：挑人、两层砖、两处去路都写着名与注，清点时加点与修炼写全，五种视口各量一回", "角色四页、背囊、设置、商店在五种视口各量一回：无滚动、不出画、按钮够大、每样有名、字不过上限", "四张图头一回站定：路口与有名姓的人写着名字，师徒不写，互不相叠"],
                         {"demonClick": run.demon_click, "cmdGuard": run.cmd_guard, "repeatLabels": run.repeat_labels, "finisherGoal": run.finisher_goal, "stage": core["campaign"]["stage"], "level": core["campaign"]["levels"]["wukong"], "battles": run.battles, "panels": run.panels, "huntWords": run.hunts, "maps": run.maps, "clues": run.clues, "bountyRings": core["campaign"]["bounty"]["total"], "reloadRestored": run.reloaded, "hunt": core["campaign"]["hunt"], "pets": core["campaign"]["pets"]},
                         run.shot("04-jilei"))
             status["coreLoop"] = "PASS"
@@ -1436,7 +1451,7 @@ def main() -> int:
                 raise Failure(f"四张图没有逐张看过名字：{list(run.maps)}")
             asked = set(CHOICES) - {"choice-deal"}  # 收妖那一问要先用捕妖绳捆住火妖，这条路线不捆
             if not asked <= set(run.choices):
-                raise Failure(f"有抉择没在四种视口下量过名字：{asked - set(run.choices)}")
+                raise Failure(f"有抉择没在五种视口下量过名字：{asked - set(run.choices)}")
             run.wait(5000)  # 墨画一幅幅画完
             run.check_ledgers()
             hands = [g["gesture"] for g in run.gestures]
@@ -1448,7 +1463,7 @@ def main() -> int:
                 raise Failure(f"抉择没有如实落账：{missing} {flags}")
             if len(run.choice_reloads) != len(RELOAD_OPEN) + len(RELOAD_PICKED):
                 raise Failure(f"抉择中途刷新没有验全：{run.choice_reloads}")
-            run.observe("outcome", "ending-reached", ["首个抉择弹出后连按空格、空格、回车，抉择仍在", "灵吉授宝的底景为小须弥山", "每一处动手先停着不动，再换着用鼠标、空格与读屏的单次点击做完", "决战中真扇未出时「道具」一直发光，三扇依次扇出", "白牛在场时血条插着白旗、五行图翻成土，白牛伏地战斗即结束", "准星落在重击锁定的人脚下", "白牛现形时土地上场，在场伙伴逐个回血", "战斗里只题这几回字：三位首领与赶来的哪吒各报一次名、三扇各一次", "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、头顶的小画不压别人血条、圆牌不挤不出画不盖血条、上边那条不挡首领的头、换层时画面不挪、题字在画面内", "结局里她说话、要他动手的地方不操作就停住，每一拍的地景对得上演到哪里", "抉择弹出时与选定后各刷新一次，不跳过也不重问", "鼠标按住、空格连按、空格按住接力扇完四十九扇", "每道抉择在四种视口各量一回：不用指着就写着名字，名与注不出画、不相叠、不压着留在头顶的话", "台词连着不过四泡", "末页两本簿子在五种视口一屏放下，每幅墨画底下写着是谁、怎样了"], {"choiceWords": run.choices, "speech": {"runs": len(says), "longestRun": max(map(len, says)), "longestLine": max(len(t) for p in says for t in p)}, "choiceReloads": run.choice_reloads, "fans": run.fans, "ledgers": run.ledgers, "stage": end["campaign"]["stage"], "terminal": "done", "endingSteps": run.ending_steps, "gestures": run.gestures, "finalBattle": final, "wins": end["campaign"]["wins"], "flags": end["campaign"]["flags"], "fanPrompts": run.fan_checks, "endingHolds": run.ending_holds, "choiceGuard": run.choice_guard, "lingjiBackdrop": run.lingji_bg, "bullGoals": run.bull_goals, "chargeChecks": run.charge_checks, "relief": run.relief, "stageLayout": [{k: v for k, v in c.items() if k != "anchor"} for c in run.stage_checks], "canvasColors": run.inks, "trial": trials, "bannersMeasured": run.banner_seen, "pinsMeasured": run.pins_seen}, run.shot("05-ending"))
+            run.observe("outcome", "ending-reached", ["首个抉择弹出后连按空格、空格、回车，抉择仍在", "灵吉授宝的底景为小须弥山", "每一处动手先停着不动，再换着用鼠标、空格与读屏的单次点击做完", "决战中真扇未出时「道具」一直发光，三扇依次扇出", "白牛在场时血条插着白旗、五行图翻成土，白牛伏地战斗即结束", "准星落在重击锁定的人脚下", "白牛现形时土地上场，在场伙伴逐个回血", "战斗里只题这几回字：三位首领与赶来的哪吒各报一次名、三扇各一次", "每场战斗在 1280×800、1280×720、390×844 与 844×390 各量一回：脚不高过地面线、头顶的小画不压别人血条、圆牌不挤不出画不盖血条、上边那条不挡首领的头、换层时画面不挪、题字在画面内", "结局里她说话、要他动手的地方不操作就停住，每一拍的地景对得上演到哪里", "抉择弹出时与选定后各刷新一次，不跳过也不重问", "鼠标按住、空格连按、空格按住接力扇完四十九扇", "每道抉择在五种视口各量一回：不用指着就写着名字，名与注不出画、不相叠、不压着留在头顶的话", "台词连着不过四泡", "末页两本簿子在六种视口一屏放下，每幅墨画底下写着是谁、怎样了"], {"choiceWords": run.choices, "speech": {"runs": len(says), "longestRun": max(map(len, says)), "longestLine": max(len(t) for p in says for t in p)}, "choiceReloads": run.choice_reloads, "fans": run.fans, "ledgers": run.ledgers, "stage": end["campaign"]["stage"], "terminal": "done", "endingSteps": run.ending_steps, "gestures": run.gestures, "finalBattle": final, "wins": end["campaign"]["wins"], "flags": end["campaign"]["flags"], "fanPrompts": run.fan_checks, "endingHolds": run.ending_holds, "choiceGuard": run.choice_guard, "lingjiBackdrop": run.lingji_bg, "bullGoals": run.bull_goals, "chargeChecks": run.charge_checks, "relief": run.relief, "stageLayout": [{k: v for k, v in c.items() if k != "anchor"} for c in run.stage_checks], "canvasColors": run.inks, "trial": trials, "bannersMeasured": run.banner_seen, "pinsMeasured": run.pins_seen}, run.shot("05-ending"))
             status["outcome"] = "PASS"
 
             # restart：刷新后从标题「重温结局」再走一遍（她说话处同样要等他），再重走这一难 → 回到初态

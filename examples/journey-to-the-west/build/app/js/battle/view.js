@@ -211,6 +211,8 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
     els.get(id).root.dataset.marked = '1';
     stage.tween(stage.ring(`mark-${id}`, id, { kind: 5, c1: [1, 0.2, 0.08], c2: [0.82, 0.03, 0.01], sq: 0.86 }), { a: 1 }, 260);
   }
+  // 我方站得最靠前的那位：说全队的话挂在他头顶，不盖着谁的名字，也不压着圆牌
+  const foremost = () => { const low = (u) => els.get(u.id).plate.getBoundingClientRect().bottom; return alive(state, 'party').sort((a, b) => low(b) - low(a))[0]; };
   // 两员妖将并肩，脚下连一道光索；折了其一就断
   function guardCord(on) {
     if (def.field?.kind !== 'guard') return;
@@ -385,6 +387,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
       log(`${e.name}已破，对面不再少受伤害`);
       await wait(420);
     } else if (e.t === 'phase') {
+      mark(null); // 换了本相，先前盯着的那一下不作数了
       const el = els.get(e.unit);
       el.root.classList.remove('yield', 'dead');
       await solo(() => show.phase(e.unit, () => { paint(e.unit, e.snap?.[e.unit]); place1(unitById(state, e.unit)); }, () => log(`${e.name}现了原形，五行转${e.element}`)));
@@ -652,7 +655,7 @@ export function runBattleView(host, { state, labels, tutorial = false, canAutoAl
         const p = pt(e.target); fx.fire(p.x, p.y + 40); float(e.target, `-${e.amount}`, 'burn');
         show.hit(e.target, 0.4, 1, { flash: [1, 0.6, 0.3] }); paint(e.target, e.snap?.[e.target]);
         deck.burnt();
-        teach('burn', () => (destroyed ? null : els.get(e.target)?.plate), '地火每回合都烧，防御挡不住');
+        teach('burn', () => { const u = !destroyed && foremost(); return u ? stage.crown(u.id) : null; }, '地火每回合都烧，防御挡不住');
         break;
       }
       case 'story_exit': {

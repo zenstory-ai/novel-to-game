@@ -81,7 +81,7 @@ export const STORY = {
     tug: [{ who: 'bajie', text: '猴哥，走罢。真扇在哪儿，你倒是问呀。' }],
   },
   fanWhere: [{ who: 'tudi', low: true, text: '还在罗刹女手里，她只听牛魔王的。' }, { who: 'tudi', wait: true, low: true, text: '他这向撇了罗刹，现在积雷山摩云洞。' }],
-  huntIntro: [{ who: 'tudi', low: true, text: '火炎校尉掉下一角残图，像是巨砖压住的一处旧藏。' }, { who: 'sha', wait: true, text: '拿够了就走，别等妖气把退路封住。' }],
+  huntIntro: [{ who: 'tudi', low: true, text: '火炎校尉掉下一角残图，像是巨砖压住的一处旧藏。' }],
   preYumian: [
     { who: 'wukong', lean: 0.85, text: '俺是孙悟空，来找牛魔王借一样东西。你叫他出来。' },
     { who: 'yumian', wait: true, text: '大王如今是我夫君，哪容你呼来喝去？来人，把这无礼的猴子赶下山去！' },
@@ -120,7 +120,7 @@ export const STORY = {
   ],
   surrender: [
     { who: 'luosha', wait: true, lean: 0.1, low: true, text: '大王，住手吧！孩儿已在南海，你若再被押走，这翠云山还剩下谁？' },
-    { who: 'luosha', text: '他要扇子，这回我肯借。你把兵刃放下，跟我回去。' },
+    { who: 'luosha', lean: 0.1, low: true, text: '他要扇子，这回我肯借。你把兵刃放下，跟我回去。' },
     { who: 'niumowang', wait: true, text: '……连你也这样说。罢了！由他拿去。这个平天大圣，今日便做到头！' },
   ],
   // 只有借牛魔王的脸许过诺，她才回头问这一句
@@ -128,9 +128,10 @@ export const STORY = {
   rosterAsk: [{ who: 'nezha', text: '奉玉帝旨意，只牵牛魔王一个。' }, { who: 'nezha', hold: 3200, text: '余下的，册上没有。' }],
   cake: [{ who: 'gaoshao', text: '若知糕粉米，敬求铁扇仙。' }],
   hairCall: [{ who: 'gaoshao', text: '客官，你那枚铜钱……' }],
-  // 封妖：offer 只在头一回接令时说；roundDone 是满了十环、兵甲飞过来的同时
+  // 封妖：offer 只在头一回接令时说，report 只在头一回复命时说；roundDone 是满了十环、兵甲飞过来的同时
   bounty: {
     offer: [{ who: 'tudi', wait: true, text: '大圣，砖缝里又钻出火妖，可愿接下封妖令？' }],
+    report: [{ who: 'tudi', text: '满十处赠兵甲。' }],
     roundDone: [{ who: 'tudi', text: '十环已满！小神添赠兵甲一件。' }],
   },
   ending: {
@@ -155,7 +156,7 @@ export const CHAPTERS = {
   c1: { bg: 'cuiyun', title: '第一借 · 洞前起风' },
   c2: { bg: 'cuiyun', title: '第二借 · 化虫取扇' },
   c3: { bg: 'cuiyun', title: '第三借 · 各显变化' },
-  c4: { bg: 'leiji', title: '积雷山 · 决战' },
+  c4: { bg: 'leiji', title: '决战 · 打回积雷山' },
 };
 
 // 写在求扇供簿上的字：title 是右页上缘的题头，burnt 写在烧焦那一页底下

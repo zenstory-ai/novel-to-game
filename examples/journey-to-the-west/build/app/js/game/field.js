@@ -88,14 +88,13 @@ export async function buyCake(game, world) {
     await beat('hot', async () => { cake.animate(calm() ? [] : [0, 1, 2, 3, 4].map((i) => ({ transform: `translate(calc(-50% + ${(i % 2 ? 1 : -1) * 30}px), -50%) rotate(${(i % 2 ? 1 : -1) * 14}deg)`, offset: i / 4 })), { duration: 1300, easing: 'ease-in-out' }); await wait(1300); });
     cake.remove();
     await say(STORY.cake);
-    await say([{ who: 'bajie', pics: [img(CAKE), 'ask'] }]); // 没他的份
   }, {
     ask: () => {
       const hair = h('span.hair-coin', {}, img(HAIR, 'hair'), img(COIN, 'coin'), img('assets/units/tail.webp', 'tail'));
       return chooseHere({
         id: 'choice-cake',
         onSelect: (key) => { hair.classList.toggle('turned', key === 'hair'); coin = key === 'hair' ? hair.cloneNode(true) : null; if (key === 'hair') audio.sfx('transform', { volume: 0.35 }); },
-        options: CHOICES.cake.options.map((o) => ({ ...o, ...(o.key === 'pay' ? { pic: img(COIN) } : { pic: hair }), at: () => { const p = world.headOf('hero'), q = world.headOf('gaoshao'), d = q.x > p.x ? 1 : -1, H = p.bottom - p.y; return o.key === 'pay' ? { x: q.x + d * Math.max(86, H * 0.55), y: q.bottom - H * 0.5 } : { x: p.x - d * Math.max(72, H * 0.42), y: p.y + H * 0.06 }; } })),
+        options: CHOICES.cake.options.map((o) => ({ ...o, side: o.key === 'pay' && innerHeight > innerWidth ? 3 : 0, ...(o.key === 'pay' ? { pic: img(COIN) } : { pic: hair }), at: () => { const p = world.headOf('hero'), q = world.headOf('gaoshao'), d = q.x > p.x ? 1 : -1, H = p.bottom - p.y; return o.key === 'pay' ? { x: q.x + d * Math.max(86, H * 0.55), y: q.bottom - H * 0.5 } : { x: p.x - d * Math.max(72, H * 0.42), y: p.y + H * 0.06 }; } })),
       });
     },
   });
@@ -230,10 +229,10 @@ export async function unmask(world, given, change) {
 
 // ---------- 摩云洞打完，还在战场上 ----------
 // 妖将丢下的三件兵甲，拿一件
-// 底下还挂着名字与加多少，整枚抬到头顶上头去；矮屏上头没地方，放到脚前
-export const lootAt = (view, i) => { const top = Math.min(...['wukong', 'bajie', 'sha', 'tang'].map((k) => view.head(k)?.y ?? Infinity)); return { x: innerWidth / 2 + (i - 1) * Math.min(190, innerWidth * 0.31), y: innerHeight <= 420 ? innerHeight - 136 : Math.max(48, Math.min(innerHeight * (innerHeight > innerWidth ? 0.29 : 0.36), top - 124)) }; };
+// 底下还挂着名字与加多少，整枚抬到头顶上头去；矮屏、短手机上头没地方，放到脚前
+export const lootAt = (view, i) => { const top = Math.min(...['wukong', 'bajie', 'sha', 'tang'].map((k) => view.head(k)?.y ?? Infinity)); return { x: innerWidth / 2 + (i - 1) * Math.min(190, innerWidth * 0.31), y: innerHeight <= 420 ? innerHeight - 136 : innerHeight > innerWidth && top < 219 ? innerHeight - 118 : Math.max(48, Math.min(innerHeight * (innerHeight > innerWidth ? 0.29 : 0.36), top - 124)) }; };
 export const askLoot = (view) => chooseHere({
-  id: 'choice-loot',
+  id: 'choice-loot', ask: '挑一件带走',
   options: CHOICES.loot.options.map((o, i) => ({ ...o, pic: img(itemArt(o.key)), at: () => lootAt(view, i) })),
 });
 // 他横棍拦在洞前：手里的棒迎上去就打，往来路拖就先退开，回去整顿行囊

@@ -13,9 +13,9 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 // weight(k)：手感，越大越沉；onMove(k)：把东西摆到那里；near：按在离它多近才算抓住（像素），0 是按哪都行。
 // taps：敲几下做完，onTap(n) 是第几下；touch：碰着就算（不必拖）；letGo：拖到头还要松开手才算（把东西放进别人手里）。
 // enough：松手时走到几分就算数，剩下的自己走完；knock：只点不拖的也往前推一步（虫在肚里，乱踢也是踢）。
-// label：这一下要做什么，读屏念它；停手满四秒也写在引路手旁，一动手就收。touch 的那种不写：碰上去会怎样，留给他自己碰。
+// label：这一下要做什么，读屏念它；停手满四秒也写在引路手旁，一动手就收。quiet：同一下刚做过一回，只留给读屏，不再写。
 // 返回 { done, k, stop }，done 给 'done' 或 'skip'。
-export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onMove = () => {}, onTap = () => {}, near = 84, touch = false, letGo = false, enough = 0.8, knock = false, skip = true, label = '' }) {
+export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onMove = () => {}, onTap = () => {}, near = 84, touch = false, letGo = false, enough = 0.8, knock = false, skip = true, label = '', quiet = false }) {
   let k = 0, over = false, resolveDone, raf = 0, goal = null, held = null, last = 0;
   const done = new Promise((r) => { resolveDone = r; });
   const root = h('div.gesture', { tabindex: '-1', role: 'button', 'aria-label': label, data: { ui: 'gesture', gesture: name } });
@@ -23,7 +23,7 @@ export function gesture({ name, path, press = 0, taps = 0, weight = () => 1, onM
   let idle = 0, told = null;
   function lull() {
     clearTimeout(idle); told?.stop(true); told = null;
-    if (over || held || touch || !label) return;
+    if (over || held || quiet || !label) return;
     idle = setTimeout(() => { told = teach(`gesture-${name}`, () => at(k), label, { until: () => false, each: true }); if (!told) lull(); }, IDLE * pace.base);
   }
   if (skip) root.append(h('button.ghost-btn.gesture-skip', { type: 'button', 'aria-label': '跳过', data: { act: 'skip' }, onclick: (e) => { e.stopPropagation(); finish('skip'); } }, glyph('skip')));

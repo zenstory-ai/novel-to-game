@@ -29,7 +29,7 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
   const def = state.def;
   const brought = new Set(Object.keys(state.items).filter((k) => state.items[k] > 0)); // 开战时带着的道具：用完也留在原位
   const last = {}; // 每位伙伴上一回合的指令，给「沿用」
-  let autoAll = false, live = null, bugAt = null, round = 0, scorched = false;
+  let autoAll = false, live = null, bugAt = null, round = 0, scorched = false, nudged = false; // nudged：「按住：全队自动」这一场提过了
 
   const row = h('div.disc-row');
   const layer = h('div.pic-row');
@@ -188,6 +188,8 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
       let tip = null;
       const over = (id) => () => { if (!live || !els.has(id)) return null; const p = stage.crown(id), el = els.get(id); return { ...p, y: p.y - (el.sign.childElementCount || el.pin.childElementCount ? 42 : 0) }; };
       const say = (by, ...a) => { const t = tell(...a); if (t) tip = { t, by }; return !!t; };
+      // 特技在手机上贴着「沿用」：指它的话抬到「沿用」上头去
+      const special = () => { const f = face('special')(), r = f?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: repeat.hidden || innerWidth > 700 ? r.top : Math.min(r.top, repeat.getBoundingClientRect().top), bottom: r.bottom }; };
       const hush = (by = '') => { tip?.t.stop(!!by && tip.by === by); tip = null; };
       const face = (key) => () => (live && mode === 'main' ? row.querySelector(`[data-cmd="${key}"] .disc-face`) : null);
       function remind(marked, weary) {
@@ -196,11 +198,11 @@ export function createConsole({ root, field, links, stage, show, state, els, lab
           if (marked.id === u.id) { say('defend', 'guard', over(u.id), '点防御，少挨一半', { until: () => !!cmds[marked.id] }); return; }
           if (settings.seen['teach-guard'] && !cmds[marked.id] && !Object.values(cmds).some((c) => c.type === 'protect' && c.targetId === marked.id)) { say('protect', 'shield', over(marked.id), '把盾拖给他，替他挡', { until: () => !!cmds[u.id] }); return; }
         }
-        if (weary) { say('special', 'belly', face('special'), def.finisher.goalOpen, { until: () => mode !== 'main', each: true }); return; }
-        if (scorched && u.hasTransform && u.element !== def.field.immune && say('special', 'tortoise', face('special'), '变玄甲龟将就不怕火')) return;
+        if (weary) { say('special', 'belly', special, def.finisher.goalOpen, { until: () => mode !== 'main', each: true }); return; }
+        if (scorched && u.hasTransform && u.element !== def.field.immune && say('special', 'tortoise', special, '变玄甲龟将就不怕火')) return;
         if (state.items.truefan > 0 && state.fanStage === 0 && say('item', 'truefan', face('item'), '真扇在道具里，一共三扇')) return;
         if (rope && say('item', 'rope', over(rope.id), '血少了，用捕妖绳捆它')) return;
-        if (canAutoAll && !repeat.hidden) say('repeat', 'repeat', () => (live && mode === 'main' && !repeat.hidden ? repeat : null), '按住：全队自动');
+        if (canAutoAll && !repeat.hidden && !nudged) nudged = say('repeat', 'repeat', () => (live && mode === 'main' && !repeat.hidden ? repeat : null), '按住：全队自动');
       }
       // 头一回瞄着相克的人
       function matchUp(t) {

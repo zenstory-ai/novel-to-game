@@ -55,7 +55,7 @@ export function runEnding(stage, campaign, { canSkipFans = false, onQuenched = (
       root.dataset.step = `fan${n}`;
       scene?.scene(turned);
       if (!canSkipFans) await gesture({
-        name: `fan${n}`, label: '举扇往下一挥', near: 0, enough: 0.25, onMove: (k) => scene?.poise(k),
+        name: `fan${n}`, label: '举扇往下一挥', quiet: n > 1, near: 0, enough: 0.25, onMove: (k) => scene?.poise(k),
         path: () => scene?.arc() ?? [[innerWidth * 0.66, innerHeight * 0.34], [innerWidth * 0.5, innerHeight * 0.26], [innerWidth * 0.3, innerHeight * 0.5]],
       }).done;
       await beat(`wave${n}`, async () => {
@@ -117,8 +117,8 @@ export function runEnding(stage, campaign, { canSkipFans = false, onQuenched = (
           h('section.ledger.heaven', { data: { ui: 'ledger-heaven' } }, h('h2', {}, LEDGER.titles.heaven), books.heaven.map((line) => h('p', {}, line))),
           h('section.ledger.village', { data: { ui: 'ledger-village', n: ink.length } }, h('h2', {}, LEDGER.titles.village), ink)),
         h('div.row', {},
-          h('button.btn.primary', { type: 'button', data: { act: 'title' }, onclick: () => done('title') }, '继续西行'),
-          h('button.ghost-btn', { type: 'button', 'aria-label': '重走这一难', data: { act: 'restart' }, onclick: restart }, glyph('loop')))));
+          h('button.btn.primary', { type: 'button', data: { act: 'title' }, onclick: () => done('title') }, '回到标题'),
+          h('button.btn', { type: 'button', data: { act: 'restart' }, onclick: restart }, glyph('loop'), '重走这一难'))));
     }
     // 重走会盖掉这份走完的存档，和标题上一样先问一声
     async function restart() { if (await confirmBox({ text: '旧存档会被覆盖', yes: '重新开始', no: '再想想' })) done('restart'); }

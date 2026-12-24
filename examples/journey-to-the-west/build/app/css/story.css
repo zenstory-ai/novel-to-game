@@ -49,7 +49,7 @@
 .ledger { position: relative; height: var(--bh); aspect-ratio: 512 / 640; background: url(../assets/story/ledger-paper.webp) 0 0 / 200% 100% no-repeat; }
 .ledger.village { background-position: 100% 0; }
 .ledger.heaven { display: flex; flex-direction: row-reverse; justify-content: center; gap: 5%; padding: calc(var(--bh) * 0.225) 0 0; }
-.ledger p { margin: 0; writing-mode: vertical-rl; font-family: var(--kai); font-size: calc(var(--bh) * 0.054); line-height: 1.2; letter-spacing: 0.12em; color: #3a2014; white-space: nowrap; }
+.ledger p { margin: 0; writing-mode: vertical-rl; font-family: var(--kai); font-size: max(13px, calc(var(--bh) * 0.054)); line-height: 1.2; letter-spacing: 0.12em; color: #3a2014; white-space: nowrap; }
 .ledger h2 { position: absolute; left: 0; right: 0; top: 15.5%; margin: 0; font-family: var(--kai); font-size: max(15px, calc(var(--bh) * 0.036)); font-weight: 600; line-height: 1; letter-spacing: 0.1em; text-align: center; color: #7a2a18; }
 /* 一幅墨画、底下两小行：是谁，一句短的。末一行的两行字最矮也要三十来像素，墨画跟着让 */
 .ledger.village { --ink: calc(var(--bh) * 0.205); display: flex; flex-wrap: wrap; align-content: space-evenly; justify-content: center; padding: calc(var(--bh) * 0.085) calc(var(--bh) * 0.035) calc(var(--bh) * 0.02) calc(var(--bh) * 0.115); }
@@ -87,6 +87,8 @@
   .ledger.heaven { --bh: min(33vh, 100vw); }
   .ledger.village { --bh: min(53vh, 118vw); }
 }
+/* 又窄又矮的手机：天上那本放高一点，题头与三行字各占各的 */
+@media (max-width: 700px) and (max-height: 700px) and (min-height: 441px) { .ledger.heaven { --bh: 35vh; padding-top: calc(15.5% + 26px); } .ledger.heaven p { letter-spacing: 0.06em; } .ledger.village { --bh: 51vh; } }
 /* 竖屏只看得见还扇图的一段：先对准罗刹女与扇子，末句移到走远的师徒 */
 @media (max-aspect-ratio: 1 / 1) {
   .fan-hand { height: 48%; bottom: 20%; }

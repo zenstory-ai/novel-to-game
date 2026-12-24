@@ -56,7 +56,7 @@ export function perch(el, { lean = 0.42, low = false, head = 0 } = {}) {
   let sig = '';
   return (p) => {
     const W = innerWidth, w = el.offsetWidth, hgt = el.offsetHeight, m = 8;
-    const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m + head && !(low === 'any' || (low && innerHeight > innerWidth)), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.bottom ?? p.y) + 18);
+    const x = Math.max(m, Math.min(W - m - w, p.x - w * lean)), above = p.y - hgt - 16 >= m + head && !(low === 'any' || (low && innerHeight > innerWidth)), y = above ? p.y - hgt - 16 : Math.min(innerHeight - m - hgt, (p.feet ?? p.bottom ?? p.y) + 18);
     const next = `${Math.round(x)},${Math.round(y)},${Math.round(p.x)}`;
     if (next === sig) return;
     sig = next;

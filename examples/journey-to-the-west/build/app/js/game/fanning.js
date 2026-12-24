@@ -2,6 +2,7 @@
 
 import { h, han, pace, calm, glyph } from '../core/dom.js';
 import { hand } from '../ui/kit.js';
+import { teach } from '../ui/teach.js';
 import { FANS, ROOTS, createFanning, fansLeft, press, release, step, rootHeat } from '../rules/fans.js';
 import { ENDING_FIGURE } from '../data/poses.js';
 import { audio } from '../core/audio.js';
@@ -49,7 +50,7 @@ export function runFanning(root, { roots, scene, fx, canSkip, where }) {
     roots.glow();
     roots.paint(f);
     root.dataset.left = String(FANS.total);
-    let raf = 0, over = false, back = 0, by = null;
+    let raf = 0, over = false, back = 0, by = null, tip = null, idle = performance.now(), since = 0;
 
     function wave(e) {
       count.textContent = e.left ? han(e.left) : '';
@@ -77,6 +78,8 @@ export function runFanning(root, { roots, scene, fx, canSkip, where }) {
       const slack = f.count > 0 && !f.holding && now > f.readyAt + 260;
       root.classList.toggle('slack', slack);
       scene?.slack(slack); scene?.hold(f.holding);
+      // 停手一会儿，或只点不按：告诉他按着更快；真按住了就收
+      if (f.holding) { since ||= now; if (now - since > 500 * pace.base) { tip?.stop(true); idle = Infinity; } } else { since = 0; if (!tip && now - idle > 3000 * pace.base) tip = teach('fan49', () => (over ? null : where()), '按住，扇得更快', { until: () => false, each: true }); }
       raf = requestAnimationFrame(loop);
     }
     function finish(after = 0) {
@@ -85,7 +88,7 @@ export function runFanning(root, { roots, scene, fx, canSkip, where }) {
       cancelAnimationFrame(raf);
       clearTimeout(back);
       scene?.slack(false); scene?.hold(false);
-      guide.stop(true); pad.remove();
+      guide.stop(true); tip?.stop(true); pad.remove();
       for (const n of ['pointerup', 'pointercancel', 'blur']) window.removeEventListener(n, up);
       window.removeEventListener('keydown', keyDown, true);
       window.removeEventListener('keyup', keyUp, true);

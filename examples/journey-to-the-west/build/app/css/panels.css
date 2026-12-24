@@ -227,6 +227,18 @@ kbd .ico { width: 17px; height: 17px; }
   .panel.settings .panel-body { padding: 0 20px 26px; }
   .key-line { grid-template-columns: 1fr 16px 1fr; gap: 8px; } .key-line img { width: 24px; height: 24px; }
 }
+/* 竖拿的手机：换签时签条不上下挪；角色面板贴着上缘摆 */
+@media (max-width: 700px) and (min-height: 441px) { .mask:has(> :is(.panel.hero, .panel.pet)) { align-items: start; padding-top: max(10px, calc((100dvh - 730px) / 2)); } }
+/* 又窄又矮的手机：五行加点、一招的字与两枚按钮、四样货的注，都得留在屏里 */
+@media (max-width: 700px) and (max-height: 760px) and (min-height: 441px) {
+  .panel { max-height: calc(100dvh - 20px); } .panel-head { min-height: 54px; padding: 6px 10px 6px 14px; } .panel-body { padding: 4px 14px 12px; }
+  .members { gap: 9px; } .roster { padding-top: 4px; } .roster-item { width: 50px; height: 50px; }
+  .member-art, .members:has([data-pane="skills"]) .member-art { height: 11.5dvh; } .member-pane { gap: 8px; min-height: 0; } .spare { min-height: 40px; } .pay { height: 44px; }
+  .stat-rows { gap: 5px; } .stat-row { min-height: 45px; padding: 0 6px 0 14px; }
+  .skill-tiles { gap: 8px 14px; } .skill-tile, .skill-tile .op-pic { width: 62px; } .skill-tile .op-pic { height: 62px; } .skill-more { padding: 9px 12px; gap: 6px 14px; } .study { gap: 8px; }
+  .gear-slot { width: 84px; height: 84px; }
+  .shop-view { gap: 16px; } .stall { height: 19dvh; } .sack { top: calc(19dvh - 58px); } .wares { gap: 11px 18px; } .ware-pic, .wares[data-n="2"] .ware-pic { width: 100px; height: 100px; } .ware { gap: 5px; }
+}
 /* 横握的手机：头像靠边，立绘让位，其余挤成一屏 */
 @media (max-height: 440px) {
   .panel { max-height: calc(100dvh - 16px); width: min(810px, 100%); }

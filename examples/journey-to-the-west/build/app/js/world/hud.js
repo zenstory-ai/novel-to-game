@@ -90,9 +90,9 @@ export function createHud(root, { onTrack, onIcon, onMinimap }) {
     // 头一回到这张图：地名在中间亮两秒；这时有人开口或演起来，就让给他。low 是他们站在画面下半，竖屏上写到他们头上去
     place(name, low) { const el = h(`div.place-name${low ? '.low' : ''}`, { role: 'status' }, name); root.append(el); setTimeout(() => el.remove(), 2200); },
     unplace() { root.querySelector(':scope > .place-name')?.remove(); },
-    at: (key) => (key === 'bag' || key === 'hero' ? els[key] : key === 'purse' ? purse : discs[key]?.el),
+    at: (key) => (els[key] ? els[key] : key === 'purse' ? purse : discs[key]?.el),
     // 进了包里：背囊上方、银两旁边写明得了什么
-    gain(key, lines) { gains(key === 'purse' ? purse : icons, lines); },
+    gain(key, lines) { return gains(key === 'purse' ? purse : icons, lines); },
     // 他问路：该去哪已经写在左上，那一行亮一亮
     flash(id) { const el = discs[id]?.el; if (!el) return; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); },
     teach(when) { guide = hand('goal', () => (when() && discs.main ? [discs.main.el] : null)); },

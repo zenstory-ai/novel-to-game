@@ -61,7 +61,7 @@ test('一路读到多少字、要点几下，逐场都有上限；两条路全�
     assert.ok(waits(all) + 1 <= taps, `${way} 全程 ${waits(all) + 1} 下`); // 末页那一下也算
   }
   // 支线（买糕、毫毛、供簿、封妖）另算；满十环那一句难得一见，不计
-  const side = [S.cake, S.hairCall, S.bounty.offer, words(OFFERING.title)].flatMap(flat);
+  const side = [S.cake, S.hairCall, S.bounty.offer, S.bounty.report, words(OFFERING.title)].flatMap(flat);
   assert.ok(count(side) <= 55 && waits(side) <= 1, `支线 ${count(side)} 字`);
   // 每一段都算进了哪条路，新添的不会漏数；下面这些只在特定情形里才出
   const counted = new Set([...scenes(ROUTES.赦, '赦'), ...scenes(ROUTES.逼, '逼')].flatMap((x) => x.lines).concat(side));

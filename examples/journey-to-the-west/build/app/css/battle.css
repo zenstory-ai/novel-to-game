@@ -33,7 +33,8 @@
 .unit-name { justify-self: center; font-family: var(--kai); font-size: 15px; line-height: 1.2; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; color: #fff3d8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06; opacity: 0; transition: opacity 0.12s; }
 .unit[data-side="party"] .unit-name { position: absolute; left: 50%; bottom: calc(100% + 2px); translate: -50% 0; } /* 自己人的写在血条上头：底下是圆牌 */
 .battle[data-phase="command"] .unit:is(.active, .hover) .unit-name, .battle[data-pick="target"] .unit[data-side="enemy"].targetable .unit-name { opacity: 1; }
-.unit-warn { position: absolute; z-index: 516; left: 0; bottom: calc(var(--h) * 1.02 + 2px); translate: -50% 0; font-family: var(--serif); font-size: 18px; font-weight: 800; line-height: 1.3; white-space: nowrap; color: #ffd9b8; text-shadow: 0 0 3px #4a0d04, 0 0 6px #4a0d04, 0 0 10px #4a0d04, 0 1px 2px #2a0803; pointer-events: none; transition: opacity 0.15s; }
+.unit-warn { position: absolute; z-index: 516; left: 0; bottom: calc(var(--h) * 1.02 + 2px); translate: -50% 0; padding: 1px 10px 3px; border-radius: 7px; font-family: var(--serif); font-size: 18px; font-weight: 800; line-height: 1.3; white-space: nowrap; color: #ffe0c4; background: rgba(104, 18, 8, 0.86); box-shadow: 0 0 0 1px #e08a5a; pointer-events: none; transition: opacity 0.15s; }
+.unit-warn:empty { display: none; }
 .battle:not([data-phase="command"]) .unit-warn:not(:empty) { opacity: 0.9; } .unit:has(.unit-sign > *) .unit-warn, .battle:is(.solo, .won, .close-up) .unit-warn { opacity: 0; }
 /* 预演：会掉的那一段发白 */
 .bar > i.cut { width: 0; left: auto; background: #fff; opacity: 0.9; transition: none; }
@@ -223,9 +224,10 @@
 .spoils.on { opacity: 1; transform: none; }
 .spoils img { width: 88px; height: 88px; filter: drop-shadow(0 5px 10px rgba(10, 4, 2, 0.6)); }
 .spoils-lines { display: grid; justify-items: end; gap: 4px; padding-bottom: 8px; } .spoils b, .lv-all { font-family: var(--serif); font-size: 18px; font-weight: 700; line-height: 1.3; white-space: nowrap; color: #ffe9b8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 8px #1a0d06; }
-.lv-all { position: absolute; left: 50%; top: 13%; translate: -50% 0; font-family: var(--kai); font-size: 26px; font-weight: 800; letter-spacing: 0.06em; color: #ffe9a8; animation: lv-pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+.lv-all { position: absolute; left: 50%; top: 13%; translate: -50% 0; font-family: var(--kai); font-size: 26px; font-weight: 800; letter-spacing: 0.06em; padding: 1px 18px 4px; border-radius: 10px; color: #ffe9a8; background: rgba(28, 15, 10, 0.76); animation: lv-pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
 .lv-pop.off { opacity: 0; }
-.lv-pop { position: absolute; z-index: 30; translate: -50% -50%; transition: opacity 0.24s; display: grid; justify-items: center; gap: 6px; font-family: var(--kai); font-size: 18px; font-weight: 800; line-height: 1.25; white-space: nowrap; color: #ffe9a8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 8px #3b1c06; animation: lv-pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+.lv-pop { position: absolute; z-index: 30; translate: -50% -100%; transition: opacity 0.24s; display: grid; justify-items: center; gap: 6px; font-family: var(--kai); font-size: 18px; font-weight: 800; line-height: 1.25; white-space: nowrap; color: #ffe9a8; text-shadow: 0 0 3px #1a0d06, 0 0 5px #1a0d06, 0 1px 2px #1a0d06, 0 0 8px #3b1c06; animation: lv-pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }
+.lv-pop > b { padding: 0 9px 2px; border-radius: 7px; background: rgba(28, 15, 10, 0.78); } .lv-pop { gap: 4px; } .new-skill { margin-bottom: 4px; }
 .new-skill { width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 0 0 2px #1b0d07, 0 0 0 4px #ffe29a, 0 0 26px rgba(255, 206, 110, 0.8); animation: skill-drop 0.7s 0.22s cubic-bezier(0.3, 1.3, 0.5, 1) backwards; }
 .mask.lost { grid-auto-flow: column; justify-content: center; align-items: center; gap: 56px; background: radial-gradient(circle at 50% 50%, rgba(15, 9, 5, 0.3), rgba(15, 9, 5, 0.66)); }
 .clue { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 16px; max-width: 420px; padding: 16px 24px; border-radius: 20px; background: linear-gradient(#fffaf0, #f1e2c0); border: 1.5px solid #4a2f1a; box-shadow: 0 10px 28px rgba(10, 4, 2, 0.55); }

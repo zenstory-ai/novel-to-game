@@ -24,17 +24,19 @@ const spot = (at) => { const v = typeof at === 'function' ? at() : at; return !v
 // at：元素、{ x, y, bottom } 或每帧重问的函数；给 null 就收（人走了、被面板盖住了）。
 // until()：事情办到了没有。至少停够读完，办到了才收；不给就是读完便收。
 // each：不给，一台机器上只说一回；给一个对象（这一场的 state、这一局的 campaign），对它只说一回；给 true，每叫一次都说。
+// low：放到指着的东西底下（见 kit.js 的 perch）。同一句还亮着又叫一次，就挪去指新的那样。
 // 返回 { key, done, stop }；说过了、让给更要紧的、或没处可指时返回 null。done 给出算不算说过；stop(true) 是他已经动手，立刻收并记下。
-export function teach(key, at, text, { until = () => true, each = null } = {}) {
-  if (live?.key === key) return live;
+export function teach(key, at, text, { until = () => true, each = null, low = false } = {}) {
+  if (live?.key === key) { live.move(at); return live; }
   const first = known(key, each) || (live && rank(key) <= rank(live.key)) ? null : spot(at);
   if (!first) return null;
   live?.stop();
-  const el = h('div.teach', { role: 'status', data: { ui: 'teach', teach: key } }, text), sit = perch(el, { lean: 0.5 }), need = Math.max(2200, readMs(text)) * pace.base;
+  const el = h('div.teach', { role: 'status', data: { ui: 'teach', teach: key } }, text), sit = perch(el, { lean: 0.5, low }), need = Math.max(2200, readMs(text)) * pace.base;
   let raf = 0, last = performance.now(), read = 0, finish;
   const done = new Promise((r) => { finish = r; });
   const me = {
     key, done,
+    move(to) { at = to; },
     stop(learnt = false) {
       if (live !== me) return;
       live = null;

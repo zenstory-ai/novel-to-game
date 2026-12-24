@@ -170,7 +170,7 @@ export function openAct(host, bg, cast, { mood = {}, flames = false } = {}) {
       await stage.tween({ k: 0 }, { k: 1 }, calm() ? 10 : dur, 'lin', { step: (_, k) => {
         const z = tall * k;
         a.frame = cut(fa, 0.001, row(fa, a, z)); b.frame = cut(fb, row(fb, b, z), 0.999);
-        if (k - puff > 0.05) { puff = k; const px = (x - m.tx) / m.z, py = (bottom + (y - bottom) * k - m.ty) / m.z; for (const dx of [-0.24, 0, 0.24]) fx.smoke(px + dx * (bottom - y) / m.z, py, { count: 6, color: '#fff2cf' }); }
+        if (k - puff > 0.05) { puff = k; const px = (x - m.tx) / m.z, py = (bottom + (y - bottom) * k - m.ty) / m.z; for (let i = 0; i < 11; i += 1) fx.smoke(px + (Math.random() - 0.5) * 0.86 * (bottom - y) / m.z, py + (Math.random() - 0.5) * 0.16 * (bottom - y) / m.z, { count: 3, color: '#fff2cf' }); }
       } });
       a.alpha = 0; a.frame = fa; b.frame = fb;
       stage.tween(b, { flashA: 0 }, 300, 'out', { from: { flash: [1, 0.96, 0.8], flashA: 0.6 } });

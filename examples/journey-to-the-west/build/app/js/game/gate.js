@@ -69,7 +69,7 @@ export async function askApproach(act) {
     id: 'choice-approach',
     onSelect: (key) => act.pose('wukong', look[key]?.[0] ?? 'idle'),
     pull: { pic: img(uiArt('attack')), over: true, at: () => by(-0.2, 0.59) },
-    options: CHOICES.approach.options.map((o) => ({ ...o, pic: img(uiArt(look[o.key][1])), at: () => by(-0.62, look[o.key][2]) })),
+    options: CHOICES.approach.options.map((o) => ({ ...o, pic: img(uiArt(look[o.key][1])), side: act.tall && o.key === 'rush' ? 3 : 0, at: () => by(-0.62, look[o.key][2]) })),
   });
   await beat('ready', async () => {
     const u = act.U('wukong'), p = act.stage.pt('wukong', 'feet');

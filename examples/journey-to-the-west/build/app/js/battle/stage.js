@@ -388,7 +388,7 @@ export function createStage({ canvas, bg, motion = true, due = pacer(), late = (
       if (!u) return null;
       const top = u.frame ? Math.min(u.stand * 0.97, u.frame.fy * u.frame.mpp) : u.stand;
       const a = camera.toCss(project(camera.view.rig, u.X + u.ox, u.d, u.z + top * u.size, camera.cam.dolly)), b = camera.toCss(project(camera.view.rig, u.X + u.ox, u.d, 0, camera.cam.dolly));
-      return { x: a.x, y: a.y, bottom: b.y, cy: (a.y + b.y) / 2 };
+      return { x: a.x, y: a.y, bottom: b.y, cy: (a.y + b.y) / 2, feet: u.z > 0.3 ? camera.toCss(project(camera.view.rig, u.X + u.ox, u.d, u.z, camera.cam.dolly)).y : b.y }; // 浮在半空的，脚不在地上
     },
     get stirring() { return tweens.size > 0 || freeze > 0; },
     // 握柄处现在在哪、柄指向哪：跟着身子的转角、倾斜、缩放一起算，扇叶每帧接上去

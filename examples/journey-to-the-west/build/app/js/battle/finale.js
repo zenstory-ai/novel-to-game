@@ -15,7 +15,7 @@ const face = (art) => h('span.clue-face', { style: faceStyle(art) });
 // 停到最长那一行读完，自己散，点一下或按空格提前散
 export async function celebrate({ root, marks, stage, state, gain, pt, labels }) {
   const { ups = {}, money = 0, items = [], equips = [], joined = [] } = gain;
-  const lines = [money > 0 && `银两 +${money}`, ...items.map(([k, n]) => `${labels(k).name} +${n}`), ...equips.map((k) => `${EQUIPS[k].name} +1`), ...joined.map((k) => `${PARTY[k].name}，捆回来了`)].filter(Boolean);
+  const lines = [money > 0 && `银两 +${money}`, ...items.map(([k, n]) => `${labels(k).name} +${n}`), ...equips.map((k) => `${EQUIPS[k].name} +1`), ...joined.map((k) => `火妖捆回来了，唤作${PARTY[k].name}`)].filter(Boolean);
   const bag = h('div.spoils', {}, h('img', { src: uiArt('bag'), alt: '' }), h('div.spoils-lines', {}, lines.map((t) => h('b', {}, t))));
   const node = h('div.victory', { data: { ui: 'victory', beat: 'cheer' }, role: 'status', 'aria-label': `得胜。${lines.join('，')}` }, bag);
   let skip, over = false;
@@ -29,7 +29,7 @@ export async function celebrate({ root, marks, stage, state, gain, pt, labels })
   const team = state.units.filter((u) => u.side === 'party'), calm = !stage.motion;
   for (const u of state.units) stage.wear(u.id, []); // 打完了，身上的符与光都卸下
   const tokens = [];
-  const hang = (id, el, up) => { const p = pt(id, 'feet'), s = stage.unit(id); el.style.left = `${p.x}px`; el.style.top = `${p.y - s.stand * s.size * stage.scaleAt(id) * up}px`; marks.append(el); tokens.push(el); };
+  const hang = (id, el, up) => { const p = pt(id, 'feet'), s = stage.unit(id); el.style.left = `${p.x}px`; el.style.top = `${p.y - s.stand * s.size * stage.scaleAt(id) * up}px`; marks.append(el); if (el.offsetTop < el.offsetHeight + 6) el.style.top = `${el.offsetHeight + 6}px`; /* 不顶出画 */ tokens.push(el); };
 
   await Promise.race([Promise.all(team.map((u) => stage.want(stage.unit(u.id).art, 'cheer'))), wait(700)]);
   const show = (async () => {
@@ -52,7 +52,7 @@ export async function celebrate({ root, marks, stage, state, gain, pt, labels })
     for (const u of risen) {
       const learnt = ups[u.key].newSkills;
       if (level && !learnt.length) continue;
-      hang(u.id, h('div.lv-pop', level ? {} : { data: { ui: 'level-up' } }, learnt.map((s) => h('div.new-skill', { data: { ui: 'new-skill', skill: s } }, opPic('skill', s))), !level && h('b', {}, `升到 ${ups[u.key].level} 级`), learnt.map((s) => h('b', {}, `学会${SKILLS[s].name}`))), 1.3);
+      hang(u.id, h('div.lv-pop', level ? {} : { data: { ui: 'level-up' } }, learnt.map((s) => h('div.new-skill', { data: { ui: 'new-skill', skill: s } }, opPic('skill', s))), !level && h('b', {}, `升到 ${ups[u.key].level} 级`), learnt.map((s) => h('b', {}, `学会${SKILLS[s].name}`))), 1.06);
     }
     node.dataset.beat = 'gain';
     const loot = [...joined.map((k) => face(PARTY[k]?.art ?? k)), ...items.map(([k]) => itemArt(k)), ...equips.map((k) => itemArt(k))];

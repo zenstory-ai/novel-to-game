@@ -3,13 +3,13 @@
 
 import { h, wait } from '../core/dom.js';
 import { STORY, CHOICES, CHAPTERS } from '../data/story.js';
-import { BATTLES, ECONOMY } from '../data/combat.js';
+import { BATTLES, ECONOMY, PARTY, SKILLS } from '../data/combat.js';
 import { SCENES } from '../data/maps.js';
 import { itemArt, uiArt } from '../data/art.js';
 import { FAN as LEAF } from '../data/poses.js';
-import { createBattle } from '../rules/battle.js';
+import { createBattle, learnedSkills } from '../rules/battle.js';
 import {
-  story as S, battleParty, battleItems, battleSeed, battleSetup, settleBattle, itemLabel, winBounty, retryTip, explore,
+  story as S, battleParty, battleItems, battleSeed, battleSetup, settleBattle, itemLabel, winBounty, retryTip, explore, TEAM,
 } from '../rules/campaign.js';
 import { runBattleView, resultCard, clueOf } from '../battle/view.js';
 import { inkClose, inkOpen } from '../battle/ink.js';
@@ -84,6 +84,11 @@ export function createStory(game) {
     await act.ready;
     return act;
   }
+  // 没分胜负就收场的两仗（被扇走、老牛赴宴）没有得胜那一幕，得的回到场上再报。从战役状态里算，中途退出再来也报得出
+  function rise() {
+    const c = C(), lv = c.levels.wukong, learnt = TEAM.flatMap((k) => { const had = learnedSkills(PARTY[k], c.levels[k] - 1); return learnedSkills(PARTY[k], c.levels[k]).filter((s) => !had.includes(s)); });
+    return [`银两 +${ECONOMY.storyMoney}`, `${TEAM.every((k) => c.levels[k] === lv) ? '全队' : '悟空'}升到 ${lv} 级`, learnt.length > 0 && `学会${learnt.map((s) => SKILLS[s].name).join('、')}`].filter(Boolean);
+  }
   const first = (battleId) => !(C().attempts[battleId] > 0);
 
   // ---------- 各段 ----------
@@ -110,7 +115,8 @@ export function createStory(game) {
     if (r.winner !== 'story') { await back('cuiyun', null, r); return; }
     S.blownAway(c);
     await lingji(r);
-    await back('cuiyun', SCENES.cuiyun.arrivals.village);
+    await back('cuiyun', SCENES.cuiyun.arrivals.village, null, true);
+    await hub().earned(rise());
   }
 
   // 一扇吹出去：翻过群山和海，一头栽在小须弥山；灵吉托出两件法宝，带上一件，另一件收进背囊
@@ -126,7 +132,7 @@ export function createStory(game) {
     sky.close();
     await wipe('open');
     placeName(act, '小须弥山', 0.4);
-    await tumbleDown(act);
+    await Promise.all([tumbleDown(act), wait(2200)]); // 地名收了他再开口
     await greetLingji();
     const pick = await pickTreasure(act);
     S.chooseTreasure(c, pick);
@@ -245,7 +251,7 @@ export function createStory(game) {
       act.turn('bajie', 1);
     });
     await say(STORY.fanWhere);
-    const lead = say(STORY.huntIntro.slice(0, 1));
+    const lead = say(STORY.huntIntro);
     await beat('relic', async () => { act.pose('tudi', 'low'); await fly(uiArt('tile-relic'), () => act.at('tudi', 0.4), () => act.at('wukong', 0.6), { size: 68 }); audio.sfx('quest'); await wait(300); });
     await lead;
     if (c.flags.dealPending) {
@@ -254,7 +260,6 @@ export function createStory(game) {
       game.save();
       await settleCaught(act, cord, pick);
     }
-    await say(STORY.huntIntro.slice(1));
     await wipe('close');
     clearActs();
     const hunt = runHunt(game.stage, { seed: (c.seed + 260) >>> 0, clue: c.flags.deal === 'release' });
@@ -270,7 +275,7 @@ export function createStory(game) {
     await act.walk('wukong', [[0.55, 0.88], [0.5, 0.82]], 520);
     await act.strike('wukong', 'reach');
     await beat('raise', async () => { await wait(260); await act.stage.tween(act.U('tudi'), { sy: 1.1, sx: 0.97 }, 420, 'io'); act.U('tudi').sy = 1; await act.strike('tudi', 'low'); await wait(500); });
-    act.pose('wukong', 'idle');
+    act.pose('wukong', 'cast'); // 棒拄在地上，不再指着他
     await say(STORY.guilt.pardon.said);
     await furnaceFalls(() => { const p = act.head('tudi'), tall = p.bottom - p.y; return { x: p.x, y: p.y + tall * 0.44, h: tall * 1.02 }; }, STORY.guilt.pardon.furnace[0]);
     await say(STORY.guilt.pardon.keeper);
@@ -388,7 +393,7 @@ export function createStory(game) {
         const key = await chooseHere({
           id: 'choice-vow',
           onSelect: (k) => act.pose('niu', k === 'silent' ? 'cast' : 'idle'),
-          options: CHOICES.vow.options.map((o, i) => ({ ...o, pic: o.say ? null : h('img', { src: FAN, alt: '' }), at: () => { const p = act.head('niu'); return !o.say ? act.at('luosha', 0.5, 0.24) : act.tall ? { x: innerWidth * 0.42, y: p.bottom + 44 + i * 60 } : { x: p.x - (p.bottom - p.y) * 0.5, y: p.y + (p.bottom - p.y) * 0.24 + i * Math.max(56, (p.bottom - p.y) * 0.13) }; } })),
+          options: CHOICES.vow.options.map((o, i) => ({ ...o, pic: o.say ? null : h('img', { src: FAN, alt: '' }), at: () => { const p = act.head('niu'); return !o.say ? act.at('luosha', 0.5, 0.24) : act.tall ? { x: innerWidth * 0.42, y: Math.min(p.bottom + 44, innerHeight - 98) + i * 60 } : { x: p.x - (p.bottom - p.y) * 0.5, y: p.y + (p.bottom - p.y) * 0.24 + i * Math.max(56, (p.bottom - p.y) * 0.13) }; } })),
         });
         hush(); act.pose('niu', 'idle');
         return key;
@@ -402,7 +407,8 @@ export function createStory(game) {
     S.trickDone(c);
     game.save();
     audio.sfx('levelup');
-    await back('cuiyun', SCENES.cuiyun.arrivals.cave);
+    await back('cuiyun', SCENES.cuiyun.arrivals.cave, null, true);
+    await hub().earned(rise());
     await hub().recruit('pixie'); // 骑来的那头金睛兽，跟着他了
   }
   // 从潭里出来的人，衣甲上还往下滴水
