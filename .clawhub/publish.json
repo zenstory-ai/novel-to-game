@@ -20,7 +20,7 @@
         "**/*"
       ],
       "maintainer": "worldwonderer",
-      "packageDigest": "65f648a51ac2ffb244f88bc0731700b66538a19ca2bd43459707803dcee4ac68",
+      "packageDigest": "0619d1987201b1ebf55f34e914c6415ef6f05cc07af3de2978d1921f124ee55b",
       "path": "skills/game-build",
       "publisher": "worldwonderer",
       "rebuildOn": [],
@@ -36,7 +36,7 @@
         "novel-adaptation",
         "game-design"
       ],
-      "version": "1.8.0"
+      "version": "1.9.0"
     },
     {
       "catalogMigration": true,
@@ -52,7 +52,7 @@
         "**/*"
       ],
       "maintainer": "worldwonderer",
-      "packageDigest": "1f3152a36d0d0c7eb279797ef5bbd4f53cc9fd0252bfb04b3c3db7ab1b6aa2f9",
+      "packageDigest": "7ca7d6e5fe32d0b1a4244600db2e13a560dfdc134d83f24cb80ae5a6f877f850",
       "path": "skills/game-design",
       "publisher": "worldwonderer",
       "rebuildOn": [],
@@ -68,7 +68,7 @@
         "novel-adaptation",
         "game-design"
       ],
-      "version": "1.3.0"
+      "version": "1.4.0"
     },
     {
       "catalogMigration": true,
@@ -148,7 +148,7 @@
         "**/*"
       ],
       "maintainer": "worldwonderer",
-      "packageDigest": "705a7d90ae32e7181c4963ddeba1d8f8c3c54afa26c9459d6c00e149b994cd91",
+      "packageDigest": "f1709fb27e4bd1d0606c7b752c1ae56e4e5c2bec3530f92b06a42d699ce92c6f",
       "path": "skills/novel-to-game",
       "publisher": "worldwonderer",
       "rebuildOn": [],
@@ -157,8 +157,8 @@
         "status": "permission-recorded"
       },
       "runtimeDependsOn": [
-        "skill:worldwonderer/game-build@1.8.0",
-        "skill:worldwonderer/game-design@1.3.0",
+        "skill:worldwonderer/game-build@1.9.0",
+        "skill:worldwonderer/game-design@1.4.0",
         "skill:worldwonderer/game-qa@1.4.1",
         "skill:worldwonderer/novel-game-analyze@1.3.0"
       ],
@@ -169,7 +169,7 @@
         "novel-adaptation",
         "game-design"
       ],
-      "version": "1.5.1"
+      "version": "1.6.0"
     }
   ]
 }
