@@ -269,7 +269,7 @@ def play(run: Run, base: str, obs: dict) -> dict:
     page.wait_for_selector("#gate.on", timeout=10000)
     page.wait_for_timeout(600)
     # 门面只有一张不含人物的宅门图；游戏里的图片、影像与声音都得等确认之后
-    media_before = [u for u in run.requests if MEDIA_RE.search(u) and not u.endswith("/assets/ui/gate.webp")]
+    media_before = [u for u in run.requests if MEDIA_RE.search(u) and not u.split("?")[0].endswith("/assets/ui/gate.webp")]
     assert not media_before, f"年龄确认之前就请求了游戏媒体：{media_before[:3]}"
     assert page.locator("#title").is_hidden() and page.locator("#game").is_hidden()
     run.step("打开页面，停在年龄门")
