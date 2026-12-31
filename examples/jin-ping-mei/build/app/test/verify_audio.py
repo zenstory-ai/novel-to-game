@@ -125,7 +125,7 @@ def main() -> None:
             page.wait_for_selector("#gate.on", timeout=10000)
             page.mouse.click(40, 40)  # click gate background before confirming age
             page.wait_for_timeout(250)
-            media_before = [u for u in reqs if MEDIA_RE.search(u) and not u.endswith("/assets/ui/gate.webp")]
+            media_before = [u for u in reqs if MEDIA_RE.search(u) and not u.split("?")[0].endswith("/assets/ui/gate.webp")]
             assert not media_before, f"年龄确认前发生了媒体请求：{media_before}"
 
             page.click("#age-yes")
@@ -238,7 +238,13 @@ def main() -> None:
             page.goto(base, wait_until="load")
             page.wait_for_selector("#title.on", timeout=10000)
             page.click('#title [data-act="new"]')
-            page.wait_for_timeout(300)
+            # 开场卡仍放标题曲，翻过去才换成日常曲；再等淡出结束
+            for _ in range(40):
+                page.wait_for_timeout(400)
+                if inspect_audio(page)["active"] == "daily":
+                    break
+                page.keyboard.press("Space")
+            page.wait_for_timeout(1200)
             st = inspect_audio(page)
             assert st["active"] == "daily" and st["unpausedTracks"] == 1, st
             assert page.evaluate("window.__probe.oscStarts.length") == 0, "刷新直点不应退化为合成蜂鸣"

@@ -11,14 +11,20 @@ input which previously passed belongs under `Changed`, not `Fixed`.
 
 ## [Unreleased]
 
-两款示例的既有浏览器存档保持兼容，无需迁移。
+## [0.10.1] - 2026-12-30
+
+新增 2D 角色序列帧与发光特效的生产参考，灰盒试玩过关后锁定手感参数再换美术；两款示例画面重做，《西游记》改成先用画面和动作讲故事。两款示例的既有浏览器存档保持兼容，无需迁移。
 
 ### Added
 
 - **《西游记 · 三借芭蕉扇》补上「这笔账算在谁头上」一条线**：火焰山的火是悟空当年蹬倒丹炉落下的，这件事从资料底稿走进玩法——土地要先求赦才敢说出实情，一根毫毛变的铜钱、直接扇火口的后果、变作牛魔王时许下的话都会在后面找回来；末尾由玩家亲手扇完四十九扇，天上与庄上两本账并排落幕。战斗规则与数值不变（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-who-pays-kernel.md)）。
 
+- **2D 角色序列帧与发光特效的生产参考**：`game-build` 新增按需读取的 [`sprite-and-vfx.md`](skills/game-build/references/sprite-and-vfx.md)，写明图生视频源片的四条硬约束（固定机位、纯色无影底、原地动作且首尾相接、四肢兵刃全程入画不叠光效）、按脚底中点与共享地面线对齐拼图集，以及火焰、刀光用纯黑底单独生成再叠加，避免角色左右抖动、脚步打滑和特效黑边（[决策笔记](.agents/notes/implemented/feature/2026-12-29-sprite-graybox-and-ui-kit-pipeline.md)）。
+
 ### Changed
 
+- **`game-build` 灰盒过关后锁定手感参数，再换正式美术**：动作、RPG 与平台类须在灰盒阶段跑通操作手感、关卡连通性与 Boss 节奏；试玩过关后锁定碰撞箱、移动速度、跳跃高度、平台间距与攻防节奏，换美术时不得为迁就贴图尺寸改动，`BUILD_BRIEF.md` 按需记录锁定值（[决策笔记](.agents/notes/implemented/feature/2026-12-29-sprite-graybox-and-ui-kit-pipeline.md)）。
+- **美术量产前先试通一件**：`game-build` 与 `game-design` 要求先拿单个角色、一段小动作或一张 UI 组件套图试通画风、朝向与去背边缘，把参考图、提示词与后处理参数记入资产台账后再批量生产；古风、奇幻等强题材界面可先出一张同风格组件套图，切片后跨界面复用。
 - **`game-qa` 按目标设备的像素比量帧率**：第二轮验收新增一句，要求在目标像素比下量静置、移动与重演出时的帧率，没量就记入 `limitations`。依据是《西游记》行走地图在 1 倍像素比下满帧、2 倍下不到 30 帧，历次验收都没有发现（[决策笔记](.agents/notes/implemented/testing/2026-12-22-frame-rate-at-device-pixel-ratio.md)）。
 - **《西游记 · 三借芭蕉扇》画面重做**：
   - 战斗改为有统一机位、地面投影与受光的彩绘舞台，主要角色各有蓄力、出手、受击、倒地等姿势，芭蕉扇真的挥得动（[决策笔记](.agents/notes/implemented/feature/2026-12-22-xiyou-painted-stage.md)）。
@@ -30,12 +36,16 @@ input which previously passed belongs under `Changed`, not `Fixed`.
   - 一局有 15 处由玩家亲手做：拉画卷、合脚印、敲鼓、割缰绳、拖扇柄、放下金箍棒等，鼠标、触屏、键盘都行，不限时；看不出该怎么动手的，停一停会写一句。
   - 一局剧情要读的字由 3876 减到 1305，点着翻页与挑选由 128 次减到 38 次。规则、数值与抉择的后果不变。
 - **《金瓶梅 · 风月总账》画面重做**：立绘会呼吸、眨眼并受场景光影响，选门是一座真的夜院，护灯的进度就是光；手机上画面铺满竖屏且同框不挤脸；雨夜、夜谈、西厢、宴席等与正文相反的画面逐句改对。年龄确认与分级开关不变（[决策笔记](.agents/notes/implemented/feature/2026-12-22-jin-ping-mei-living-stage.md)）。
+- **示例站点静态资源分级缓存**：两款示例中没有版本号的素材、脚本与样式缓存 7 天，过期后 30 天内先用旧文件、后台更新；文件名或地址带版本号的缓存一年；页面本身仍每次校验（[决策笔记](.agents/notes/implemented/architecture/2026-12-27-example-cdn-cache-headers.md)）。
+- README 与对比文档中的 Oh Story 链接改为新仓库地址 [zenstory-ai/oh-story](https://github.com/zenstory-ai/oh-story)。
+- 本版 ClawHub 技能包版本：`game-build` 1.9.0、`game-design` 1.4.0、`game-qa` 1.4.1、`novel-to-game` 1.6.0；`novel-game-analyze` 仍为 1.3.0。
 
 ### Fixed
 
 - **《西游记》行走地图在高分屏上掉帧**：地图与人物不再每帧高质量重缩放，1440×900、2 倍像素比下行走由约 25 帧升到 60 帧（开发机无头浏览器实测，未测真机）。
 - **《西游记》小手机上有的地方打不了、点不动**：宽不到 700 像素的手机横着拿时，战斗按竖屏取景，对面的人全在画外；屏幕矮的手机上，火脉残图右下两块砖被行囊挡住；平板竖着拿时，末页右边那本簿子被切掉一半。都已改正（无头浏览器实测，未测真机）。
-- **示例更新后老玩家可能看到旧图**：换过内容的素材改用新文件名，线上素材缓存由一年改为一小时后校验，与脚本一致（[决策笔记](.agents/notes/implemented/bug-fix/2026-12-22-example-asset-cache.md)）。
+- **示例更新后老玩家可能看到旧图**：换过内容的素材改用新文件名，绕开浏览器里已存的旧图（[决策笔记](.agents/notes/implemented/bug-fix/2026-12-22-example-asset-cache.md)）；没有版本号的素材不再缓存一年，现行缓存时长见上文「示例站点静态资源分级缓存」。
+- 《金瓶梅》示例自带的两个浏览器验证脚本（`verify.py`、`verify_audio.py`）恢复可用：不再把带版本号的门面图当成提前加载，也会先翻过新加的开场卡。
 
 ## [0.10.0] - 2026-12-19
 
@@ -349,7 +359,8 @@ input which previously passed belongs under `Changed`, not `Fixed`.
 - Shipped the first playable Journey to the West and Jin Ping Mei examples.
 - Added native plugin manifests and Agent Skills installation for the supported coding-agent surfaces.
 
-[Unreleased]: https://github.com/zenstory-ai/novel-to-game/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/zenstory-ai/novel-to-game/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/zenstory-ai/novel-to-game/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/zenstory-ai/novel-to-game/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/zenstory-ai/novel-to-game/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/zenstory-ai/novel-to-game/compare/v0.7.1...v0.8.0
