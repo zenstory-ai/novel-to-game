@@ -1,4 +1,4 @@
-<!-- Last synced with README.md: 2026-12-22 -->
+<!-- Last synced with README.md: 2027-01-02 -->
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/zenstory-ai/zenstory/main/apps/web/public/brand/zenstory-ai-mark.svg" alt="" width="76" height="76">
