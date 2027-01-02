@@ -11,6 +11,10 @@ input which previously passed belongs under `Changed`, not `Fixed`.
 
 ## [Unreleased]
 
+### Fixed
+
+- 对齐两款示例的策划与构建说明同 v0.10.1 实机表现：《西游记》的 `BUILD_BRIEF.md`、`ART_DIRECTION.md` 与 `PRODUCT_BRIEF.md` 同步现行四角圆牌 HUD、脚下圆牌战斗交互、无名签伪装演出、亲手挥扇结局与民乐录音边界，清理两款示例设计及构建文档中的内部源码路径与旧返工流水账，`source/STORY_RESEARCH.md` 移除本地语料库表名与数字编号；`.clawhub/README.md` 同步每周对账周期。
+
 ## [0.10.1] - 2026-12-30
 
 新增 2D 角色序列帧与发光特效的生产参考，灰盒试玩过关后锁定手感参数再换美术；两款示例画面重做，《西游记》改成先用画面和动作讲故事。两款示例的既有浏览器存档保持兼容，无需迁移。
